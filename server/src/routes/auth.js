@@ -1,5 +1,6 @@
 const express = require('express');
 const { signToken, codeToOpenid, openidFromRequest, loadAccess } = require('../auth');
+const adminPassword = require('../admin-password');
 
 const router = express.Router();
 const ok = data => ({ data, error: null });
@@ -22,7 +23,7 @@ router.post('/admin-login', async (req, res) => {
     const { username, password } = req.body || {};
     const adminUser = process.env.ADMIN_USER || 'admin';
     const adminPass = process.env.ADMIN_PASSWORD || 'skiclub2026';
-    if (username !== adminUser || password !== adminPass) {
+    if (!adminPassword.verify(username, password, adminUser, adminPass)) {
         return res.json(fail('账号或密码错误'));
     }
     // 网页管理员绑定高级管理员身份，拥有最高权限。
@@ -30,6 +31,38 @@ router.post('/admin-login', async (req, res) => {
     const [rows] = await pool.execute("SELECT owner_id FROM members WHERE role = 'super_admin' LIMIT 1");
     const openid = rows.length ? rows[0].owner_id : 'wx:admin';
     return res.json(ok({ token: signToken(openid), user: { id: openid, name: '俱乐部管理员' } }));
+});
+
+// 网页后台密码状态：仅超级管理员可读（不含明文/哈希）。
+router.get('/admin/password-status', async (req, res) => {
+    try {
+        const openid = openidFromRequest(req);
+        const access = await loadAccess(openid);
+        if (!access.isSuperAdmin) return res.json(fail('仅超级管理员可查看'));
+        return res.json(ok(adminPassword.status()));
+    } catch (e) {
+        return res.json(fail(e.message || '查询失败'));
+    }
+});
+
+// 修改后台登录密码：仅超级管理员，需校验原密码，写入加盐哈希文件。
+router.post('/admin/change-password', async (req, res) => {
+    try {
+        const openid = openidFromRequest(req);
+        const access = await loadAccess(openid);
+        if (!access.isAdmin) return res.json(fail('仅管理员可用'));
+        if (!access.isSuperAdmin) return res.json(fail('仅超级管理员可修改登录密码'));
+        const adminUser = process.env.ADMIN_USER || 'admin';
+        const adminPass = process.env.ADMIN_PASSWORD || 'skiclub2026';
+        const { oldPassword, newPassword } = req.body || {};
+        if (!adminPassword.verify(adminUser, oldPassword, adminUser, adminPass)) {
+            return res.json(fail('原密码不正确'));
+        }
+        const result = adminPassword.update(adminUser, newPassword);
+        return res.json(ok({ changed: true, updated_at: result.updated_at }));
+    } catch (e) {
+        return res.json(fail(e.message || '修改失败'));
+    }
 });
 
 // getSession：从 token 还原会话 + 会员档案，形状对齐云端 getSession()。

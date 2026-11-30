@@ -18,10 +18,11 @@ const data = JSON.parse(read('data/cloud-export.json'));
 const expectedTables = ['members','carpool_posts','carpool_signups','coaches','coach_slots',
     'coach_bookings','gear_items','trip_activities','trip_price_options','trip_orders','club_payment_settings'];
 expectedTables.forEach(t => check(Array.isArray(data[t]), `导出含表 ${t}`));
-check(data.members.length === 5, '会员 5 条');
+// 数据条数按运维操作变化（曾清库只留 ID44），只校验结构合法与唯一超管，不写死历史条数。
+check(data.members.length >= 1, `会员至少 1 条（当前 ${data.members.length}）`);
 check(data.members.filter(m => m.role === 'super_admin').length === 1, '唯一高级管理员');
-check(data.trip_orders.length === 2, '订单 2 条');
-check(data.carpool_posts.length === 3, '拼车 3 条');
+check(Array.isArray(data.trip_orders), '订单表结构合法');
+check(Array.isArray(data.carpool_posts), '拼车表结构合法');
 
 // 2. init.sql 覆盖所有表
 const sql = read('db/init.sql');
@@ -72,6 +73,39 @@ const adminJs = read('public/app.js');
 check(adminJs.indexOf('/api/stats/overview') >= 0, '后台调用总览接口');
 check(adminJs.indexOf('/api/members/review/') >= 0, '后台可审核会员');
 check(adminJs.indexOf('/api/payment/order/') >= 0, '后台可确认收款');
+check(adminJs.indexOf('viewDetail(') >= 0 && adminJs.indexOf('onclick="viewDetail') >= 0, '后台列表有查看详情入口');
+check(adminJs.indexOf('function detailFields') >= 0 && adminJs.indexOf('detail-text') >= 0, '后台详情展示完整字段不截断');
+check(adminJs.indexOf('每个字段都显示完整原始值') >= 0
+    && adminJs.indexOf('const text = `<div class="detail-text">${esc(String(raw))}</div>`') >= 0
+    && adminJs.indexOf("tagged.indexOf(k) >= 0") >= 0,
+    '会员详情展示全部字段完整值（含签署时间/实名/证件），状态字段带中文标签');
+check(adminJs.indexOf('function imagePaths') >= 0 && adminJs.indexOf('/api/storage/signed-urls') >= 0, '后台详情签名并展示图片');
+check(read('public/style.css').indexOf('.detail-imgs img') >= 0, '后台详情图片缩略图样式存在');
+// 超管转让：演示服务与生产路由都要有，且保证唯一。
+const demoServer = read('scripts/demo-server.js');
+check(demoServer.indexOf("/api/members/promote/:id") >= 0
+    && demoServer.indexOf("old.role = 'admin'") >= 0
+    && demoServer.indexOf("m.role = 'super_admin'") >= 0, '演示服务支持转让唯一超管');
+check(membersRoute.indexOf("/promote/:id") >= 0 && membersRoute.indexOf('beginTransaction') >= 0
+    && membersRoute.indexOf("role = 'super_admin'") >= 0, '生产路由事务转让唯一超管');
+check(adminJs.indexOf('promoteSuper(') >= 0 && adminJs.indexOf('/api/members/promote/') >= 0, '后台会员管理提供提权入口');
+check(adminJs.indexOf("res.data && res.data.member") >= 0
+    && adminJs.indexOf("m.role === 'super_admin' || m.role === 'admin'") >= 0,
+    '后台启动校验会员有效性，失效 token 强制重新登录');
+// 修改后台登录密码：仅超管，模块共用，哈希持久化。
+const adminPwdMod = read('src/admin-password.js');
+check(adminPwdMod.indexOf('scryptSync') >= 0 && adminPwdMod.indexOf('timingSafeEqual') >= 0
+    && adminPwdMod.indexOf('admin-password.json') >= 0, '密码模块加盐 scrypt 哈希并落文件');
+check(read('.gitignore').indexOf('data/admin-password.json') >= 0, '密码凭据文件被 Git 忽略');
+check(demoServer.indexOf('/api/auth/admin/change-password') >= 0
+    && demoServer.indexOf('adminPassword.verify') >= 0
+    && demoServer.indexOf("req.access.isSuperAdmin") >= 0, '演示版改密接口校验原密码与超管权限');
+const authRoute = read('src/routes/auth.js');
+check(authRoute.indexOf('/admin/change-password') >= 0
+    && authRoute.indexOf('adminPassword.verify') >= 0
+    && authRoute.indexOf('access.isSuperAdmin') >= 0, '生产版改密接口校验原密码与超管权限');
+check(adminHtml.indexOf('id="navChangePwd"') >= 0 && adminJs.indexOf('submitChangePassword') >= 0
+    && adminJs.indexOf('IS_SUPER_ADMIN') >= 0, '后台提供仅超管可见的修改密码入口');
 const compose = read('docker-compose.yml');
 check(compose.indexOf('mysql:8.0') >= 0, 'Compose 含 MySQL');
 check(compose.indexOf('nginx:alpine') >= 0, 'Compose 含 Nginx');

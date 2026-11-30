@@ -19,6 +19,7 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const multer = require('multer');
 const policy = require('../src/policy');
+const adminPassword = require('../src/admin-password');
 
 // 数据源：本地有真实快照（含个人信息，被 Git 忽略）则优先用；
 // 纯净 clone 没有时，回退到入库的脱敏种子，保证开箱即跑。
@@ -137,12 +138,33 @@ app.post('/api/auth/wechat-login', (req, res) => {
 });
 app.post('/api/auth/admin-login', (req, res) => {
   const { username, password } = req.body || {};
-  if (username !== ADMIN_USER || password !== ADMIN_PASS) {
-    return fail(res, '账号或密码错误（演示账号：' + ADMIN_USER + ' / ' + ADMIN_PASS + '）');
+  if (!adminPassword.verify(username, password, ADMIN_USER, ADMIN_PASS)) {
+    const hint = adminPassword.status().custom ? '账号或密码错误' : '账号或密码错误（演示账号：' + ADMIN_USER + ' / ' + ADMIN_PASS + '）';
+    return fail(res, hint);
   }
   const superAdmin = db.members.find(m => m.role === 'super_admin');
   const openid = superAdmin ? superAdmin.owner_id : 'wx:admin';
   return ok(res, { token: signToken(openid), user: { id: openid, name: '俱乐部管理员' } });
+});
+// 后台密码状态：是否已修改过（不含明文/哈希）。仅管理员可读。
+app.get('/api/auth/admin/password-status', (req, res) => {
+  if (!req.access.isSuperAdmin) return fail(res, '仅超级管理员可查看', 403);
+  return ok(res, adminPassword.status());
+});
+// 修改后台登录密码：仅超级管理员。需校验原密码，写入加盐哈希文件。
+app.post('/api/auth/admin/change-password', (req, res) => {
+  if (!req.access.isAdmin) return fail(res, '仅管理员可用', 403);
+  if (!req.access.isSuperAdmin) return fail(res, '仅超级管理员可修改登录密码', 403);
+  const { oldPassword, newPassword } = req.body || {};
+  if (!adminPassword.verify(ADMIN_USER, oldPassword, ADMIN_USER, ADMIN_PASS)) {
+    return fail(res, '原密码不正确');
+  }
+  try {
+    const result = adminPassword.update(ADMIN_USER, newPassword);
+    return ok(res, { changed: true, updated_at: result.updated_at });
+  } catch (e) {
+    return fail(res, e.message || '修改失败');
+  }
 });
 app.get('/api/auth/session', (req, res) => {
   if (!req.openid) return ok(res, null);
@@ -211,6 +233,22 @@ app.post('/api/members/role/:id', (req, res) => {
   m.role = role;
   if (role === 'admin' || role === 'coach') { m.status = 'active'; m.review_note = null; }
   return ok(res, m);
+});
+
+// 转让高级管理员：目标升为 super_admin，原超管降为 admin。全程同步处理，始终只有一个超管。
+app.post('/api/members/promote/:id', (req, res) => {
+  if (!req.access.isAdmin) return fail(res, '仅管理员可用', 403);
+  const m = db.members.find(r => String(r.id) === String(req.params.id));
+  if (!m) return fail(res, '会员不存在', 404);
+  if (m.role === 'super_admin') return fail(res, '该会员已是高级管理员');
+  const old = db.members.find(r => r.role === 'super_admin');
+  if (old) { old.role = 'admin'; old.reviewed_at = now(); old.reviewed_by = req.openid || 'admin'; }
+  m.role = 'super_admin';
+  m.status = 'active';
+  m.review_note = null;
+  m.reviewed_at = now();
+  m.reviewed_by = req.openid || 'admin';
+  return ok(res, { promoted: m, demoted: old ? old.id : null });
 });
 app.delete('/api/members/:id', (req, res) => {
   if (!req.access.isAdmin) return fail(res, '仅管理员可用', 403);

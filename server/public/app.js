@@ -3,6 +3,7 @@ let CURRENT_VIEW = 'overview';
 let CURRENT_TABLE = '';
 let TABLE_CACHE = [];
 let EDIT_ID = null;
+let IS_SUPER_ADMIN = false;
 
 const $ = id => document.getElementById(id);
 
@@ -45,9 +46,17 @@ function logout() {
   $('login').classList.remove('hidden');
 }
 
-function enterApp() {
+async function enterApp() {
   $('login').classList.add('hidden');
   $('app').classList.remove('hidden');
+  // 仅超级管理员显示「修改密码」入口；普通管理员隐藏。
+  try {
+    const s = await api('/api/auth/session');
+    const m = s.data && s.data.member;
+    IS_SUPER_ADMIN = !!(m && m.role === 'super_admin');
+  } catch (e) { IS_SUPER_ADMIN = false; }
+  const pwdNav = $('navChangePwd');
+  if (pwdNav) pwdNav.classList.toggle('hidden', !IS_SUPER_ADMIN);
   loadView('overview');
 }
 
@@ -62,11 +71,48 @@ document.querySelectorAll('.nav-item').forEach(btn => {
 
 async function loadView(view) {
   CURRENT_VIEW = view; CURRENT_TABLE = '';
-  $('viewTitle').textContent = ({ overview: '数据总览', members: '会员管理', settings: '收款配置' })[view] || view;
+  $('viewTitle').textContent = ({ overview: '数据总览', members: '会员管理', settings: '收款配置', password: '修改密码' })[view] || view;
   $('topInfo').textContent = '';
   if (view === 'overview') return renderOverview();
   if (view === 'members') return loadTable('members');
   if (view === 'settings') return renderSettings();
+  if (view === 'password') return renderPassword();
+}
+
+// 修改后台登录密码：仅超级管理员可用（入口已按角色隐藏，接口再做强校验）。
+async function renderPassword() {
+  if (!IS_SUPER_ADMIN) {
+    $('content').innerHTML = '<div class="panel"><p class="err">仅超级管理员可修改登录密码</p></div>';
+    return;
+  }
+  let statusText = '当前使用默认密码，建议修改。';
+  try {
+    const r = await api('/api/auth/admin/password-status');
+    if (r.data && r.data.custom) statusText = '已设置自定义密码，修改时间：' + (r.data.updated_at || '-');
+  } catch (e) {}
+  $('content').innerHTML = `
+    <div class="panel" style="max-width:560px"><h3>修改后台登录密码</h3>
+      <p class="muted">${esc(statusText)}</p>
+      <div class="field"><label>原密码</label><input id="pwdOld" type="password" autocomplete="current-password" placeholder="请输入当前登录密码"></div>
+      <div class="field"><label>新密码</label><input id="pwdNew" type="password" autocomplete="new-password" placeholder="至少 6 位"></div>
+      <div class="field"><label>确认新密码</label><input id="pwdNew2" type="password" autocomplete="new-password" placeholder="再次输入新密码"></div>
+      <button class="btn primary" onclick="submitChangePassword()">确认修改</button>
+    </div>`;
+}
+
+async function submitChangePassword() {
+  const oldPassword = $('pwdOld').value;
+  const newPassword = $('pwdNew').value;
+  const confirm = $('pwdNew2').value;
+  if (!oldPassword) return toast('请输入原密码');
+  if (newPassword.length < 6) return toast('新密码至少 6 位');
+  if (newPassword !== confirm) return toast('两次输入的新密码不一致');
+  const res = await api('/api/auth/admin/change-password', {
+    method: 'POST', body: { oldPassword, newPassword },
+  });
+  if (res.error) return toast(res.error.message);
+  toast('密码已修改，请使用新密码重新登录');
+  setTimeout(() => logout(), 1200);
 }
 
 async function renderOverview() {
@@ -93,6 +139,31 @@ const TABLE_TITLES = {
   coaches: '教练平台', gear_items: '二手交易', trip_orders: '参团订单',
   carpool_signups: '拼车报名', coach_bookings: '课程预约',
 };
+
+// 详情弹窗的字段中文名（未列出的字段回退显示原始 key）。
+const FIELD_LABELS = {
+  id: 'ID', owner_id: '发布者标识', owner_name: '发布者', display_name: '昵称',
+  real_name: '真实姓名', id_card_no: '身份证号', phone: '手机号', gender: '性别',
+  role: '角色', status: '状态', snow_level: '滑雪水平', avatar: '头像',
+  terms_agreed_at: '协议签署', created_at: '创建时间', reviewed_at: '审核时间',
+  reviewed_by: '审核人', review_note: '审核备注', review_status: '审核状态',
+  title: '标题', kind: '类型', resort: '雪场', depart_place: '出发地',
+  depart_time: '出发时间', return_place: '返回地', return_time: '返回时间',
+  seats: '座位', contact: '联系方式', transport: '交通方式', fee_rule: '费用规则',
+  itinerary: '行程安排', capacity: '名额', deadline: '报名截止', gather_place: '集合地点',
+  payment_method: '支付方式', payment_note: '支付说明', fee_note: '费用说明',
+  is_official: '官方活动', name: '姓名', years: '教龄', price_per_hour: '时薪',
+  specialties: '专长', certificates: '资质证书', bio: '简介',
+  category: '分类', condition_type: '成色', price: '价格', original_price: '原价',
+  description: '描述', images: '图片', trade_place: '交易地点',
+  trip_id: '活动ID', option_name: '档位', amount: '金额', participant_name: '报名人',
+  participant_phone: '报名手机', payment_status: '支付状态', post_id: '信息ID',
+  coach_id: '教练ID', contact_name: '预约人', contact_phone: '预约手机', level: '水平',
+};
+
+// 图片类字段：详情弹窗里渲染成缩略图。
+const IMAGE_FIELDS = ['images', 'avatar'];
+function isImageField(key) { return IMAGE_FIELDS.indexOf(key) >= 0; }
 
 // 各表列定义（key, 标题, 类型）
 const COLUMNS = {
@@ -124,7 +195,7 @@ function renderTable(table, search = '') {
   let rows = TABLE_CACHE;
   if (search) rows = rows.filter(r => JSON.stringify(r).toLowerCase().includes(search.toLowerCase()));
   const head = cols.map(c => `<th>${c[1]}</th>`).join('') + '<th>操作</th>';
-  const body = rows.map(r => `<tr>${cols.map(c => `<td>${cell(r[c[0]], c[0])}</td>`).join('')}<td>${actions(table, r)}</td></tr>`).join('');
+  const body = rows.map(r => `<tr>${cols.map(c => `<td>${cell(r[c[0]], c[0])}</td>`).join('')}<td><div class="row-actions"><button class="btn sm" onclick="viewDetail('${table}',${r.id})">查看</button>${actions(table, r)}</div></td></tr>`).join('');
   $('content').innerHTML = `
     <div class="toolbar">
       <input id="tableSearch" placeholder="搜索..." value="${search.replace(/"/g,'&quot;')}">
@@ -160,10 +231,74 @@ function cell(value, key) {
 
 function roleText(role) { return ({ super_admin: '高级管理员', admin: '管理员', coach: '教练', member: '会员' })[role] || role; }
 
+// 解析图片字段：兼容 JSON 字符串、数组、单路径；过滤掉 preset: 卡通头像。
+function imagePaths(value) {
+  if (value === null || value === undefined || value === '') return [];
+  let list = value;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed.indexOf('[') === 0) {
+      try { list = JSON.parse(trimmed); } catch (e) { list = [value]; }
+    } else {
+      list = [value];
+    }
+  }
+  if (!Array.isArray(list)) list = [list];
+  return list.filter(p => p && typeof p === 'string' && p.indexOf('preset:') !== 0);
+}
+
+// 把一行渲染成完整的详情字段：每个字段都显示完整原始值（不截断、不丢时间），
+// 状态/角色等额外给出可读中文标签，图片字段单独交给图片区渲染。
+function detailFields(row) {
+  const skip = { images: true, avatar: true };
+  const tagged = ['review_status', 'payment_status', 'status', 'role', 'is_official', 'terms_agreed_at'];
+  return Object.keys(row).filter(k => !skip[k]).map(k => {
+    const label = FIELD_LABELS[k] || k;
+    const raw = row[k];
+    if (raw === null || raw === undefined || raw === '') {
+      return `<div class="detail-row"><span class="detail-label">${esc(label)}</span><span class="muted">-</span></div>`;
+    }
+    // 完整原始值，绝不截断（长文本、时间、证件号等全部可见）。
+    const text = `<div class="detail-text">${esc(String(raw))}</div>`;
+    const prefix = tagged.indexOf(k) >= 0 ? cell(raw, k) + ' ' : '';
+    return `<div class="detail-row"><span class="detail-label">${esc(label)}</span><span class="detail-value">${prefix}${text}</span></div>`;
+  }).join('');
+}
+
+// 后台详情：查看某条记录的全部字段与图片。
+async function viewDetail(table, id) {
+  const row = TABLE_CACHE.find(r => String(r.id) === String(id));
+  if (!row) return toast('未找到该记录，请刷新后重试');
+  $('modalTitle').textContent = `${TABLE_TITLES[table] || table} · 详情 #${row.id}`;
+  $('modalSave').classList.add('hidden');
+  document.querySelector('.modal-card').classList.add('wide');
+  const imgRows = [];
+  ['images', 'avatar'].forEach(key => {
+    const paths = imagePaths(row[key]);
+    if (paths.length) imgRows.push({ key, paths });
+  });
+  let imagesHtml = '<p class="muted">暂无图片</p>';
+  if (imgRows.length) {
+    const all = imgRows.reduce((acc, r) => acc.concat(r.paths), []);
+    const res = await api('/api/storage/signed-urls', { method: 'POST', body: { paths: all } });
+    const urls = (res && res.data) || all;
+    let cursor = 0;
+    imagesHtml = imgRows.map(r => {
+      const group = r.paths.map(() => urls[cursor++]);
+      return `<div class="detail-img-group"><div class="detail-label">${esc(FIELD_LABELS[r.key] || r.key)}</div><div class="detail-imgs">${group.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="图片" loading="lazy"></a>`).join('')}</div></div>`;
+    }).join('');
+  }
+  $('modalBody').innerHTML = `
+    <div class="detail-fields">${detailFields(row)}</div>
+    <h4 class="detail-section">图片</h4>${imagesHtml}`;
+  $('modal').classList.remove('hidden');
+}
+
 function actions(table, row) {
   if (table === 'members') {
-    if (row.role === 'super_admin') return '<span class="muted">最高权限</span>';
+    if (row.role === 'super_admin') return '<span class="tag blue">最高权限</span>';
     let html = '';
+    html += `<button class="btn sm" onclick="promoteSuper(${row.id},this)">设为超管</button> `;
     if (row.status === 'pending' || row.status === 'draft') {
       html += `<button class="btn sm" onclick="reviewMember(${row.id},'active')">通过</button> `;
       html += `<button class="btn sm" onclick="reviewMember(${row.id},'rejected')">驳回</button> `;
@@ -202,6 +337,15 @@ async function setRole(id, role) {
   const res = await api(`/api/members/role/${id}`, { method: 'POST', body: { role } });
   if (res.error) { toast(res.error.message); return loadTable('members'); }
   toast('角色已更新'); loadTable('members');
+}
+// 转让超管：会把当前超管降为管理员。二次确认后执行，始终只保留一名超管。
+async function promoteSuper(id, btn) {
+  if (!confirm('确认将该会员设为高级管理员？当前高级管理员将自动降为普通管理员（始终只保留一名超管）。')) return;
+  if (btn) btn.disabled = true;
+  const res = await api(`/api/members/promote/${id}`, { method: 'POST', body: {} });
+  if (btn) btn.disabled = false;
+  if (res.error) return toast(res.error.message);
+  toast('已转让高级管理员权限'); loadTable('members');
 }
 async function delMember(id) {
   if (!confirm('确认删除该会员档案？此操作不可恢复。')) return;
@@ -253,11 +397,19 @@ async function saveSettings() {
   toast('配置已保存');
 }
 
-function closeModal() { $('modal').classList.add('hidden'); }
+function closeModal() {
+  $('modal').classList.add('hidden');
+  $('modalSave').classList.remove('hidden');
+  document.querySelector('.modal-card').classList.remove('wide');
+}
 
-// 启动时校验已有 token
+// 启动时校验已有 token：必须还原出有效会员且仍是管理员，否则强制重新登录。
+// 注意：session 即使会员档案已失效（member:null）也会返回非空 data，
+// 仅判断 res.data 会让失效 token 进入后台后看到空列表。
 if (TOKEN) {
   api('/api/auth/session').then(res => {
-    if (res.data) enterApp(); else logout();
-  });
+    const m = res.data && res.data.member;
+    if (m && (m.role === 'super_admin' || m.role === 'admin')) enterApp();
+    else logout();
+  }).catch(() => logout());
 }

@@ -4,3 +4,4 @@ uploads/
 *.log
 data/cloud-export.json
 data/*.bak
+data/admin-password.json

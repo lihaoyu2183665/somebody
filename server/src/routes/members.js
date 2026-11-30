@@ -126,6 +126,39 @@ router.post('/role/:id', requireAdmin, async (req, res) => {
     }
 });
 
+// 转让高级管理员：目标升为 super_admin，原超管降为 admin。
+// 用事务保证原子性：先降级旧超管再升级目标，避免 uk_one_super_admin 唯一键冲突，且始终只存在一个超管。
+router.post('/promote/:id', requireAdmin, async (req, res) => {
+    const conn = await pool.getConnection();
+    try {
+        await conn.beginTransaction();
+        const [rows] = await conn.execute('SELECT * FROM members WHERE id = ? LIMIT 1', [req.params.id]);
+        if (!rows.length) throw new Error('会员不存在');
+        const target = rows[0];
+        if (target.role === 'super_admin') throw new Error('该会员已是高级管理员');
+        const [oldRows] = await conn.execute("SELECT * FROM members WHERE role = 'super_admin' LIMIT 1");
+        const old = oldRows[0] || null;
+        if (old) {
+            await conn.execute(
+                "UPDATE members SET role = 'admin', reviewed_at = NOW(), reviewed_by = ? WHERE id = ?",
+                [req.openid || 'admin', old.id]
+            );
+        }
+        await conn.execute(
+            "UPDATE members SET role = 'super_admin', status = 'active', review_note = NULL, reviewed_at = NOW(), reviewed_by = ? WHERE id = ?",
+            [req.openid || 'admin', target.id]
+        );
+        await conn.commit();
+        const [after] = await conn.execute('SELECT * FROM members WHERE id = ?', [target.id]);
+        return res.json(ok({ promoted: normalizeRow(after[0]), demoted: old ? old.id : null }));
+    } catch (e) {
+        await conn.rollback();
+        return res.json(fail(e.message));
+    } finally {
+        conn.release();
+    }
+});
+
 // 管理员删除会员：不可删本人、不可删高级管理员（除非本人是超管）、不可删最后一名管理员。
 router.delete('/:id', requireAdmin, async (req, res) => {
     try {
