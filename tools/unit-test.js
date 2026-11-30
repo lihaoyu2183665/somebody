@@ -9,6 +9,7 @@ const profile = require('../utils/profile');
 const xlsx = require('../utils/xlsx');
 const roster = require('../utils/roster');
 const personUtil = require('../utils/person');
+const image = require('../utils/image');
 
 // ui.js 的反馈函数引用小程序全局 wx，node 环境提供最小桩。
 global.wx = {
@@ -1044,7 +1045,7 @@ assert.deepStrictEqual(
     const pickerJson = JSON.parse(fs.readFileSync(path.join(pickerDir, 'avatar-picker.json'), 'utf8'));
     eq(pickerJson.component, true, 'avatar picker is registered as a component');
     check(pickerJs.indexOf('ui.AVATAR_ILLUSTRATIONS') >= 0
-        && pickerJs.indexOf('api.uploadAvatar(temp)') >= 0
+        && pickerJs.indexOf('api.uploadAvatar(photo)') >= 0
         && pickerJs.indexOf("triggerEvent('change'") >= 0
         && pickerJs.indexOf('wx.chooseMedia') >= 0 && pickerJs.indexOf('wx.chooseImage') >= 0,
         'avatar picker offers cartoon presets and photo upload with a legacy fallback');
@@ -1201,6 +1202,42 @@ assert.deepStrictEqual(
     check(carpoolPopup.indexOf('报名人员汇总') < 0 && carpoolPopup.indexOf('报名名单') < 0
         && tripPopup.indexOf('导出本活动名单') >= 0,
         'buddy summary removed and only in-activity export kept');
+
+    // 二手交易：上传图片压缩至 480p（最长边等比缩放，不放大、不变形，失败返回原图）。
+    eq(image.MAX_EDGE, 480, 'image compression caps at 480p');
+    const wide = image.fit480(1920, 1080);
+    eq(wide.width, 480, '480p caps wide image width');
+    eq(wide.height, 270, '480p keeps wide image aspect ratio');
+    eq(wide.scaled, true, '480p flags large image for compression');
+    const tall = image.fit480(1080, 1920);
+    eq(tall.width, 270, '480p caps tall image width');
+    eq(tall.height, 480, '480p keeps tall image aspect ratio');
+    const small = image.fit480(320, 240);
+    eq(small.scaled, false, '480p leaves small images untouched');
+    eq(small.width, 320, '480p does not upscale small images');
+    const edge = image.fit480(480, 640);
+    eq(edge.scaled, true, '480p flags image with one edge over limit');
+    eq(Math.max(edge.width, edge.height), 480, '480p caps the long edge at exactly 480');
+    const gearEditLogic = fs.readFileSync(path.join(root, 'pages/gear-edit/gear-edit.js'), 'utf8');
+    const gearEditView = fs.readFileSync(path.join(root, 'pages/gear-edit/gear-edit.wxml'), 'utf8');
+    check(gearEditLogic.indexOf('utils/image') >= 0
+        && gearEditLogic.indexOf('image.compressAll(temps)') >= 0
+        && gearEditLogic.indexOf('compressing: false') >= 0,
+        'gear editor compresses picked photos before preview and upload');
+    check(gearEditView.indexOf('480p') >= 0 && gearEditView.indexOf('!compressing') >= 0
+        && gearEditView.indexOf('正在压缩图片') >= 0,
+        'gear editor hints 480p compression and guards the add button');
+    // 头像上传同样压缩至 480p：教练头像选择器与会员资料编辑页两处入口都要接。
+    const avatarPickerLogic = fs.readFileSync(path.join(root, 'components/avatar-picker/avatar-picker.js'), 'utf8');
+    const memberAvatarLogic = fs.readFileSync(path.join(root, 'pages/member-edit/member-edit.js'), 'utf8');
+    check(avatarPickerLogic.indexOf('utils/image') >= 0
+        && avatarPickerLogic.indexOf('image.compressTo480(temp)') >= 0
+        && avatarPickerLogic.indexOf('api.uploadAvatar(photo)') >= 0,
+        'avatar picker compresses picked photo before upload');
+    check(memberAvatarLogic.indexOf('utils/image') >= 0
+        && memberAvatarLogic.indexOf('image.compressTo480(temp)') >= 0
+        && memberAvatarLogic.indexOf('api.uploadAvatar(photo)') >= 0,
+        'member editor compresses avatar photo before upload');
 
     // 初始入口：访客无需登录即可浏览全部模块概览；点开任意详情仍需注册并通过审核。
     const guestIndex = fs.readFileSync(path.join(root, 'pages/index/index.js'), 'utf8');

@@ -1,5 +1,6 @@
 const api = require('../../utils/api');
 const ui = require('../../utils/ui');
+const image = require('../../utils/image');
 
 // 兼容不同基础库：优先 chooseMedia，回退 chooseImage。
 function chooseImage() {
@@ -60,7 +61,14 @@ Component({
             const temp = await chooseImage();
             if (!temp) return;
             this.setData({ uploading: true });
-            const uploaded = await api.uploadAvatar(temp);
+            // 头像统一压到 480p；任何压缩异常都回退原图，不阻塞上传。
+            let photo = temp;
+            try {
+                photo = await image.compressTo480(temp);
+            } catch (e) {
+                photo = temp;
+            }
+            const uploaded = await api.uploadAvatar(photo);
             this.setData({ uploading: false });
             if (uploaded.error) {
                 ui.toast(uploaded.error.message);

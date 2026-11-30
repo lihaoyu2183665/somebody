@@ -1,6 +1,7 @@
 const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
+const image = require('../../utils/image');
 
 const CONDITIONS = [
     { value: 'used', label: '二手闲置' },
@@ -58,6 +59,7 @@ Page({
         tradePlace: '',
         contact: '',
         submitting: false,
+        compressing: false,
         error: '',
     },
 
@@ -110,7 +112,11 @@ Page({
         }
         const temps = await chooseImages(remain);
         if (temps.length === 0) return;
-        const added = temps.map(tempPath => {
+        this.setData({ compressing: true });
+        // 选图后立即压缩到 480p：预览与最终上传都用压缩后的临时文件，避免大图上传。
+        const compressed = await image.compressAll(temps);
+        this.setData({ compressing: false });
+        const added = compressed.map(tempPath => {
             imageSeed += 1;
             return { key: `i${imageSeed}`, path: '', tempPath, url: tempPath };
         });
