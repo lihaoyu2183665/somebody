@@ -10,7 +10,7 @@ const fail = message => ({ data: null, error: { message } });
 router.get('/overview', requireAdmin, async (req, res) => {
     try {
         const tables = ['members', 'carpool_posts', 'carpool_signups', 'coaches', 'coach_slots',
-            'coach_bookings', 'gear_items', 'trip_activities', 'trip_price_options', 'trip_orders'];
+            'coach_bookings', 'gear_items', 'trip_activities', 'trip_price_options', 'trip_orders', 'ski_resorts'];
         const counts = {};
         for (const table of tables) {
             const [rows] = await pool.execute(`SELECT COUNT(*) AS n FROM \`${table}\``);

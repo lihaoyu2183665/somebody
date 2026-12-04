@@ -1044,6 +1044,12 @@ page {
     margin-top: 12rpx;
 }
 
+/* 雪场图列表卡片内的图标占位 */
+.cover-ico {
+    width: 120rpx;
+    height: 120rpx;
+}
+
 .check-item-title {
     flex: 1;
     font-size: 27rpx;

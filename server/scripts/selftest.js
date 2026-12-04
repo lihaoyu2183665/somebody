@@ -16,13 +16,15 @@ console.log('== 滑雪俱乐部后端自检 ==');
 // 1. 迁移数据完整性
 const data = JSON.parse(read('data/cloud-export.json'));
 const expectedTables = ['members','carpool_posts','carpool_signups','coaches','coach_slots',
-    'coach_bookings','gear_items','trip_activities','trip_price_options','trip_orders','club_payment_settings'];
+    'coach_bookings','gear_items','trip_activities','trip_price_options','trip_orders','club_payment_settings','ski_resorts'];
 expectedTables.forEach(t => check(Array.isArray(data[t]), `导出含表 ${t}`));
 // 数据条数按运维操作变化（曾清库只留 ID44），只校验结构合法与唯一超管，不写死历史条数。
 check(data.members.length >= 1, `会员至少 1 条（当前 ${data.members.length}）`);
 check(data.members.filter(m => m.role === 'super_admin').length === 1, '唯一高级管理员');
 check(Array.isArray(data.trip_orders), '订单表结构合法');
 check(Array.isArray(data.carpool_posts), '拼车表结构合法');
+check(data.ski_resorts.length > 0 && data.ski_resorts.some(r => r.name && r.region), '雪场图种子含雪场名称与地区');
+check(data.ski_resorts.every(r => Array.isArray((() => { try { return JSON.parse(r.images); } catch (e) { return []; } })())), '雪场图 images 为 JSON 数组');
 
 // 2. init.sql 覆盖所有表
 const sql = read('db/init.sql');
@@ -107,6 +109,32 @@ check(authRoute.indexOf('/admin/change-password') >= 0
 check(adminHtml.indexOf('id="navChangePwd"') >= 0 && adminJs.indexOf('submitChangePassword') >= 0
     && adminJs.indexOf('IS_SUPER_ADMIN') >= 0, '后台提供仅超管可见的修改密码入口');
 const compose = read('docker-compose.yml');
+// 10. 雪场图模块：公开可读、仅管理员可写，前后台全链路一致
+check(policy.indexOf("const PUBLIC_TABLES = ['ski_resorts']") >= 0
+    && policy.indexOf("case 'ski_resorts':") >= 0
+    && policy.indexOf('雪场图仅管理员可录入') >= 0
+    && policy.indexOf('仅管理员可修改雪场图') >= 0
+    && policy.indexOf('仅管理员可删除雪场图') >= 0, '策略：雪场图公开可读且仅管理员可写');
+check(dataRoute.indexOf("'club_payment_settings', 'ski_resorts'") >= 0, '数据路由白名单含雪场图');
+check(demoServer.indexOf('ski_resorts') >= 0 && demoServer.indexOf('雪场图：公共资料') >= 0, '演示服务支持雪场图公开读');
+check(read('scripts/migrate.js').indexOf('ski_resorts:') >= 0, '迁移脚本含雪场图字段映射');
+const statsRoute = read('src/routes/stats.js');
+check(statsRoute.indexOf('ski_resorts') >= 0, '生产总览统计含雪场图');
+check(adminHtml.indexOf('data-table="ski_resorts"') >= 0 && adminJs.indexOf("ski_resorts: '雪场图'") >= 0
+    && adminJs.indexOf('function editSkiResort') >= 0 && adminJs.indexOf('＋ 新增雪场') >= 0, '后台提供雪场图录入入口与表单');
+check(adminJs.indexOf("'/api/data/ski_resorts'") >= 0 && adminJs.indexOf("'/api/storage/upload'") >= 0, '后台雪场图走数据接口与图片上传');
+const appJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'app.json'), 'utf8'));
+check(appJson.pages.indexOf('pages/ski-maps/ski-maps') >= 0
+    && appJson.pages.indexOf('pages/ski-map-detail/ski-map-detail') >= 0, '小程序注册雪场图列表与详情页');
+const skiMapsJs = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'ski-maps', 'ski-maps.js'), 'utf8');
+const skiDetailJs = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'ski-map-detail', 'ski-map-detail.js'), 'utf8');
+check(skiMapsJs.indexOf("api.list('ski_resorts'") >= 0 && skiMapsJs.indexOf('api.signedUrls') >= 0
+    && skiMapsJs.indexOf('sort_order') >= 0, '雪场图列表读数据、签名图片并按排序展示');
+check(skiDetailJs.indexOf("api.get('ski_resorts'") >= 0 && skiDetailJs.indexOf('wx.previewImage') >= 0, '雪场详情支持大图预览');
+const indexJs = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'index', 'index.js'), 'utf8');
+const mineWxml = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'mine', 'mine.wxml'), 'utf8');
+check(indexJs.indexOf('onSkiMaps') < 0 && mineWxml.indexOf('onSkiMaps') >= 0, '雪场图入口仅在「我的」页，首页无入口');
+
 check(compose.indexOf('mysql:8.0') >= 0, 'Compose 含 MySQL');
 check(compose.indexOf('nginx:alpine') >= 0, 'Compose 含 Nginx');
 check(compose.indexOf('01-init.sql') >= 0, 'Compose 挂载初始化 SQL');

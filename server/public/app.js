@@ -119,7 +119,7 @@ async function renderOverview() {
   const res = await api('/api/stats/overview');
   if (res.error) return toast(res.error.message);
   const d = res.data;
-  const names = { members: '会员', carpool_posts: '拼车信息', carpool_signups: '拼车报名', coaches: '教练', coach_slots: '可约时段', coach_bookings: '课程预约', gear_items: '二手装备', trip_activities: '参团活动', trip_price_options: '价格档位', trip_orders: '参团订单' };
+  const names = { members: '会员', carpool_posts: '拼车信息', carpool_signups: '拼车报名', coaches: '教练', coach_slots: '可约时段', coach_bookings: '课程预约', gear_items: '二手装备', trip_activities: '参团活动', trip_price_options: '价格档位', trip_orders: '参团订单', ski_resorts: '雪场图' };
   const metrics = Object.keys(names).map(k =>
     `<div class="metric"><div class="label">${names[k]}</div><div class="num">${d.counts[k]}</div></div>`).join('');
   const maxCount = Math.max(1, ...Object.values(d.counts));
@@ -137,7 +137,7 @@ async function renderOverview() {
 const TABLE_TITLES = {
   members: '会员管理', carpool_posts: '滑雪搭子', trip_activities: '俱乐部参团',
   coaches: '教练平台', gear_items: '二手交易', trip_orders: '参团订单',
-  carpool_signups: '拼车报名', coach_bookings: '课程预约',
+  carpool_signups: '拼车报名', coach_bookings: '课程预约', ski_resorts: '雪场图',
 };
 
 // 详情弹窗的字段中文名（未列出的字段回退显示原始 key）。
@@ -159,7 +159,16 @@ const FIELD_LABELS = {
   trip_id: '活动ID', option_name: '档位', amount: '金额', participant_name: '报名人',
   participant_phone: '报名手机', payment_status: '支付状态', post_id: '信息ID',
   coach_id: '教练ID', contact_name: '预约人', contact_phone: '预约手机', level: '水平',
+  region: '所在地区', address: '地址', sort_order: '排序', updated_at: '更新时间', updated_by: '更新人',
 };
+
+// 按表覆盖字段中文名（同名 key 在不同表含义不同，如 name 在教练表是姓名、雪场表是雪场名称）。
+const TABLE_FIELD_LABELS = {
+  ski_resorts: { name: '雪场名称' },
+};
+function fieldLabel(table, key) {
+  return (TABLE_FIELD_LABELS[table] && TABLE_FIELD_LABELS[table][key]) || FIELD_LABELS[key] || key;
+}
 
 // 图片类字段：详情弹窗里渲染成缩略图。
 const IMAGE_FIELDS = ['images', 'avatar'];
@@ -178,6 +187,7 @@ const COLUMNS = {
   trip_orders: [['id','ID'],['trip_id','活动'],['option_name','档位'],['amount','金额'],['participant_name','报名人'],['participant_phone','手机'],['payment_status','支付'],['created_at','报名']],
   carpool_signups: [['id','ID'],['post_id','信息'],['owner_name','报名人'],['seats','人数'],['contact','联系'],['created_at','报名']],
   coach_bookings: [['id','ID'],['coach_id','教练'],['contact_name','预约人'],['contact_phone','手机'],['level','水平'],['status','状态'],['created_at','预约']],
+  ski_resorts: [['id','ID'],['name','雪场名称'],['region','地区'],['address','地址'],['sort_order','排序'],['updated_at','更新']],
 };
 
 async function loadTable(table) {
@@ -196,10 +206,13 @@ function renderTable(table, search = '') {
   if (search) rows = rows.filter(r => JSON.stringify(r).toLowerCase().includes(search.toLowerCase()));
   const head = cols.map(c => `<th>${c[1]}</th>`).join('') + '<th>操作</th>';
   const body = rows.map(r => `<tr>${cols.map(c => `<td>${cell(r[c[0]], c[0])}</td>`).join('')}<td><div class="row-actions"><button class="btn sm" onclick="viewDetail('${table}',${r.id})">查看</button>${actions(table, r)}</div></td></tr>`).join('');
+  const addBtn = table === 'ski_resorts'
+    ? `<button class="btn primary" onclick="editSkiResort()">＋ 新增雪场</button>` : '';
   $('content').innerHTML = `
     <div class="toolbar">
       <input id="tableSearch" placeholder="搜索..." value="${search.replace(/"/g,'&quot;')}">
       <button class="btn" onclick="loadTable('${table}')">刷新</button>
+      ${addBtn}
       <span class="muted">共 ${rows.length} 条</span>
     </div>
     <div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length+1}">暂无数据</td></tr>`}</tbody></table></div>`;
@@ -249,11 +262,11 @@ function imagePaths(value) {
 
 // 把一行渲染成完整的详情字段：每个字段都显示完整原始值（不截断、不丢时间），
 // 状态/角色等额外给出可读中文标签，图片字段单独交给图片区渲染。
-function detailFields(row) {
+function detailFields(row, table) {
   const skip = { images: true, avatar: true };
   const tagged = ['review_status', 'payment_status', 'status', 'role', 'is_official', 'terms_agreed_at'];
   return Object.keys(row).filter(k => !skip[k]).map(k => {
-    const label = FIELD_LABELS[k] || k;
+    const label = fieldLabel(table, k);
     const raw = row[k];
     if (raw === null || raw === undefined || raw === '') {
       return `<div class="detail-row"><span class="detail-label">${esc(label)}</span><span class="muted">-</span></div>`;
@@ -285,11 +298,11 @@ async function viewDetail(table, id) {
     let cursor = 0;
     imagesHtml = imgRows.map(r => {
       const group = r.paths.map(() => urls[cursor++]);
-      return `<div class="detail-img-group"><div class="detail-label">${esc(FIELD_LABELS[r.key] || r.key)}</div><div class="detail-imgs">${group.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="图片" loading="lazy"></a>`).join('')}</div></div>`;
+      return `<div class="detail-img-group"><div class="detail-label">${esc(fieldLabel(table, r.key))}</div><div class="detail-imgs">${group.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="图片" loading="lazy"></a>`).join('')}</div></div>`;
     }).join('');
   }
   $('modalBody').innerHTML = `
-    <div class="detail-fields">${detailFields(row)}</div>
+    <div class="detail-fields">${detailFields(row, table)}</div>
     <h4 class="detail-section">图片</h4>${imagesHtml}`;
   $('modal').classList.remove('hidden');
 }
@@ -323,6 +336,9 @@ function actions(table, row) {
       ? `<button class="btn sm" onclick="setPaid(${row.id},false)">撤销收款</button>`
       : `<button class="btn sm" onclick="setPaid(${row.id},true)">确认收款</button>`;
     return `${pay} <button class="btn sm danger" onclick="delRow('${table}',${row.id})">删除</button>`;
+  }
+  if (table === 'ski_resorts') {
+    return `<button class="btn sm" onclick="editSkiResort(${row.id})">编辑</button> <button class="btn sm danger" onclick="delRow('${table}',${row.id})">删除</button>`;
   }
   return `<button class="btn sm danger" onclick="delRow('${table}',${row.id})">删除</button>`;
 }
@@ -364,6 +380,84 @@ async function delRow(table, id) {
   if (res.error) return toast(res.error.message);
   toast('已删除'); loadTable(table);
 }
+// ---------- 雪场图录入 ----------
+// 与详情弹窗共用 modal：新增/编辑雪场名称、地区、地址、排序，并上传多张雪道图。
+let SKI_UPLOADS = [];   // 当前表单已上传的图片文件名
+let SKI_EDIT_ID = null; // null = 新增，否则为编辑的雪场 ID
+
+async function editSkiResort(id) {
+  const row = id ? TABLE_CACHE.find(r => String(r.id) === String(id)) : null;
+  SKI_EDIT_ID = row ? row.id : null;
+  SKI_UPLOADS = row ? imagePaths(row.images).slice() : [];
+  $('modalTitle').textContent = row ? `编辑雪场图 #${row.id}` : '新增雪场';
+  $('modalSave').classList.remove('hidden');
+  $('modalSave').onclick = saveSkiResort;
+  document.querySelector('.modal-card').classList.remove('wide');
+  const v = (k, d) => esc(row && row[k] != null ? row[k] : (d || ''));
+  $('modalBody').innerHTML = `
+    <div class="field"><label>雪场名称</label><input id="ski_name" value="${v('name')}" placeholder="如：亚布力阳光度假村"></div>
+    <div class="field"><label>所在地区</label><input id="ski_region" value="${v('region')}" placeholder="如：黑龙江 · 尚志"></div>
+    <div class="field"><label>地址</label><input id="ski_address" value="${v('address')}" placeholder="如：尚志市大青山滑雪旅游度假区"></div>
+    <div class="field"><label>排序（数字越小越靠前）</label><input id="ski_sort" type="number" value="${v('sort_order', '0')}"></div>
+    <div class="field"><label>雪道图（可多选，建议 JPG/PNG）</label>
+      <input id="ski_files" type="file" accept="image/*" multiple>
+      <div id="ski_previews" class="ski-previews"></div>
+    </div>
+    <p class="muted">图片上传后需点「保存」才会写入雪场记录。删除已有图片请点缩略图右上角 ×。</p>`;
+  renderSkiPreviews();
+  $('ski_files').onchange = onSkiFiles;
+  $('modal').classList.remove('hidden');
+}
+
+function renderSkiPreviews() {
+  const box = $('ski_previews');
+  if (!box) return;
+  box.innerHTML = SKI_UPLOADS.map((p, i) => {
+    const url = '/uploads/' + encodeURIComponent(String(p).split('/').pop());
+    return `<span class="ski-thumb"><img src="${esc(url)}" alt="雪道图 ${i + 1}"><b onclick="removeSkiUpload(${i})">×</b></span>`;
+  }).join('') || '<span class="muted">暂无图片</span>';
+}
+
+function removeSkiUpload(index) {
+  SKI_UPLOADS.splice(index, 1);
+  renderSkiPreviews();
+}
+
+async function onSkiFiles(event) {
+  const files = Array.from(event.target.files || []);
+  if (!files.length) return;
+  toast('正在上传 ' + files.length + ' 张图片…');
+  for (const file of files) {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await api('/api/storage/upload', { method: 'POST', body: form });
+    if (res.error) { toast('上传失败：' + res.error.message); continue; }
+    SKI_UPLOADS.push(res.data);
+  }
+  event.target.value = '';
+  renderSkiPreviews();
+  toast('图片已上传，记得点保存');
+}
+
+async function saveSkiResort() {
+  const body = {
+    name: $('ski_name').value.trim(),
+    region: $('ski_region').value.trim(),
+    address: $('ski_address').value.trim(),
+    sort_order: Number($('ski_sort').value) || 0,
+    images: JSON.stringify(SKI_UPLOADS),
+    status: 'active',
+  };
+  if (!body.name) return toast('请填写雪场名称');
+  const res = SKI_EDIT_ID
+    ? await api('/api/data/ski_resorts/' + SKI_EDIT_ID, { method: 'PUT', body })
+    : await api('/api/data/ski_resorts', { method: 'POST', body });
+  if (res.error) return toast(res.error.message);
+  closeModal();
+  toast(SKI_EDIT_ID ? '已保存修改' : '雪场已添加');
+  loadTable('ski_resorts');
+}
+
 async function setPaid(id, paid) {
   const res = await api(`/api/payment/order/${id}/paid`, { method: 'POST', body: { paid } });
   if (res.error) return toast(res.error.message);

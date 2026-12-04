@@ -1,0 +1,41 @@
+<view class="page page-no-tab">
+    <view wx:if="{{loading}}" class="state">正在加载雪场资料…</view>
+    <view wx:elif="{{error}}" class="state">
+        <text class="state-title">加载失败</text>
+        <text>{{error}}</text>
+        <view class="state-action" bindtap="load">重新加载</view>
+    </view>
+    <block wx:else>
+        <view class="hero hero-plain">
+            <text class="hero-kicker">SKI RESORT · 雪道图</text>
+            <text class="hero-title">{{resort.name}}</text>
+            <text class="hero-sub">{{resort.regionText}}</text>
+        </view>
+
+        <view class="card">
+            <text class="section-title"><text class="section-mark"></text>雪场概况</text>
+            <view class="info-cell">
+                <text class="info-cell-label">所在地区</text>
+                <text class="info-cell-value">{{resort.regionText}}</text>
+            </view>
+            <view class="info-cell" wx:if="{{resort.address}}">
+                <text class="info-cell-label">地址</text>
+                <text class="info-cell-value">{{resort.address}}</text>
+            </view>
+        </view>
+
+        <view class="card">
+            <text class="section-title"><text class="section-mark"></text>雪道图（{{photos.length}} 张）</text>
+            <text class="card-desc" wx:if="{{photos.length}}">点击图片可全屏查看，支持双指缩放与保存到相册。</text>
+            <view wx:if="{{photos.length === 0}}" class="state">
+                <text class="state-title">雪道图待上传</text>
+                <text>该雪场资料已建立，管理员上传雪道图后即可在此查看。</text>
+            </view>
+            <view wx:else class="piste-grid">
+                <view class="piste-item" wx:for="{{photos}}" wx:key="path" data-index="{{index}}" bindtap="onPreview">
+                    <image src="{{item.url}}" mode="aspectFill" lazy-load />
+                </view>
+            </view>
+        </view>
+    </block>
+</view>

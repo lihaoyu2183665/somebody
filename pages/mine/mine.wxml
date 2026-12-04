@@ -45,6 +45,10 @@
         </view>
 
         <view class="card">
+            <view class="menu-item" bindtap="onSkiMaps">
+                <text class="menu-label">雪场图 · 雪道速查</text>
+                <text class="menu-arrow">›</text>
+            </view>
             <block wx:if="{{canView}}">
                 <view class="menu-item" bindtap="onRecords">
                     <text class="menu-label">我的记录</text>

@@ -11,7 +11,7 @@ const DATA_FILE = path.join(__dirname, '..', 'data', 'cloud-export.json');
 const TABLES = [
     'members', 'carpool_posts', 'carpool_signups', 'coaches', 'coach_slots',
     'coach_bookings', 'gear_items', 'trip_activities', 'trip_price_options',
-    'trip_orders', 'club_payment_settings',
+    'trip_orders', 'club_payment_settings', 'ski_resorts',
 ];
 
 // 每张表允许写入的列（与 init.sql 对齐，排除 generated 列）。
@@ -27,6 +27,7 @@ const COLUMNS = {
     trip_price_options: ['id','trip_id','name','price','note','capacity','sort_order','created_at'],
     trip_orders: ['id','owner_id','owner_name','trip_id','option_id','option_name','unit_price','quantity','amount','contact_name','contact_phone','note','status','created_at','payment_method','payment_status','out_trade_no','payment_note','paid_at','paid_by','participant_name','participant_id_card','participant_phone','participant_gender'],
     club_payment_settings: ['id','payee_name','payee_account','contact','offline_note','gateway_note','online_enabled','updated_at','updated_by'],
+    ski_resorts: ['id','name','region','address','images','sort_order','status','created_at','updated_at','updated_by'],
 };
 
 const DATETIME_COLS = new Set([

@@ -1,0 +1,57 @@
+<view class="page">
+    <view class="hero hero-photo">
+        <image class="hero-photo-bg" src="/assets/hero-mountain.png" mode="aspectFill" />
+        <view class="hero-photo-mask"></view>
+        <text class="hero-kicker">SKI RESORTS · 雪道一览</text>
+        <text class="hero-title">雪场图</text>
+        <text class="hero-sub">各大雪场雪道图速查，出发前先看清楚路线</text>
+    </view>
+
+    <view class="card notice-card">
+        <view class="row between">
+            <text class="strong">公开资料 · 无需登录</text>
+        </view>
+        <text class="card-desc">雪道图由俱乐部管理员维护，点开雪场可查看大图并双指缩放。需要补充新雪场请联系管理员。</text>
+    </view>
+
+    <scroll-view scroll-x class="scroll-filters" wx:if="{{regions.length > 1}}">
+        <view class="filter-item {{region === item ? 'filter-on' : ''}} chip-muted"
+              wx:for="{{regions}}" wx:key="*this" data-value="{{item}}" bindtap="onRegion">{{item}}</view>
+    </scroll-view>
+
+    <view wx:if="{{loading}}" class="state">正在加载雪场图…</view>
+    <view wx:elif="{{error}}" class="state">
+        <text class="state-title">加载失败</text>
+        <text>{{error}}</text>
+        <view class="state-action" bindtap="load">重新加载</view>
+    </view>
+    <view wx:elif="{{list.length === 0}}" class="state">
+        <text class="state-title">暂无雪场图</text>
+        <text>{{region === '全部' ? '管理员还未录入雪场，敬请期待' : '该地区暂无雪场'}}</text>
+        <view class="state-action" bindtap="onRefresh">刷新</view>
+    </view>
+
+    <view wx:else class="resort-list">
+        <view class="card resort-card" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="onOpen">
+            <view class="resort-cover" wx:if="{{item.coverUrl}}">
+                <image src="{{item.coverUrl}}" mode="aspectFill" lazy-load />
+                <text class="resort-count">{{item.imageCount}} 张图</text>
+            </view>
+            <view class="resort-cover resort-cover-empty" wx:else>
+                <image class="cover-ico" src="/assets/hero-mountain.png" mode="aspectFit" />
+                <text class="resort-todo">雪道图待上传</text>
+            </view>
+            <view class="resort-main">
+                <view class="row between">
+                    <text class="resort-title">{{item.name}}</text>
+                    <text class="chip chip-muted">{{item.regionText}}</text>
+                </view>
+                <text class="resort-address" wx:if="{{item.address}}">{{item.address}}</text>
+                <view class="card-foot">
+                    <text class="muted">点击查看雪道大图 ›</text>
+                    <image class="ico" src="/assets/ico-arrow.png" mode="aspectFit" />
+                </view>
+            </view>
+        </view>
+    </view>
+</view>

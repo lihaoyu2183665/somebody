@@ -1365,6 +1365,42 @@ assert.deepStrictEqual(
     const ordinaryAdminAccess = await guard.access();
     eq(ordinaryAdminAccess.isSuperAdmin, false, 'ordinary admin is not super admin');
 
+    // 雪场图模块：列表与详情四件套、仅「我的」页入口、公开可浏览、大图预览、后台录入链路。
+    const skiListJs = fs.readFileSync(path.join(root, 'pages/ski-maps/ski-maps.js'), 'utf8');
+    const skiListView = fs.readFileSync(path.join(root, 'pages/ski-maps/ski-maps.wxml'), 'utf8');
+    const skiDetailView = fs.readFileSync(path.join(root, 'pages/ski-map-detail/ski-map-detail.wxml'), 'utf8');
+    const skiDetailJs = fs.readFileSync(path.join(root, 'pages/ski-map-detail/ski-map-detail.js'), 'utf8');
+    const skiMineView = fs.readFileSync(path.join(root, 'pages/mine/mine.wxml'), 'utf8');
+    const skiIndexView = fs.readFileSync(path.join(root, 'pages/index/index.wxml'), 'utf8');
+    const skiIndexLogic = fs.readFileSync(path.join(root, 'pages/index/index.js'), 'utf8');
+    const skiMineLogic = fs.readFileSync(path.join(root, 'pages/mine/mine.js'), 'utf8');
+    const appCfg = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
+    check(appCfg.pages.indexOf('pages/ski-maps/ski-maps') >= 0
+        && appCfg.pages.indexOf('pages/ski-map-detail/ski-map-detail') >= 0,
+        'ski map pages registered in app.json');
+    check(fs.existsSync(path.join(root, 'pages/ski-maps/ski-maps.wxss'))
+        && fs.existsSync(path.join(root, 'pages/ski-maps/ski-maps.json'))
+        && fs.existsSync(path.join(root, 'pages/ski-map-detail/ski-map-detail.wxss'))
+        && fs.existsSync(path.join(root, 'pages/ski-map-detail/ski-map-detail.json')),
+        'ski map pages have full four-file set');
+    check(skiListJs.indexOf("api.list('ski_resorts'") >= 0 && skiListJs.indexOf('api.signedUrls') >= 0
+        && skiListJs.indexOf('ui.parseImages') >= 0 && skiListJs.indexOf('sort_order') >= 0,
+        'ski map list loads resorts, signs images and sorts them');
+    check(skiListJs.indexOf('onRegion') >= 0 && skiListJs.indexOf('regionText') >= 0,
+        'ski map list supports region filter');
+    check(skiListView.indexOf('雪场图') >= 0 && skiListView.indexOf('公开资料 · 无需登录') >= 0
+        && skiListView.indexOf('雪道图待上传') >= 0,
+        'ski map list shows public notice and placeholder for missing images');
+    check(skiDetailJs.indexOf("api.get('ski_resorts'") >= 0 && skiDetailJs.indexOf('wx.previewImage') >= 0
+        && skiDetailJs.indexOf('imageUrls') >= 0,
+        'ski map detail previews full-size images with pinch zoom');
+    check(skiDetailView.indexOf('雪道图（') >= 0 && skiDetailView.indexOf('双指缩放') >= 0,
+        'ski map detail explains zoom gesture and image count');
+    check(skiIndexView.indexOf('onSkiMaps') < 0 && skiIndexLogic.indexOf('onSkiMaps') < 0,
+        'ski maps has no entry on home page');
+    check(skiMineView.indexOf('onSkiMaps') >= 0 && skiMineLogic.indexOf('onSkiMaps') >= 0,
+        'ski maps reachable only from mine page entry');
+
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像可更换与无名称标签、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、收款与支付管理员专属、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、合规断言`);
 })().catch(error => {
     console.error('FAIL', error.message);

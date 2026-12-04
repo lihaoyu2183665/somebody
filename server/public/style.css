@@ -96,3 +96,8 @@ tr:hover td { background: #fafcff; }
 .detail-imgs img { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #f8fafc; }
 .modal-card.wide { width: 720px; }
 .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #1d2b3a; color: #fff; padding: 10px 20px; border-radius: 8px; z-index: 100; }
+/* 雪场图录入：多图缩略预览 */
+.ski-previews { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; min-height: 32px; align-items: center; }
+.ski-thumb { position: relative; display: inline-block; }
+.ski-thumb img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #f8fafc; }
+.ski-thumb b { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; line-height: 18px; text-align: center; border-radius: 50%; background: #d64545; color: #fff; font-size: 14px; cursor: pointer; border: 2px solid #fff; }

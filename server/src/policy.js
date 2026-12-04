@@ -6,6 +6,8 @@
 
 const CONTENT_TABLES = ['carpool_posts', 'coaches', 'coach_slots', 'gear_items', 'trip_activities'];
 const PERSONAL_TABLES = ['carpool_signups', 'coach_bookings', 'trip_orders'];
+// 公开资料表：所有人（含访客）可读，仅管理员可写。雪场图属于公共资料，不收藏长信息。
+const PUBLIC_TABLES = ['ski_resorts'];
 
 // 读过滤：返回 { where, params }，用于拼到 SQL 的 WHERE。
 // 返回 null 表示无权读取（列表为空 / 详情拒绝）。
@@ -55,6 +57,10 @@ function readFilter(table, access) {
         case 'trip_price_options':
             return { where: '1 = 1', params: [] };
 
+        case 'ski_resorts':
+            // 雪场图：公共资料，含访客在内所有人可读。
+            return { where: '1 = 1', params: [] };
+
         case 'club_payment_settings':
             return admin ? { where: '1 = 1', params: [] } : { where: '1 = 0', params: [] };
 
@@ -86,6 +92,8 @@ function canReadRow(table, row, access) {
         case 'trip_orders':
             return access.isAdmin || row.owner_id === uid;
         case 'trip_price_options':
+            return true;
+        case 'ski_resorts':
             return true;
         case 'club_payment_settings':
             return !!access.isAdmin;
@@ -121,6 +129,8 @@ function canCreate(table, access) {
             return access.canCoach ? { ok: true } : { ok: false, reason: '仅认证教练可发布' };
         case 'members': case 'club_payment_settings':
             return { ok: false, reason: '该表不支持直接新增' };
+        case 'ski_resorts':
+            return access.isAdmin ? { ok: true } : { ok: false, reason: '雪场图仅管理员可录入' };
         case 'carpool_posts': case 'gear_items':
             return { ok: true };
         case 'carpool_signups': case 'coach_bookings': case 'trip_orders':
@@ -138,6 +148,7 @@ function canUpdate(table, row, access, patch) {
 
     if (table === 'members') return { ok: false, reason: '会员资料请通过专门接口修改' };
     if (table === 'club_payment_settings') return admin ? { ok: true } : { ok: false, reason: '仅管理员可用' };
+    if (table === 'ski_resorts') return admin ? { ok: true } : { ok: false, reason: '仅管理员可修改雪场图' };
     if (table === 'trip_activities') return admin ? { ok: true } : { ok: false, reason: '仅管理员可修改参团活动' };
     if (table === 'trip_price_options') return admin ? { ok: true } : { ok: false, reason: '仅管理员可修改价格档位' };
 
@@ -169,6 +180,7 @@ function canDelete(table, row, access) {
     const admin = !!access.isAdmin;
     if (table === 'members') return { ok: false, reason: '会员删除请通过专门接口操作' };
     if (table === 'club_payment_settings') return { ok: false, reason: '收款配置不可删除' };
+    if (table === 'ski_resorts') return admin ? { ok: true } : { ok: false, reason: '仅管理员可删除雪场图' };
     if (table === 'trip_activities' || table === 'trip_price_options') return admin ? { ok: true } : { ok: false, reason: '仅管理员可删除' };
     if (table === 'carpool_posts' || table === 'gear_items') {
         if (!admin && !own) return { ok: false, reason: '只能删除自己发布的内容' };

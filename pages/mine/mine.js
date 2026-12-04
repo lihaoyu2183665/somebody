@@ -161,6 +161,11 @@ Page({
         this.requireLogin(() => wx.navigateTo({ url: `/pages/my-records/my-records?tab=${tab}` }));
     },
 
+    // 雪场图为公开资料，无需登录即可查看。
+    onSkiMaps() {
+        wx.navigateTo({ url: '/pages/ski-maps/ski-maps' });
+    },
+
     onRecords() {
         this.requireLogin(() => wx.navigateTo({ url: '/pages/my-records/my-records?tab=posts' }));
     },

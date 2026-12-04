@@ -9,7 +9,7 @@ const router = express.Router();
 const ALLOWED_TABLES = [
     'members', 'carpool_posts', 'carpool_signups', 'carpool_signup_contacts',
     'coaches', 'coach_slots', 'coach_bookings', 'gear_items',
-    'trip_activities', 'trip_price_options', 'trip_orders', 'club_payment_settings',
+    'trip_activities', 'trip_price_options', 'trip_orders', 'club_payment_settings', 'ski_resorts',
 ];
 const SAFE_COLUMNS = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 

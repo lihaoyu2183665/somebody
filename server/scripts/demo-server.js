@@ -59,7 +59,7 @@ const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || '').replace(/\/$/, '')
 const TABLES = [
   'members', 'carpool_posts', 'carpool_signups', 'coach_bookings',
   'coach_slots', 'coaches', 'gear_items', 'trip_activities',
-  'trip_price_options', 'trip_orders', 'club_payment_settings',
+  'trip_price_options', 'trip_orders', 'club_payment_settings', 'ski_resorts',
 ];
 const db = {};
 TABLES.forEach(t => { db[t] = JSON.parse(JSON.stringify(snapshot[t] || [])); });
@@ -288,6 +288,7 @@ function readVisible(table, access) {
       if (!uid) return [];
       return rows.filter(r => r.owner_id === uid);
     case 'trip_price_options': return rows;
+    case 'ski_resorts': return rows; // 雪场图：公共资料，访客可读
     case 'club_payment_settings': return admin ? rows : [];
     default: return null;
   }
@@ -401,7 +402,7 @@ app.get('/api/stats/overview', (req, res) => {
   if (!req.access.isAdmin) return fail(res, '仅管理员可用', 403);
   const names = ['members', 'carpool_posts', 'carpool_signups', 'coaches',
     'coach_slots', 'coach_bookings', 'gear_items', 'trip_activities',
-    'trip_price_options', 'trip_orders'];
+    'trip_price_options', 'trip_orders', 'ski_resorts'];
   const counts = {};
   names.forEach(t => { counts[t] = db[t].length; });
   const roleMap = {};

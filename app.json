@@ -18,7 +18,9 @@
     "pages/my-records/my-records",
     "pages/admin/admin",
     "pages/members/members",
-    "pages/payment/payment"
+    "pages/payment/payment",
+    "pages/ski-maps/ski-maps",
+    "pages/ski-map-detail/ski-map-detail"
   ],
   "window": {
     "navigationBarTitleText": "雪域俱乐部",
