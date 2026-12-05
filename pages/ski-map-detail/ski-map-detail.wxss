@@ -4,3 +4,8 @@
 .info-cell { display: flex; align-items: flex-start; padding: 12rpx 0; border-bottom: 1rpx solid #eef3f7; }
 .info-cell-label { flex: 0 0 160rpx; font-size: 26rpx; color: #8fa8bc; }
 .info-cell-value { flex: 1; font-size: 28rpx; color: #1d3348; }
+.indoor-tag {
+    display: inline-block; margin-left: 12rpx; padding: 4rpx 16rpx;
+    font-size: 24rpx; font-weight: 500; color: #b0651a;
+    background: #fff1dc; border-radius: 24rpx; vertical-align: middle;
+}

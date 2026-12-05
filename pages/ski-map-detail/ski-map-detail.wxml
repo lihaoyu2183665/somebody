@@ -8,7 +8,7 @@
     <block wx:else>
         <view class="hero hero-plain">
             <text class="hero-kicker">SKI RESORT · 雪道图</text>
-            <text class="hero-title">{{resort.name}}</text>
+            <text class="hero-title">{{resort.name}}<text wx:if="{{resort.isIndoor}}" class="indoor-tag">室内</text></text>
             <text class="hero-sub">{{resort.regionText}}</text>
         </view>
 

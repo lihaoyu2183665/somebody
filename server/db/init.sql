@@ -291,6 +291,7 @@ CREATE TABLE IF NOT EXISTS ski_resorts (
   name         VARCHAR(255) NOT NULL,
   region       VARCHAR(128) NULL,
   address      VARCHAR(512) NULL,
+  indoor       TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '是否室内雪场：1 室内 0 野外',
   images       TEXT         NOT NULL DEFAULT '[]',
   sort_order   INT          NOT NULL DEFAULT 0,
   status       VARCHAR(32)  NOT NULL DEFAULT 'active',

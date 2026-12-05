@@ -1386,8 +1386,12 @@ assert.deepStrictEqual(
     check(skiListJs.indexOf("api.list('ski_resorts'") >= 0 && skiListJs.indexOf('api.signedUrls') >= 0
         && skiListJs.indexOf('ui.parseImages') >= 0 && skiListJs.indexOf('sort_order') >= 0,
         'ski map list loads resorts, signs images and sorts them');
-    check(skiListJs.indexOf('onRegion') >= 0 && skiListJs.indexOf('regionText') >= 0,
-        'ski map list supports region filter');
+    check(skiListJs.indexOf('byProvince') >= 0
+        && skiListJs.indexOf('onToggleGroup') >= 0 && skiListJs.indexOf('onToggleAll') >= 0
+        && skiListJs.indexOf('onRegion') < 0 && skiListView.indexOf('scroll-filters') < 0,
+        'ski map list groups resorts by province with collapsible groups, no top province filter bar');
+    check(skiListJs.indexOf('isIndoor') >= 0 && skiListView.indexOf('indoor-tag') >= 0,
+        'ski map list marks indoor resorts');
     check(skiListView.indexOf('雪场图') >= 0 && skiListView.indexOf('公开资料 · 无需登录') >= 0
         && skiListView.indexOf('雪道图待上传') >= 0,
         'ski map list shows public notice and placeholder for missing images');
@@ -1396,6 +1400,8 @@ assert.deepStrictEqual(
         'ski map detail previews full-size images with pinch zoom');
     check(skiDetailView.indexOf('雪道图（') >= 0 && skiDetailView.indexOf('双指缩放') >= 0,
         'ski map detail explains zoom gesture and image count');
+    check(skiDetailJs.indexOf('isIndoor') >= 0 && skiDetailView.indexOf('indoor-tag') >= 0,
+        'ski map detail marks indoor resorts');
     check(skiIndexView.indexOf('onSkiMaps') < 0 && skiIndexLogic.indexOf('onSkiMaps') < 0,
         'ski maps has no entry on home page');
     check(skiMineView.indexOf('onSkiMaps') >= 0 && skiMineLogic.indexOf('onSkiMaps') >= 0,

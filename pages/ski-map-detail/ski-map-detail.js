@@ -33,7 +33,7 @@ Page({
         if (!paths.length) {
             this.setData({
                 loading: false,
-                resort: Object.assign({}, row, { regionText: row.region || '未知地区' }),
+                resort: Object.assign({}, row, { regionText: row.region || '未知地区', isIndoor: Number(row.indoor) === 1 }),
                 photos: [],
                 imageUrls: [],
             });
@@ -43,7 +43,7 @@ Page({
         const photos = paths.map((p, i) => ({ path: p, url: urls[i] || '' }));
         this.setData({
             loading: false,
-            resort: Object.assign({}, row, { regionText: row.region || '未知地区' }),
+            resort: Object.assign({}, row, { regionText: row.region || '未知地区', isIndoor: Number(row.indoor) === 1 }),
             photos,
             imageUrls: photos.map(p => p.url).filter(Boolean),
         });

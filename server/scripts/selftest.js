@@ -23,7 +23,12 @@ check(data.members.length >= 1, `会员至少 1 条（当前 ${data.members.leng
 check(data.members.filter(m => m.role === 'super_admin').length === 1, '唯一高级管理员');
 check(Array.isArray(data.trip_orders), '订单表结构合法');
 check(Array.isArray(data.carpool_posts), '拼车表结构合法');
-check(data.ski_resorts.length > 0 && data.ski_resorts.some(r => r.name && r.region), '雪场图种子含雪场名称与地区');
+check(data.ski_resorts.length >= 100 && data.ski_resorts.some(r => r.name && r.region), `雪场图种子含全国雪场（当前 ${data.ski_resorts.length} 个）`);
+check(new Set(data.ski_resorts.map(r => r.region)).size >= 25, '雪场按省份分类（至少 25 个省份）');
+check(data.ski_resorts.filter(r => Number(r.indoor) === 1).length >= 10, '室内雪场有独立标识');
+check(data.ski_resorts.every(r => Number(r.indoor) === 0 || Number(r.indoor) === 1), 'indoor 字段取值合法');
+check(data.ski_resorts.every((r, i, arr) => i === 0 || arr[i - 1].sort_order <= r.sort_order), '雪场按 sort_order 与分布图顺序一致');
+check(fs.existsSync(path.join(__dirname, 'seed-ski-resorts.js')), '雪场清单可重复生成');
 check(data.ski_resorts.every(r => Array.isArray((() => { try { return JSON.parse(r.images); } catch (e) { return []; } })())), '雪场图 images 为 JSON 数组');
 
 // 2. init.sql 覆盖所有表
@@ -117,7 +122,8 @@ check(policy.indexOf("const PUBLIC_TABLES = ['ski_resorts']") >= 0
     && policy.indexOf('仅管理员可删除雪场图') >= 0, '策略：雪场图公开可读且仅管理员可写');
 check(dataRoute.indexOf("'club_payment_settings', 'ski_resorts'") >= 0, '数据路由白名单含雪场图');
 check(demoServer.indexOf('ski_resorts') >= 0 && demoServer.indexOf('雪场图：公共资料') >= 0, '演示服务支持雪场图公开读');
-check(read('scripts/migrate.js').indexOf('ski_resorts:') >= 0, '迁移脚本含雪场图字段映射');
+check(read('scripts/migrate.js').indexOf('ski_resorts:') >= 0
+    && read('scripts/migrate.js').indexOf("'address','indoor','images'") >= 0, '迁移脚本含雪场图字段映射（含 indoor）');
 const statsRoute = read('src/routes/stats.js');
 check(statsRoute.indexOf('ski_resorts') >= 0, '生产总览统计含雪场图');
 check(adminHtml.indexOf('data-table="ski_resorts"') >= 0 && adminJs.indexOf("ski_resorts: '雪场图'") >= 0
@@ -126,6 +132,8 @@ check(adminJs.indexOf("'/api/data/ski_resorts'") >= 0 && adminJs.indexOf("'/api/
 check(adminJs.indexOf('const SKI_REGIONS') >= 0 && adminJs.indexOf('id="ski_province"') >= 0
     && adminJs.indexOf('id="ski_city"') >= 0 && adminJs.indexOf('function onSkiProvinceChange') >= 0
     && adminJs.indexOf('id="ski_region"') < 0, '后台雪场地区为省份+城市级联下拉，不再是自由输入');
+check(adminJs.indexOf('id="ski_indoor"') >= 0 && adminJs.indexOf('indoor:') >= 0
+    && adminJs.indexOf("['indoor','室内']") >= 0, '后台支持室内雪场录入与列表展示');
 const appJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'app.json'), 'utf8'));
 check(appJson.pages.indexOf('pages/ski-maps/ski-maps') >= 0
     && appJson.pages.indexOf('pages/ski-map-detail/ski-map-detail') >= 0, '小程序注册雪场图列表与详情页');

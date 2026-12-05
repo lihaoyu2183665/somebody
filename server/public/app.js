@@ -159,7 +159,7 @@ const FIELD_LABELS = {
   trip_id: '活动ID', option_name: '档位', amount: '金额', participant_name: '报名人',
   participant_phone: '报名手机', payment_status: '支付状态', post_id: '信息ID',
   coach_id: '教练ID', contact_name: '预约人', contact_phone: '预约手机', level: '水平',
-  region: '所在地区', address: '地址', sort_order: '排序', updated_at: '更新时间', updated_by: '更新人',
+  region: '所在地区', address: '地址', indoor: '室内雪场', sort_order: '排序', updated_at: '更新时间', updated_by: '更新人',
 };
 
 // 按表覆盖字段中文名（同名 key 在不同表含义不同，如 name 在教练表是姓名、雪场表是雪场名称）。
@@ -187,7 +187,7 @@ const COLUMNS = {
   trip_orders: [['id','ID'],['trip_id','活动'],['option_name','档位'],['amount','金额'],['participant_name','报名人'],['participant_phone','手机'],['payment_status','支付'],['created_at','报名']],
   carpool_signups: [['id','ID'],['post_id','信息'],['owner_name','报名人'],['seats','人数'],['contact','联系'],['created_at','报名']],
   coach_bookings: [['id','ID'],['coach_id','教练'],['contact_name','预约人'],['contact_phone','手机'],['level','水平'],['status','状态'],['created_at','预约']],
-  ski_resorts: [['id','ID'],['name','雪场名称'],['region','地区'],['address','地址'],['sort_order','排序'],['updated_at','更新']],
+  ski_resorts: [['id','ID'],['name','雪场名称'],['region','省份'],['address','地址'],['indoor','室内'],['sort_order','排序'],['updated_at','更新']],
 };
 
 async function loadTable(table) {
@@ -237,6 +237,7 @@ function cell(value, key) {
   }
   if (key === 'role') return `<span class="tag blue">${roleText(value)}</span>`;
   if (key === 'is_official') return value ? '<span class="tag blue">官方</span>' : '-';
+  if (key === 'indoor') return Number(value) === 1 ? '<span class="tag amber">室内</span>' : '<span class="muted">室外</span>';
   if (key === 'terms_agreed_at') return '<span class="tag green">已签署</span>';
   const s = String(value);
   return s.length > 22 ? s.slice(0, 22) + '…' : s;
@@ -461,6 +462,7 @@ async function editSkiResort(id) {
       </div>
     </div>
     <div class="field"><label>地址</label><input id="ski_address" value="${v('address')}" placeholder="如：尚志市大青山滑雪旅游度假区"></div>
+    <div class="field"><label>室内雪场</label><label class="inline-check"><input id="ski_indoor" type="checkbox" ${Number(row && row.indoor) === 1 ? 'checked' : ''}> 标注为室内雪场</label></div>
     <div class="field"><label>排序（数字越小越靠前）</label><input id="ski_sort" type="number" value="${v('sort_order', '0')}"></div>
     <div class="field"><label>雪道图（可多选，建议 JPG/PNG）</label>
       <input id="ski_files" type="file" accept="image/*" multiple>
@@ -507,6 +509,7 @@ async function saveSkiResort() {
     name: $('ski_name').value.trim(),
     region: [$('ski_province').value, $('ski_city').value].filter(Boolean).join(' · '),
     address: $('ski_address').value.trim(),
+    indoor: $('ski_indoor').checked ? 1 : 0,
     sort_order: Number($('ski_sort').value) || 0,
     images: JSON.stringify(SKI_UPLOADS),
     status: 'active',
