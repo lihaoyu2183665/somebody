@@ -101,3 +101,6 @@ tr:hover td { background: #fafcff; }
 .ski-thumb { position: relative; display: inline-block; }
 .ski-thumb img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #f8fafc; }
 .ski-thumb b { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; line-height: 18px; text-align: center; border-radius: 50%; background: #d64545; color: #fff; font-size: 14px; cursor: pointer; border: 2px solid #fff; }
+/* 雪场图录入：省份 + 城市级联选择 */
+.region-selects { display: flex; gap: 10px; }
+.region-selects select { flex: 1; min-width: 0; }

@@ -123,6 +123,9 @@ check(statsRoute.indexOf('ski_resorts') >= 0, '生产总览统计含雪场图');
 check(adminHtml.indexOf('data-table="ski_resorts"') >= 0 && adminJs.indexOf("ski_resorts: '雪场图'") >= 0
     && adminJs.indexOf('function editSkiResort') >= 0 && adminJs.indexOf('＋ 新增雪场') >= 0, '后台提供雪场图录入入口与表单');
 check(adminJs.indexOf("'/api/data/ski_resorts'") >= 0 && adminJs.indexOf("'/api/storage/upload'") >= 0, '后台雪场图走数据接口与图片上传');
+check(adminJs.indexOf('const SKI_REGIONS') >= 0 && adminJs.indexOf('id="ski_province"') >= 0
+    && adminJs.indexOf('id="ski_city"') >= 0 && adminJs.indexOf('function onSkiProvinceChange') >= 0
+    && adminJs.indexOf('id="ski_region"') < 0, '后台雪场地区为省份+城市级联下拉，不再是自由输入');
 const appJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'app.json'), 'utf8'));
 check(appJson.pages.indexOf('pages/ski-maps/ski-maps') >= 0
     && appJson.pages.indexOf('pages/ski-map-detail/ski-map-detail') >= 0, '小程序注册雪场图列表与详情页');

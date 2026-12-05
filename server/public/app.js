@@ -381,9 +381,57 @@ async function delRow(table, id) {
   toast('已删除'); loadTable(table);
 }
 // ---------- 雪场图录入 ----------
-// 与详情弹窗共用 modal：新增/编辑雪场名称、地区、地址、排序，并上传多张雪道图。
-let SKI_UPLOADS = [];   // 当前表单已上传的图片文件名
-let SKI_EDIT_ID = null; // null = 新增，否则为编辑的雪场 ID
+// 省份 → 主要城市（含国内主要滑雪目的地）。地区在库里仍以「省份 · 城市」字符串存储，
+// 小程序端无需改动；这里只把录入控件从自由输入改为两级下拉，避免地区写法混乱。
+const SKI_REGIONS = {
+  '北京': ['北京'],
+  '天津': ['天津'],
+  '河北': ['石家庄', '张家口', '承德', '秦皇岛', '唐山', '保定', '邯郸', '邢台', '廊坊', '衡水', '沧州'],
+  '山西': ['太原', '大同', '忻州', '朔州', '晋中', '长治', '晋城', '临汾', '运城', '吕梁'],
+  '内蒙古': ['呼和浩特', '包头', '呼伦贝尔', '赤峰', '乌兰察布', '兴安盟', '锡林郭勒', '鄂尔多斯', '巴彦淖尔', '乌海'],
+  '辽宁': ['沈阳', '大连', '鞍山', '抚顺', '本溪', '丹东', '锦州', '营口', '阜新', '辽阳', '盘锦', '铁岭', '朝阳', '葫芦岛'],
+  '吉林': ['长春', '吉林', '松江河', '白山', '延边', '四平', '通化', '辽源', '松原', '白城'],
+  '黑龙江': ['哈尔滨', '尚志', '齐齐哈尔', '牡丹江', '佳木斯', '大庆', '伊春', '双鸭山', '七台河', '鹤岗', '黑河', '绥化', '大兴安岭'],
+  '上海': ['上海'],
+  '江苏': ['南京', '苏州', '无锡', '常州', '徐州', '扬州', '南通', '盐城', '淮安', '连云港', '泰州', '镇江', '宿迁'],
+  '浙江': ['杭州', '宁波', '温州', '嘉兴', '湖州', '绍兴', '金华', '衢州', '舟山', '台州', '丽水'],
+  '安徽': ['合肥', '芜湖', '蚌埠', '淮南', '马鞍山', '安庆', '黄山', '滁州', '阜阳', '宿州', '六安', '亳州', '池州', '宣城'],
+  '福建': ['福州', '厦门', '泉州', '漳州', '莆田', '三明', '南平', '龙岩', '宁德', '平潭'],
+  '江西': ['南昌', '九江', '赣州', '上饶', '宜春', '吉安', '抚州', '萍乡', '景德镇', '新余', '鹰潭'],
+  '山东': ['济南', '青岛', '淄博', '枣庄', '东营', '烟台', '潍坊', '济宁', '泰安', '威海', '日照', '临沂', '德州', '聊城', '滨州', '菏泽'],
+  '河南': ['郑州', '开封', '洛阳', '平顶山', '安阳', '鹤壁', '新乡', '焦作', '濮阳', '许昌', '漯河', '三门峡', '南阳', '商丘', '信阳', '周口', '驻马店', '济源'],
+  '湖北': ['武汉', '黄石', '襄阳', '宜昌', '荆州', '荆门', '鄂州', '孝感', '黄冈', '咸宁', '随州', '恩施', '仙桃', '潜江', '天门'],
+  '湖南': ['长沙', '株洲', '湘潭', '衡阳', '邵阳', '岳阳', '常德', '张家界', '益阳', '郴州', '永州', '怀化', '娄底', '湘西'],
+  '广东': ['广州', '深圳', '珠海', '汕头', '佛山', '韶关', '河源', '梅州', '惠州', '汕尾', '东莞', '中山', '江门', '阳江', '湛江', '茂名', '肇庆', '清远', '潮州', '揭阳', '云浮'],
+  '广西': ['南宁', '柳州', '桂林', '梧州', '北海', '防城港', '钦州', '贵港', '玉林', '百色', '贺州', '河池', '来宾', '崇左'],
+  '海南': ['海口', '三亚', '三沙', '儋州'],
+  '重庆': ['重庆'],
+  '四川': ['成都', '阿坝', '甘孜', '凉山', '绵阳', '德阳', '宜宾', '泸州', '乐山', '南充', '达州', '雅安', '广元', '攀枝花'],
+  '贵州': ['贵阳', '遵义', '六盘水', '安顺', '毕节', '铜仁', '黔西南', '黔东南', '黔南'],
+  '云南': ['昆明', '曲靖', '玉溪', '保山', '昭通', '丽江', '普洱', '临沧', '楚雄', '红河', '文山', '西双版纳', '大理', '德宏', '怒江', '迪庆'],
+  '西藏': ['拉萨', '日喀则', '昌都', '林芝', '山南', '那曲', '阿里'],
+  '陕西': ['西安', '宝鸡', '咸阳', '铜川', '渭南', '延安', '汉中', '榆林', '安康', '商洛', '杨凌'],
+  '甘肃': ['兰州', '嘉峪关', '金昌', '白银', '天水', '武威', '张掖', '平凉', '酒泉', '庆阳', '定西', '陇南', '临夏', '甘南'],
+  '青海': ['西宁', '海东', '海北', '黄南', '海南', '果洛', '玉树', '海西'],
+  '宁夏': ['银川', '石嘴山', '吴忠', '固原', '中卫'],
+  '新疆': ['乌鲁木齐', '阿勒泰', '伊犁', '昌吉', '哈密', '吐鲁番', '喀什', '阿克苏'],
+  '中国台湾': ['台北', '新北', '台中', '台南', '高雄', '桃园', '花莲', '南投'],
+  '中国香港': ['中国香港'],
+  '中国澳门': ['中国澳门'],
+};
+
+// 解析库中已有的「省份 · 城市」字符串，兼容历史上手填的旧数据。
+function splitSkiRegion(region) {
+  const parts = String(region || '').split(/\s*·\s*/).filter(Boolean);
+  return { province: parts[0] || '', city: parts.slice(1).join(' · ') };
+}
+// 省份下拉变更时联动刷新城市下拉。
+function onSkiProvinceChange() {
+  const sel = $('ski_city');
+  if (!sel) return;
+  const cities = SKI_REGIONS[$('ski_province').value] || [];
+  sel.innerHTML = '<option value="">请选择城市</option>' + cities.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+}
 
 async function editSkiResort(id) {
   const row = id ? TABLE_CACHE.find(r => String(r.id) === String(id)) : null;
@@ -394,9 +442,24 @@ async function editSkiResort(id) {
   $('modalSave').onclick = saveSkiResort;
   document.querySelector('.modal-card').classList.remove('wide');
   const v = (k, d) => esc(row && row[k] != null ? row[k] : (d || ''));
+  const current = splitSkiRegion(row && row.region);
+  const provinces = Object.keys(SKI_REGIONS);
+  // 旧数据里若存在预置列表外的省份/城市，临时补进选项，保证编辑时能原样回填。
+  if (current.province && provinces.indexOf(current.province) < 0) provinces.unshift(current.province);
+  const citiesForCurrent = SKI_REGIONS[current.province] || (current.province ? [current.city].filter(Boolean) : []);
+  if (current.city && citiesForCurrent.indexOf(current.city) < 0) citiesForCurrent.unshift(current.city);
+  const provinceOpts = ['<option value="">请选择省份</option>']
+    .concat(provinces.map(p => `<option value="${esc(p)}"${p === current.province ? ' selected' : ''}>${esc(p)}</option>`)).join('');
+  const cityOpts = ['<option value="">请选择城市</option>']
+    .concat(citiesForCurrent.map(c => `<option value="${esc(c)}"${c === current.city ? ' selected' : ''}>${esc(c)}</option>`)).join('');
   $('modalBody').innerHTML = `
     <div class="field"><label>雪场名称</label><input id="ski_name" value="${v('name')}" placeholder="如：亚布力阳光度假村"></div>
-    <div class="field"><label>所在地区</label><input id="ski_region" value="${v('region')}" placeholder="如：黑龙江 · 尚志"></div>
+    <div class="field"><label>所在地区（省份 + 城市）</label>
+      <div class="region-selects">
+        <select id="ski_province" onchange="onSkiProvinceChange()">${provinceOpts}</select>
+        <select id="ski_city">${cityOpts}</select>
+      </div>
+    </div>
     <div class="field"><label>地址</label><input id="ski_address" value="${v('address')}" placeholder="如：尚志市大青山滑雪旅游度假区"></div>
     <div class="field"><label>排序（数字越小越靠前）</label><input id="ski_sort" type="number" value="${v('sort_order', '0')}"></div>
     <div class="field"><label>雪道图（可多选，建议 JPG/PNG）</label>
@@ -442,7 +505,7 @@ async function onSkiFiles(event) {
 async function saveSkiResort() {
   const body = {
     name: $('ski_name').value.trim(),
-    region: $('ski_region').value.trim(),
+    region: [$('ski_province').value, $('ski_city').value].filter(Boolean).join(' · '),
     address: $('ski_address').value.trim(),
     sort_order: Number($('ski_sort').value) || 0,
     images: JSON.stringify(SKI_UPLOADS),
