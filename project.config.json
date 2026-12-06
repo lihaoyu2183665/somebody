@@ -2,12 +2,30 @@
   "description": "雪域俱乐部 · 会员报名与拼团活动小程序",
   "packOptions": {
     "ignore": [
-      { "type": "folder", "value": ".workbuddy" },
-      { "type": "folder", "value": ".git" },
-      { "type": "folder", "value": "node_modules" },
-      { "type": "folder", "value": "server" },
-      { "type": "folder", "value": "tools" },
-      { "type": "folder", "value": "server/node_modules" }
+      {
+        "type": "folder",
+        "value": ".workbuddy"
+      },
+      {
+        "type": "folder",
+        "value": ".git"
+      },
+      {
+        "type": "folder",
+        "value": "node_modules"
+      },
+      {
+        "type": "folder",
+        "value": "server"
+      },
+      {
+        "type": "folder",
+        "value": "tools"
+      },
+      {
+        "type": "folder",
+        "value": "server/node_modules"
+      }
     ],
     "include": []
   },
@@ -16,10 +34,15 @@
     "es6": true,
     "minified": true,
     "postcss": true,
-    "urlCheck": false
+    "urlCheck": false,
+    "condition": true
   },
   "compileType": "miniprogram",
   "appid": "wxd8c632870591aa66",
   "projectname": "ski-club",
-  "miniprogramRoot": "./"
+  "miniprogramRoot": "./",
+  "projectArchitecture": "multiPlatform",
+  "simulatorPluginLibVersion": {
+    "wxext14566970e7e9f62": "2.27.3"
+  }
 }
