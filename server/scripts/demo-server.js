@@ -41,6 +41,10 @@ const SECRET = process.env.JWT_SECRET || 'ski-club-demo-only-secret';
 const JWT_EXPIRES = '30d';
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASS = process.env.ADMIN_PASSWORD || 'demo1234';
+// 微信登录凭证：配置后走官方 code2session 换取真实 openid（身份固定）；
+// 留空则保持兼容模式（code 哈希成假 openid，仅本地联调用）。
+const WX_APPID = process.env.WX_APPID || '';
+const WX_SECRET = process.env.WX_SECRET || '';
 // 图片签名地址必须用「局域网 IP」而非 127.0.0.1：小程序在真机上访问 127.0.0.1
 // 指向手机自身，图片加载失败。默认取本机首个非回环 IPv4，与 utils/config.js 保持一致；
 // 换网络后若 IP 变化，可用环境变量 PUBLIC_BASE_URL 显式覆盖。
@@ -87,8 +91,17 @@ function openidFrom(req) {
     return p && p.sub ? p.sub : null;
   } catch (e) { return null; }
 }
-function codeToOpenid(code) {
+async function codeToOpenid(code) {
   if (!code || typeof code !== 'string') throw new Error('缺少登录 code');
+  if (WX_APPID && WX_SECRET) {
+    // 正式模式：用真实 AppID/Secret 调微信官方 code2session，拿到固定 openid。
+    const url = `https://api.weixin.qq.com/sns/jscode2session?appid=${encodeURIComponent(WX_APPID)}&secret=${encodeURIComponent(WX_SECRET)}&js_code=${encodeURIComponent(code)}&grant_type=authorization_code`;
+    const resp = await fetch(url);
+    const data = await resp.json();
+    if (!data.openid) throw new Error(data.errmsg || '微信登录失败，请检查 AppID/Secret 配置');
+    return `wx:${data.openid}`;
+  }
+  // 兼容模式（未配置凭证）：code 哈希成假 openid，仅本地联调，身份不稳定。
   if (code.indexOf('wx:') === 0) return code;
   return 'wx:dev_' + crypto.createHash('sha256').update(code).digest('hex').slice(0, 24);
 }
@@ -129,9 +142,9 @@ app.use('/api', (req, res, next) => {
 app.get('/api/health', (req, res) => ok(res, { ok: true, time: now(), mode: 'demo' }));
 
 // ---------- 登录入口 ----------
-app.post('/api/auth/wechat-login', (req, res) => {
+app.post('/api/auth/wechat-login', async (req, res) => {
   try {
-    const openid = codeToOpenid((req.body || {}).code);
+    const openid = await codeToOpenid((req.body || {}).code);
     const token = signToken(openid);
     return ok(res, { token, user: { id: openid, name: '' } });
   } catch (e) { return fail(res, e.message || '微信登录失败'); }
