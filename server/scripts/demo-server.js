@@ -145,12 +145,17 @@ app.get('/api/health', (req, res) => ok(res, { ok: true, time: now(), mode: 'dem
 
 // ---------- 登录入口 ----------
 app.post('/api/auth/wechat-login', async (req, res) => {
+  const body = req.body || {};
+  console.log('[wechat-login] request appid=' + (body.appid || '(none)') + ' codeLen=' + String(body.code || '').length);
   try {
-    const openid = await codeToOpenid((req.body || {}).code);
+    const openid = await codeToOpenid(body.code);
     console.log('[wechat-login] openid=' + openid);
     const token = signToken(openid);
     return ok(res, { token, user: { id: openid, name: '' } });
-  } catch (e) { return fail(res, e.message || '微信登录失败'); }
+  } catch (e) {
+    console.log('[wechat-login] failed: ' + (e.message || '微信登录失败'));
+    return fail(res, e.message || '微信登录失败');
+  }
 });
 app.post('/api/auth/admin-login', (req, res) => {
   const { username, password } = req.body || {};

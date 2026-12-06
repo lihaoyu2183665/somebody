@@ -8,13 +8,15 @@ const fail = message => ({ data: null, error: { message } });
 
 // 微信登录：小程序 wx.login 拿 code → 后端换 openid → 签发 JWT。
 router.post('/wechat-login', async (req, res) => {
+    const body = req.body || {};
+    console.log('[wechat-login] request appid=' + (body.appid || '(none)') + ' codeLen=' + String(body.code || '').length);
     try {
-        const code = (req.body || {}).code;
-        const openid = await codeToOpenid(code);
+        const openid = await codeToOpenid(body.code);
         console.log('[wechat-login] openid=' + openid);
         const token = signToken(openid);
         return res.json(ok({ token, user: { id: openid, name: '' } }));
     } catch (e) {
+        console.log('[wechat-login] failed: ' + (e.message || '微信登录失败'));
         return res.json(fail(e.message || '微信登录失败'));
     }
 });
