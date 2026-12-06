@@ -147,6 +147,7 @@ app.get('/api/health', (req, res) => ok(res, { ok: true, time: now(), mode: 'dem
 app.post('/api/auth/wechat-login', async (req, res) => {
   try {
     const openid = await codeToOpenid((req.body || {}).code);
+    console.log('[wechat-login] openid=' + openid);
     const token = signToken(openid);
     return ok(res, { token, user: { id: openid, name: '' } });
   } catch (e) { return fail(res, e.message || '微信登录失败'); }

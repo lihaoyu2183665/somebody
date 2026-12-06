@@ -11,6 +11,7 @@ router.post('/wechat-login', async (req, res) => {
     try {
         const code = (req.body || {}).code;
         const openid = await codeToOpenid(code);
+        console.log('[wechat-login] openid=' + openid);
         const token = signToken(openid);
         return res.json(ok({ token, user: { id: openid, name: '' } }));
     } catch (e) {
