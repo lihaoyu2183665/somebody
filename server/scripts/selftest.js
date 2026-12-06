@@ -49,6 +49,9 @@ check(serverIndexJs.indexOf("require('dotenv').config") >= 0, '生产入口自�
 check(demoServerJs.indexOf("require('dotenv').config") >= 0, '演示入口自动加载 server/.env');
 check(demoServerJs.indexOf('[wechat-login] request appid=') >= 0, '演示模式记录微信登录请求用于排障');
 check(demoServerJs.indexOf('[wechat-login] failed:') >= 0, '演示模式记录微信登录失败原因');
+const authRouteJs = read('src/routes/auth.js');
+check(demoServerJs.indexOf('小程序AppID与后台配置不一致') >= 0, '演示模式拦截客户端AppID不匹配');
+check(authRouteJs.indexOf('小程序AppID与后台配置不一致') >= 0, '生产模式拦截客户端AppID不匹配');
 const serverGitignore = fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8');
 check(serverGitignore.split(/\r?\n/).includes('.env'), 'server/.env 已被 Git 忽略，避免密钥入库');
 const policy = read('src/policy.js');

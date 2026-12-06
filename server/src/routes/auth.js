@@ -10,6 +10,12 @@ const fail = message => ({ data: null, error: { message } });
 router.post('/wechat-login', async (req, res) => {
     const body = req.body || {};
     console.log('[wechat-login] request appid=' + (body.appid || '(none)') + ' codeLen=' + String(body.code || '').length);
+    const configuredAppid = process.env.WX_APPID || '';
+    if (body.appid && configuredAppid && body.appid !== configuredAppid) {
+        const message = '小程序AppID与后台配置不一致：客户端=' + body.appid + '，后台=' + configuredAppid + '，请用正确AppID重新预览';
+        console.log('[wechat-login] rejected: ' + message);
+        return res.json(fail(message));
+    }
     try {
         const openid = await codeToOpenid(body.code);
         console.log('[wechat-login] openid=' + openid);

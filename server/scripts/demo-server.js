@@ -147,6 +147,11 @@ app.get('/api/health', (req, res) => ok(res, { ok: true, time: now(), mode: 'dem
 app.post('/api/auth/wechat-login', async (req, res) => {
   const body = req.body || {};
   console.log('[wechat-login] request appid=' + (body.appid || '(none)') + ' codeLen=' + String(body.code || '').length);
+  if (body.appid && WX_APPID && body.appid !== WX_APPID) {
+    const message = '小程序AppID与后台配置不一致：客户端=' + body.appid + '，后台=' + WX_APPID + '，请用正确AppID重新预览';
+    console.log('[wechat-login] rejected: ' + message);
+    return fail(res, message);
+  }
   try {
     const openid = await codeToOpenid(body.code);
     console.log('[wechat-login] openid=' + openid);
