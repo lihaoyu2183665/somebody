@@ -1,5 +1,7 @@
 const express = require('express');
 const path = require('path');
+// 生产入口同样自动读取 server/.env，确保 WX_APPID / WX_SECRET 等配置生效。
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const config = require('./config');
 const { attachAccess } = require('./auth');
 
@@ -38,6 +40,9 @@ app.use((err, req, res, next) => {
 if (require.main === module) {
     app.listen(config.port, () => {
         console.log(`滑雪俱乐部后端已启动：http://localhost:${config.port}`);
+        console.log('  微信登录    : ' + (process.env.WX_APPID && process.env.WX_SECRET
+            ? '官方 code2session（已配置 AppID/Secret）'
+            : '兼容模式（未配置密钥）'));
     });
 }
 

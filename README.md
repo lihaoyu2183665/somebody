@@ -39,7 +39,7 @@ tools/                         单测、结构校验、数据处理脚本（非�
 ## 本地运行
 
 1. 用微信开发者工具「导入项目」，目录选择本仓库根目录
-2. `appid` 已配置为正式小程序 AppID（`wxd8c632870591aa66`）；微信登录要走真实 openid 需在 `server/.env` 配 `WX_APPID` / `WX_SECRET`（该文件已被 Git 忽略）
+2. `appid` 已配置为正式小程序 AppID（`wxd8c632870591aa66`）；微信登录要走真实 openid 需在 `server/.env` 配 `WX_APPID` / `WX_SECRET`（该文件已被 Git 忽略，演示模式与生产模式都会自动读取）
 3. 依赖安装：`npm install`（仅云端 SDK 与测试脚本需要）
 
 ## 自检

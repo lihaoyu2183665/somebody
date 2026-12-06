@@ -107,7 +107,9 @@ npm start              # 监听 3001
 
 ## 微信登录说明
 
+- `server/.env` 已被 Git 忽略；演示模式（`npm run demo`）与生产模式（`npm start`）启动时都会自动读取，**不要把 AppSecret 提交到仓库**。
 - 配置 `WX_APPID` + `WX_SECRET` 后，走微信官方 `code2session`，openid 规范为 `wx:<openid>`。
+- 微信官方返回的 openid 以 `o` 开头；`wxid_` 开头的是微信号，不是小程序 openid。正式模式下若此前绑定的是 `wxid_...`，需用目标微信登录一次，把返回的用户 ID（形如 `wx:o...`）通过 `node scripts/bind-super-admin.js <openid>` 重新绑定到超级管理员。
 - 未配置时进入**兼容模式**：`code` 以 `wx:` 开头则原样作为 openid（迁移后的老用户凭此恢复身份）；否则用 code 的稳定哈希生成 `wx:dev_xxx`（本地联调用）。
 - 迁移数据里的 `owner_id` 均为 `wx:xxx` 格式，与上述规则一致，老用户身份不会丢。
 

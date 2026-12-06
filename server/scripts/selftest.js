@@ -43,6 +43,12 @@ check(migrate.indexOf('ON DUPLICATE KEY UPDATE') >= 0, '迁移脚本幂等');
 check(migrate.indexOf('cloud-export.json') >= 0, '迁移脚本读取导出文件');
 
 // 4. 后端源码结构与权限规则
+const serverIndexJs = read('src/index.js');
+const demoServerJs = read('scripts/demo-server.js');
+check(serverIndexJs.indexOf("require('dotenv').config") >= 0, '生产入口自动加载 server/.env');
+check(demoServerJs.indexOf("require('dotenv').config") >= 0, '演示入口自动加载 server/.env');
+const serverGitignore = fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8');
+check(serverGitignore.split(/\r?\n/).includes('.env'), 'server/.env 已被 Git 忽略，避免密钥入库');
 const policy = read('src/policy.js');
 check(policy.indexOf("role <> 'super_admin'") >= 0, '策略：其他用户看不到高级管理员');
 check(policy.indexOf("review_status = 'approved'") >= 0, '策略：仅审核通过内容公开');

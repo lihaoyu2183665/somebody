@@ -15,6 +15,8 @@ const express = require('express');
 const path = require('path');
 const os = require('os');
 const fs = require('fs');
+// 与生产入口一致，自动读取 server/.env；该文件被 Git 忽略，仅本地保存密钥。
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const multer = require('multer');
@@ -495,5 +497,6 @@ app.listen(PORT, HOST, () => {
   console.log('  小程序 API  : http://<本机IP>:' + PORT + '/api');
   console.log('  网页后台    : http://<本机IP>:' + PORT + '/admin');
   console.log('  后台账号    : ' + ADMIN_USER + ' / ' + ADMIN_PASS);
+  console.log('  微信登录    : ' + (WX_APPID && WX_SECRET ? '官方 code2session（已配置 AppID/Secret）' : '兼容模式（未配置密钥）'));
   console.log('  监听        : ' + HOST + ':' + PORT);
 });
