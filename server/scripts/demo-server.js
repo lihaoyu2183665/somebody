@@ -95,13 +95,21 @@ function signToken(openid) {
   return jwt.sign({ sub: openid }, SECRET, { expiresIn: JWT_EXPIRES });
 }
 function openidFrom(req) {
-  const h = req.headers.authorization || '';
-  const m = /^Bearer\s+(.+)$/i.exec(h);
-  if (!m) return null;
-  try {
-    const p = jwt.verify(m[1].trim(), SECRET);
-    return p && p.sub ? p.sub : null;
-  } catch (e) { return null; }
+  // 云端反向代理会用平台自己的 sit_ 令牌覆盖 Authorization 头，
+  // 因此优先使用未被改写的 X-Ski-Token 头或 query token，最后才退回 Authorization。
+  const candidates = [
+    req.headers['x-ski-token'],
+    req.query && req.query.token,
+    (/^Bearer\s+(.+)$/i.exec(req.headers.authorization || '') || [])[1],
+  ];
+  for (const raw of candidates) {
+    if (!raw) continue;
+    try {
+      const p = jwt.verify(String(raw).trim(), SECRET);
+      if (p && p.sub) return p.sub;
+    } catch (e) { /* 尝试下一个来源 */ }
+  }
+  return null;
 }
 async function codeToOpenid(code) {
   if (!code || typeof code !== 'string') throw new Error('缺少登录 code');

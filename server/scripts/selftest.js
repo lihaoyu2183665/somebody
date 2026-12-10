@@ -51,6 +51,8 @@ check(demoServerJs.indexOf('[wechat-login] request appid=') >= 0, '演示模式�
 check(demoServerJs.indexOf('[wechat-login] failed:') >= 0, '演示模式记录微信登录失败原因');
 check(demoServerJs.indexOf('function requestBaseUrl') >= 0 && demoServerJs.indexOf('x-forwarded-proto') >= 0, '图片地址从请求Host推导，支持云端部署');
 check(demoServerJs.indexOf('requestBaseUrl(req) + \'/uploads/\'') >= 0, '签名图片URL使用动态域名');
+check(demoServerJs.indexOf('x-ski-token') >= 0 && demoServerJs.indexOf('req.query && req.query.token') >= 0,
+    '云端代理改写Authorization时可从X-Ski-Token或query读取登录态');
 const authRouteJs = read('src/routes/auth.js');
 check(demoServerJs.indexOf('小程序AppID与后台配置不一致') >= 0, '演示模式拦截客户端AppID不匹配');
 check(authRouteJs.indexOf('小程序AppID与后台配置不一致') >= 0, '生产模式拦截客户端AppID不匹配');

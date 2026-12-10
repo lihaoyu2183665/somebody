@@ -26,7 +26,11 @@ function request(path, options) {
     const config = options || {};
     const token = getToken();
     const header = withShareCode(Object.assign({ 'content-type': 'application/json' }, config.header || {}));
-    if (token) header.Authorization = `Bearer ${token}`;
+    if (token) {
+        header.Authorization = `Bearer ${token}`;
+        // 云端反向代理会用平台令牌覆盖 Authorization，另带一份到自定义头。
+        if (USE_CLOUD) header['X-Ski-Token'] = token;
+    }
     return new Promise(resolve => {
         wx.request({
             url: BASE_URL + path,
@@ -55,6 +59,7 @@ function uploadFile(filePath) {
     return new Promise(resolve => {
         const token = getToken();
         const header = withShareCode(token ? { Authorization: `Bearer ${token}` } : {});
+        if (token && USE_CLOUD) header['X-Ski-Token'] = token;
         wx.uploadFile({
             url: BASE_URL + '/api/storage/upload',
             filePath,
