@@ -1,6 +1,9 @@
 # 依赖
 node_modules/
 
+# 云端临时部署副本（含 AppSecret 与真实数据快照，禁止入库）
+deploy-cloud/
+
 # 微信开发者工具个人配置（含本机设置/私有 appid）
 project.private.config.json
 

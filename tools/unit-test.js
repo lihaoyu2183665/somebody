@@ -1407,6 +1407,14 @@ assert.deepStrictEqual(
     check(skiMineView.indexOf('onSkiMaps') >= 0 && skiMineLogic.indexOf('onSkiMaps') >= 0,
         'ski maps reachable only from mine page entry');
 
+    const configJs = fs.readFileSync(path.join(root, 'utils/config.js'), 'utf8');
+    const cloudJs = fs.readFileSync(path.join(root, 'utils/cloud.js'), 'utf8');
+    check(configJs.indexOf('USE_CLOUD') >= 0 && configJs.indexOf('https://ski-club-api.app.workbuddy.host') >= 0,
+        'cloud API base url configured for external access');
+    check(cloudJs.indexOf('X-Share-Code') >= 0 && cloudJs.indexOf('withShareCode(header)') >= 0
+        && cloudJs.indexOf('withShareCode(token') >= 0,
+        'every request and upload carries cloud sharecode header');
+
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像可更换与无名称标签、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、收款与支付管理员专属、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、合规断言`);
 })().catch(error => {
     console.error('FAIL', error.message);

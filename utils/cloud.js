@@ -3,8 +3,16 @@
 // 让 app.js 与既有代码无感切换；api.js 直接用 request 调用 REST 接口。
 
 // 服务地址统一在 utils/config.js 维护（小程序 / 一体化服务 / 网页后台共用）。
-const { API_BASE_URL } = require('./config');
+const { API_BASE_URL, USE_CLOUD, CLOUD_SHARE_CODE } = require('./config');
 const BASE_URL = API_BASE_URL;
+
+// 云端临时链接需要访问凭证：把 sharecode 作为请求头随每次请求发送。
+// 本地联调时为空，不改变原有行为。
+function withShareCode(header) {
+    const result = Object.assign({}, header || {});
+    if (USE_CLOUD && CLOUD_SHARE_CODE) result['X-Share-Code'] = CLOUD_SHARE_CODE;
+    return result;
+}
 
 function getToken() {
     try { return wx.getStorageSync('ski_token') || ''; } catch (e) { return ''; }
@@ -17,7 +25,7 @@ function setToken(token) {
 function request(path, options) {
     const config = options || {};
     const token = getToken();
-    const header = Object.assign({ 'content-type': 'application/json' }, config.header || {});
+    const header = withShareCode(Object.assign({ 'content-type': 'application/json' }, config.header || {}));
     if (token) header.Authorization = `Bearer ${token}`;
     return new Promise(resolve => {
         wx.request({
@@ -46,11 +54,12 @@ function request(path, options) {
 function uploadFile(filePath) {
     return new Promise(resolve => {
         const token = getToken();
+        const header = withShareCode(token ? { Authorization: `Bearer ${token}` } : {});
         wx.uploadFile({
             url: BASE_URL + '/api/storage/upload',
             filePath,
             name: 'file',
-            header: token ? { Authorization: `Bearer ${token}` } : {},
+            header,
             success: res => {
                 let body = {};
                 try { body = JSON.parse(res.data); } catch (e) {
