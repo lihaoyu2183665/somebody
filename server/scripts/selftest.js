@@ -49,6 +49,8 @@ check(serverIndexJs.indexOf("require('dotenv').config") >= 0, '生产入口自�
 check(demoServerJs.indexOf("require('dotenv').config") >= 0, '演示入口自动加载 server/.env');
 check(demoServerJs.indexOf('[wechat-login] request appid=') >= 0, '演示模式记录微信登录请求用于排障');
 check(demoServerJs.indexOf('[wechat-login] failed:') >= 0, '演示模式记录微信登录失败原因');
+check(demoServerJs.indexOf('function requestBaseUrl') >= 0 && demoServerJs.indexOf('x-forwarded-proto') >= 0, '图片地址从请求Host推导，支持云端部署');
+check(demoServerJs.indexOf('requestBaseUrl(req) + \'/uploads/\'') >= 0, '签名图片URL使用动态域名');
 const authRouteJs = read('src/routes/auth.js');
 check(demoServerJs.indexOf('小程序AppID与后台配置不一致') >= 0, '演示模式拦截客户端AppID不匹配');
 check(authRouteJs.indexOf('小程序AppID与后台配置不一致') >= 0, '生产模式拦截客户端AppID不匹配');

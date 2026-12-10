@@ -62,6 +62,16 @@ function localIPv4() {
 const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || '').replace(/\/$/, '')
   || ('http://' + localIPv4() + ':' + PORT);
 
+// 云端/反向代理部署时，图片签名地址应跟随实际访问域名，而不是写死的内网 IP。
+// 优先用 PUBLIC_BASE_URL 显式覆盖；否则从本次请求的 Host / X-Forwarded-* 推导，
+// 这样本地联调（Host=内网IP）与云端（Host=公网域名）都能正确加载图片。
+function requestBaseUrl(req) {
+  if (PUBLIC_BASE_URL) return PUBLIC_BASE_URL;
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  return host ? (proto + '://' + host) : PUBLIC_BASE_URL;
+}
+
 const TABLES = [
   'members', 'carpool_posts', 'carpool_signups', 'coach_bookings',
   'coach_slots', 'coaches', 'gear_items', 'trip_activities',
@@ -475,7 +485,7 @@ app.post('/api/storage/signed-urls', (req, res) => {
   return ok(res, paths.map(p => {
     if (!p) return '';
     if (p.indexOf('preset:') === 0 || /^https?:\/\//i.test(p)) return p;
-    return PUBLIC_BASE_URL + '/uploads/' + path.basename(p);
+    return requestBaseUrl(req) + '/uploads/' + path.basename(p);
   }));
 });
 app.delete('/api/storage/remove', (req, res) => {
