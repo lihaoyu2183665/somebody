@@ -9,17 +9,6 @@
         <text class="hero-sub">全新与二手闲置装备，拍照即可上架</text>
     </view>
 
-    <view class="card notice-card" wx:if="{{!canView}}">
-        <view class="row between">
-            <text class="strong">访客浏览 · 内容概览</text>
-        </view>
-        <text class="card-desc">所有模块已开放浏览，可以先看看有哪些雪具；{{actHint}}</text>
-        <view class="btn-row">
-            <button wx:if="{{guest}}" class="btn btn-primary btn-sm" bindtap="onLogin">登录 / 注册</button>
-            <button wx:else class="btn btn-plain btn-sm" bindtap="onLogin">查看审核状态</button>
-        </view>
-    </view>
-
     <view class="filters">
         <view class="filter-item {{condition === 'all' ? 'filter-on' : ''}}" data-value="all" bindtap="onCondition">全部</view>
         <view class="filter-item {{condition === 'new' ? 'filter-on' : ''}}" data-value="new" bindtap="onCondition">全新</view>

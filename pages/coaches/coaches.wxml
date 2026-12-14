@@ -11,17 +11,6 @@
 
     <view class="review-tip">教练主页与可约时段仅由俱乐部认证教练发布，资料提交后需管理员审核通过才对外展示。</view>
 
-    <view class="card notice-card" wx:if="{{!canView}}">
-        <view class="row between">
-            <text class="strong">访客浏览 · 内容概览</text>
-        </view>
-        <text class="card-desc">所有模块已开放浏览，可以先看看有哪些教练；{{actHint}}</text>
-        <view class="btn-row">
-            <button wx:if="{{guest}}" class="btn btn-primary btn-sm" bindtap="onLogin">登录 / 注册</button>
-            <button wx:else class="btn btn-plain btn-sm" bindtap="onLogin">查看审核状态</button>
-        </view>
-    </view>
-
     <view class="filters">
         <view class="filter-item {{filter === 'all' ? 'filter-on' : ''}}" data-value="all" bindtap="onFilter">全部教练</view>
         <view class="filter-item {{filter === 'active' ? 'filter-on' : ''}}" data-value="active" bindtap="onFilter">可预约</view>

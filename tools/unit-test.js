@@ -834,9 +834,11 @@ assert.deepStrictEqual(
     check(mineViewNow.indexOf('收款与支付说明') < 0
         && mineSource.indexOf('仅管理员可查看收款与支付说明') >= 0,
         'mine payment menu is admin-only');
-    check(tripsViewNow.indexOf('class="section-more" wx:if="{{isAdmin}}">支付接入') >= 0
-        && tripsLogicNow.indexOf('if (!this.data.isAdmin) return;') >= 0,
-        'trips keeps admin-only payment entry');
+    check(tripsViewNow.indexOf('onPayment') < 0
+        && tripsViewNow.indexOf('俱乐部统一发布') < 0
+        && mineViewNow.indexOf('bindtap="onPayment"') >= 0
+        && mineSource.indexOf('仅管理员可查看收款与支付说明') >= 0,
+        'payment entry moved off trips card and stays admin-only in mine');
     check(actListViewNow.indexOf('class="small muted" wx:if="{{isAdmin}}">{{item.paymentText}}') >= 0
         && actListLogicNow.indexOf('if (!this.data.isAdmin) return;') >= 0,
         'activity list hides payment method from members');
@@ -1268,10 +1270,14 @@ assert.deepStrictEqual(
     check(guestIndex.indexOf("wx.switchTab({ url: '/pages/trips/trips' })") < 0
         && guestIndex.indexOf('_guestRedirected') < 0,
         'visitor stays on the first tab instead of being redirected');
-    check(guestViews.every(view => view.indexOf('访客浏览 · 内容概览') >= 0
-        && view.indexOf('bindtap="onLogin"') >= 0
+    check(guestViews.every(view => view.indexOf('访客浏览 · 内容概览') < 0
         && view.indexOf('bindtap="onOpen"') >= 0),
-        'every module shows a visitor hint and keeps its detail entry');
+        'visitor overview cards are removed from module lists while detail entries remain');
+    const tripsEntryView = fs.readFileSync(path.join(root, 'pages/trips/trips.wxml'), 'utf8');
+    check(tripsEntryView.indexOf('俱乐部统一发布') < 0
+        && tripsEntryView.indexOf('访客浏览 · 内容概览') < 0
+        && tripsEntryView.indexOf('onCategory') >= 0,
+        'activity entry drops club-release and visitor-overview cards but keeps category buttons');
     check(actListLogicNow.indexOf('const canAct = access.canView') >= 0,
         'activity list still limits signup and publishing to active members');
     // trip 详情页对青少年儿童（kids）活动开放浏览，其余三类详情仍保持注册 / 审核门禁。

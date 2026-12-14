@@ -9,25 +9,6 @@
         <text class="hero-sub">俱乐部参团、户外探索、青少年儿童活动，多档价格可选</text>
     </view>
 
-    <view class="card notice-card" wx:if="{{!canAct}}">
-        <view class="row between">
-            <text class="strong">访客浏览 · 内容概览</text>
-        </view>
-        <text class="card-desc">所有模块已开放浏览，活动行程与价格可先看；{{actHint}}</text>
-        <view class="btn-row">
-            <button wx:if="{{guest}}" class="btn btn-primary btn-sm" bindtap="onLogin">登录 / 注册</button>
-            <button wx:else class="btn btn-plain btn-sm" bindtap="onLogin">查看审核状态</button>
-        </view>
-    </view>
-
-    <view class="card notice-card" bindtap="onPayment">
-        <view class="row between">
-            <text class="strong">{{isAdmin ? '管理员 · 活动与收款管理' : '俱乐部统一发布'}}</text>
-            <text class="section-more" wx:if="{{isAdmin}}">支付接入 ›</text>
-        </view>
-        <text class="card-desc">{{isAdmin ? '你可以发布活动、设置价格档位与收款方式，在活动详情页查看本活动报名人员并导出名单、确认收款。' : '参团活动与价格档位由俱乐部管理员统一发布，所有模块已开放浏览；登录并审核通过后即可查看详细信息并在线报名，实名资料会自动带入。'}}</text>
-    </view>
-
     <view wx:if="{{loading}}" class="state">正在加载云端数据…</view>
     <view wx:elif="{{error}}" class="state">
         <text class="state-title">加载失败</text>
