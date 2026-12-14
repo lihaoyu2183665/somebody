@@ -1,0 +1,52 @@
+/* 活动分类图片入口：浅色圆角方块 + 3D 图标 + 文字，模仿参考样式 */
+.act-entries {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16rpx;
+    margin: 24rpx 0 8rpx;
+}
+
+.act-entry {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 18rpx 6rpx 16rpx;
+    background: #F7FBFD;
+    border: 2rpx solid transparent;
+    border-radius: 28rpx;
+    box-shadow: 0 6rpx 18rpx rgba(60, 88, 110, 0.05);
+}
+
+.act-entry-on {
+    border-color: #3D78A8;
+    background: #EAF3FB;
+}
+
+.act-entry-img {
+    width: 120rpx;
+    height: 120rpx;
+    border-radius: 24rpx;
+    overflow: hidden;
+    background: #DCEBF7;
+}
+
+.act-entry-img image {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.act-entry-label {
+    margin-top: 14rpx;
+    font-size: 24rpx;
+    color: #6A8298;
+    text-align: center;
+    line-height: 1.3;
+}
+
+.act-entry-on .act-entry-label {
+    color: #3D78A8;
+    font-weight: 600;
+}

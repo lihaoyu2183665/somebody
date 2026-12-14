@@ -275,7 +275,8 @@
       "reviewed_at": "2026-11-11T19:41:40.518451+08:00",
       "reviewed_by": "***",
       "payment_method": "offline",
-      "payment_note": ""
+      "payment_note": "",
+      "category": "club"
     }
   ],
   "trip_price_options": [

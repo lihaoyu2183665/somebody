@@ -1,6 +1,12 @@
 // 页面通用文案、常量与交互反馈
 const TRANSPORTS = ['自驾拼车', '包车大巴', '高铁 / 动车', '飞机 + 接驳', '雪场班车', '自行前往'];
 const GEAR_CATEGORIES = ['双板雪板', '单板雪板', '雪鞋', '固定器', '雪服', '头盔', '护具', '雪镜', '手套', '其他'];
+// 活动分类：列表页顶部的图片按钮入口，也是编辑页的分类选项。
+const ACTIVITY_CATEGORIES = [
+    { value: 'club', label: '俱乐部参团', image: '/assets/act-club.jpg' },
+    { value: 'outdoor', label: '户外', image: '/assets/act-outdoor.jpg' },
+    { value: 'kids', label: '青少年儿童', image: '/assets/act-kids.jpg' },
+];
 const LEVELS = [
     { value: 'beginner', label: '初级 · 初上雪道' },
     { value: 'intermediate', label: '中级 · 顺畅换刃' },
@@ -211,6 +217,7 @@ function markMine(rows, userId) {
 module.exports = {
     TRANSPORTS,
     GEAR_CATEGORIES,
+    ACTIVITY_CATEGORIES,
     LEVELS,
     KINDS,
     toast,

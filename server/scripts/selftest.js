@@ -139,6 +139,10 @@ check(dataRoute.indexOf("'club_payment_settings', 'ski_resorts'") >= 0, '数据�
 check(demoServer.indexOf('ski_resorts') >= 0 && demoServer.indexOf('雪场图：公共资料') >= 0, '演示服务支持雪场图公开读');
 check(read('scripts/migrate.js').indexOf('ski_resorts:') >= 0
     && read('scripts/migrate.js').indexOf("'address','indoor','images'") >= 0, '迁移脚本含雪场图字段映射（含 indoor）');
+check(sql.indexOf('category       VARCHAR(32) NOT NULL DEFAULT \'club\'') >= 0
+    && read('scripts/migrate.js').indexOf("'is_official','category','status'") >= 0
+    && adminJs.indexOf("club: '俱乐部参团'") >= 0,
+    '活动分类字段覆盖建表、迁移与后台展示');
 const statsRoute = read('src/routes/stats.js');
 check(statsRoute.indexOf('ski_resorts') >= 0, '生产总览统计含雪场图');
 check(adminHtml.indexOf('data-table="ski_resorts"') >= 0 && adminJs.indexOf("ski_resorts: '雪场图'") >= 0

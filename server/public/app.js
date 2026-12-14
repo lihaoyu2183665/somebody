@@ -135,7 +135,7 @@ async function renderOverview() {
 }
 
 const TABLE_TITLES = {
-  members: '会员管理', carpool_posts: '滑雪搭子', trip_activities: '俱乐部参团',
+  members: '会员管理', carpool_posts: '滑雪搭子', trip_activities: '活动管理',
   coaches: '教练平台', gear_items: '二手交易', trip_orders: '参团订单',
   carpool_signups: '拼车报名', coach_bookings: '课程预约', ski_resorts: '雪场图',
 };
@@ -181,7 +181,7 @@ const COLUMNS = {
     ['role','角色'],['status','状态'],['snow_level','滑雪水平'],['terms_agreed_at','协议签署'],['created_at','注册时间'],
   ],
   carpool_posts: [['id','ID'],['title','标题'],['kind','类型'],['resort','雪场'],['depart_time','出发'],['seats','座位'],['contact','联系'],['review_status','审核'],['created_at','发布']],
-  trip_activities: [['id','ID'],['title','活动'],['resort','雪场'],['depart_time','出发'],['capacity','名额'],['is_official','官方'],['review_status','审核'],['created_at','发布']],
+  trip_activities: [['id','ID'],['title','活动'],['category','分类'],['resort','雪场'],['depart_time','出发'],['capacity','名额'],['is_official','官方'],['review_status','审核'],['created_at','发布']],
   coaches: [['id','ID'],['name','姓名'],['title','头衔'],['years','教龄'],['price_per_hour','时薪'],['review_status','审核'],['created_at','发布']],
   gear_items: [['id','ID'],['title','装备'],['category','分类'],['price','价格'],['status','状态'],['review_status','审核'],['created_at','发布']],
   trip_orders: [['id','ID'],['trip_id','活动'],['option_name','档位'],['amount','金额'],['participant_name','报名人'],['participant_phone','手机'],['payment_status','支付'],['created_at','报名']],
@@ -237,6 +237,10 @@ function cell(value, key) {
   }
   if (key === 'role') return `<span class="tag blue">${roleText(value)}</span>`;
   if (key === 'is_official') return value ? '<span class="tag blue">官方</span>' : '-';
+  if (key === 'category') {
+    const labels = { club: '俱乐部参团', outdoor: '户外', kids: '青少年儿童' };
+    return `<span class="tag blue">${labels[value] || (value || '俱乐部参团')}</span>`;
+  }
   if (key === 'indoor') return Number(value) === 1 ? '<span class="tag amber">室内</span>' : '<span class="muted">室外</span>';
   if (key === 'terms_agreed_at') return '<span class="tag green">已签署</span>';
   const s = String(value);

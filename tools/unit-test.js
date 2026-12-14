@@ -1121,7 +1121,7 @@ assert.deepStrictEqual(
     // 四大模块顶部照片背景：压缩资源、逐页接线、渐变遮罩与可复现脚本。
     const moduleBackgrounds = [
         ['buddy', 'pages/index/index.wxml', '滑雪搭子'],
-        ['trip', 'pages/trips/trips.wxml', '俱乐部参团'],
+        ['trip', 'pages/trips/trips.wxml', '活动'],
         ['coach', 'pages/coaches/coaches.wxml', '教练平台'],
         ['gear', 'pages/gears/gears.wxml', '二手交易'],
     ];
@@ -1421,6 +1421,36 @@ assert.deepStrictEqual(
     check(appLogic.indexOf('autoEnableDebugForTrial') >= 0 && appLogic.indexOf('wx.setEnableDebug') >= 0
         && appLogic.indexOf("env === 'trial'") >= 0 && appLogic.indexOf("env === 'develop'") >= 0,
         'trial/develop builds auto-enable debug to bypass experience-version domain check, release unaffected');
+
+    // 活动模块：tabBar 改名「活动」，顶部三类图片入口，编辑页与数据层分类字段齐全。
+    const tabCfg = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
+    const tripTab = tabCfg.tabBar.list.find(t => t.pagePath === 'pages/trips/trips');
+    check(tripTab && tripTab.text === '活动', 'trip tab renamed to 活动');
+    const tripView = fs.readFileSync(path.join(root, 'pages/trips/trips.wxml'), 'utf8');
+    const tripLogic = fs.readFileSync(path.join(root, 'pages/trips/trips.js'), 'utf8');
+    const tripStyle = fs.readFileSync(path.join(root, 'pages/trips/trips.wxss'), 'utf8');
+    check(tripView.indexOf('act-entries') >= 0 && tripView.indexOf('bindtap="onCategory"') >= 0
+        && tripView.indexOf('{{item.image}}') >= 0 && tripView.indexOf('{{item.label}}') >= 0
+        && tripStyle.indexOf('.act-entry-img') >= 0 && tripStyle.indexOf('.act-entry-on') >= 0,
+        'trips page renders image category entries in reference style');
+    check(tripLogic.indexOf("category: 'club'") >= 0 && tripLogic.indexOf('onCategory(event)') >= 0
+        && tripLogic.indexOf("row.category || 'club'") >= 0,
+        'trips filters activities by category with legacy fallback');
+    const uiSource = fs.readFileSync(path.join(root, 'utils/ui.js'), 'utf8');
+    check(uiSource.indexOf('ACTIVITY_CATEGORIES') >= 0 && uiSource.indexOf("value: 'club'") >= 0
+        && uiSource.indexOf("value: 'outdoor'") >= 0 && uiSource.indexOf("value: 'kids'") >= 0,
+        'activity categories defined: club / outdoor / kids');
+    ['act-club.jpg', 'act-outdoor.jpg', 'act-kids.jpg'].forEach(icon => {
+        const ip = path.join(root, 'assets', icon);
+        check(fs.existsSync(ip) && fs.statSync(ip).size < 200 * 1024,
+            icon + ' exists and under 200KB');
+    });
+    const tripEditLogic = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.js'), 'utf8');
+    const tripEditView = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.wxml'), 'utf8');
+    check(tripEditLogic.indexOf('category: CATEGORY_VALUES[data.categoryIndex]') >= 0
+        && tripEditView.indexOf('bindchange="onCategoryChange"') >= 0
+        && tripEditView.indexOf('活动分类') >= 0,
+        'trip editor allows choosing activity category');
 
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像可更换与无名称标签、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、收款与支付管理员专属、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、合规断言`);
 })().catch(error => {

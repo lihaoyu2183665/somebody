@@ -43,7 +43,7 @@
       },
       {
         "pagePath": "pages/trips/trips",
-        "text": "俱乐部参团",
+        "text": "活动",
         "iconPath": "assets/tab-trip.png",
         "selectedIconPath": "assets/tab-trip-on.png"
       },

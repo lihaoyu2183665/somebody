@@ -2,10 +2,13 @@ const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const payment = require('../../utils/payment');
+const ACTIVITY_CATEGORIES = ui.ACTIVITY_CATEGORIES;
 
 Page({
     data: {
         filter: 'all',
+        category: 'club',
+        categories: ACTIVITY_CATEGORIES,
         loading: true,
         error: '',
         list: [],
@@ -71,7 +74,9 @@ Page({
 
     applyFilter() {
         const filter = this.data.filter;
-        let list = this.data.all;
+        const category = this.data.category;
+        // 老数据没有 category 字段时按「俱乐部参团」归类，避免分类入口看不到既有活动。
+        let list = this.data.all.filter(row => (row.category || 'club') === category);
         if (filter === 'official') list = list.filter(row => row.is_official);
         if (filter === 'other') list = list.filter(row => !row.is_official);
         this.setData({ list });
@@ -79,6 +84,11 @@ Page({
 
     onFilter(event) {
         this.setData({ filter: event.currentTarget.dataset.value });
+        this.applyFilter();
+    },
+
+    onCategory(event) {
+        this.setData({ category: event.currentTarget.dataset.value, filter: 'all' });
         this.applyFilter();
     },
 

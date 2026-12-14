@@ -4,7 +4,7 @@
     <view class="review-tip">管理员专属发布：活动与价格档位保存后立即对正式会员展示，无需二次审核。</view>
     <view class="hero hero-plain">
         <text class="hero-kicker">ADMIN · 发布 / 编辑</text>
-        <text class="hero-title">{{isEdit ? '编辑出游活动' : '发布俱乐部参团'}}</text>
+        <text class="hero-title">{{isEdit ? '编辑活动' : '发布活动'}}</text>
         <text class="hero-sub">行程、集合方式、价格类别与收款方式一次说清</text>
     </view>
 
@@ -17,6 +17,12 @@
         <view class="form-item">
             <text class="form-label">目的雪场</text>
             <input class="form-input" value="{{resort}}" bindinput="onResortInput" placeholder="例如：太舞滑雪小镇" />
+        </view>
+        <view class="form-item">
+            <text class="form-label">活动分类</text>
+            <picker mode="selector" range="{{categoryLabels}}" value="{{categoryIndex}}" bindchange="onCategoryChange">
+                <view class="form-picker">{{categoryText}}<text class="muted">›</text></view>
+            </picker>
         </view>
         <view class="form-item">
             <text class="form-label">报名状态</text>

@@ -214,6 +214,7 @@ CREATE TABLE IF NOT EXISTS trip_activities (
   capacity       INT         NOT NULL DEFAULT 20,
   deadline       VARCHAR(64) NULL,
   is_official    TINYINT(1)  NOT NULL DEFAULT 0,
+  category       VARCHAR(32) NOT NULL DEFAULT 'club',
   status         VARCHAR(32) NOT NULL DEFAULT 'open',
   created_at     DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   review_status  VARCHAR(32) NOT NULL DEFAULT 'pending',

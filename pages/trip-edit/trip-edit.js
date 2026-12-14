@@ -2,6 +2,8 @@ const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const payment = require('../../utils/payment');
+const CATEGORY_VALUES = ui.ACTIVITY_CATEGORIES.map(item => item.value);
+const CATEGORY_LABELS = ui.ACTIVITY_CATEGORIES.map(item => item.label);
 
 const STATUSES = [
     { value: 'open', label: '报名中' },
@@ -48,6 +50,9 @@ Page({
         feeNote: '',
         itinerary: '',
         isOfficial: true,
+        categoryIndex: 0,
+        categoryLabels: CATEGORY_LABELS,
+        categoryText: CATEGORY_LABELS[0],
         options: [newOption()],
         oldOptionIds: [],
         submitting: false,
@@ -94,6 +99,7 @@ Page({
         const transportIndex = Math.max(0, ui.TRANSPORTS.indexOf(row.transport));
         const statusIndex = Math.max(0, STATUSES.findIndex(item => item.value === row.status));
         const methodIndex = Math.max(0, payment.METHODS.findIndex(item => item.value === row.payment_method));
+        const categoryIndex = Math.max(0, CATEGORY_VALUES.indexOf(row.category || 'club'));
         const rows = optionResult.error ? [] : optionResult.data;
         const options = rows.length > 0
             ? rows.map(item => {
@@ -112,6 +118,8 @@ Page({
             title: row.title || '',
             resort: row.resort || '',
             isOfficial: !!row.is_official,
+            categoryIndex,
+            categoryText: CATEGORY_LABELS[categoryIndex],
             statusIndex,
             statusText: STATUSES[statusIndex].label,
             transportIndex,
@@ -161,6 +169,10 @@ Page({
     },
     onOfficialChange(event) {
         this.setData({ isOfficial: event.detail.value });
+    },
+    onCategoryChange(event) {
+        const index = Number(event.detail.value);
+        this.setData({ categoryIndex: index, categoryText: CATEGORY_LABELS[index] });
     },
 
     onGoPaymentSettings() {
@@ -231,6 +243,7 @@ Page({
             deadline: data.deadline,
             status: STATUSES[data.statusIndex].value,
             is_official: data.isOfficial,
+            category: CATEGORY_VALUES[data.categoryIndex],
             payment_method: payment.METHODS[data.methodIndex].value,
             payment_note: data.paymentNote.trim(),
         };

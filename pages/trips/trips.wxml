@@ -4,9 +4,20 @@
     <view class="hero hero-photo">
         <image class="hero-photo-bg" src="/assets/module-trip.jpg" mode="aspectFill" />
         <view class="hero-photo-mask"></view>
-        <text class="hero-kicker">CLUB TRIP · 一起出发</text>
-        <text class="hero-title">俱乐部参团</text>
-        <text class="hero-sub">多档价格可选，集合时间地点一目了然</text>
+        <text class="hero-kicker">CLUB ACTIVITY · 一起出发</text>
+        <text class="hero-title">活动</text>
+        <text class="hero-sub">俱乐部参团、户外探索、青少年儿童活动，多档价格可选</text>
+    </view>
+
+    <view class="act-entries">
+        <view class="act-entry {{category === item.value ? 'act-entry-on' : ''}}"
+              wx:for="{{categories}}" wx:key="value"
+              data-value="{{item.value}}" bindtap="onCategory">
+            <view class="act-entry-img">
+                <image src="{{item.image}}" mode="aspectFill" />
+            </view>
+            <text class="act-entry-label">{{item.label}}</text>
+        </view>
     </view>
 
     <view class="card notice-card" wx:if="{{!canAct}}">
