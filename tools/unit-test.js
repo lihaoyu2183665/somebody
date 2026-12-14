@@ -1460,13 +1460,13 @@ assert.deepStrictEqual(
         && actListLogicNow.indexOf('categoryLabel') >= 0
         && actListViewNow.indexOf('class="hero-title">{{categoryLabel}}') >= 0,
         'activity-list title shows the actual entry category');
-    check(actListLogicNow.indexOf('list: rows.slice()') >= 0
-        && actListLogicNow.indexOf("row.category || 'club'") < 0
+    check(actListLogicNow.indexOf("this.setData({ category, categoryLabel: label })") >= 0
+        && actListLogicNow.indexOf("row.category || 'club'") >= 0
         && actListLogicNow.indexOf('onFilter') < 0
         && actListViewNow.indexOf('data-value="official"') < 0
         && actListViewNow.indexOf('data-value="other"') < 0
         && actListViewNow.indexOf('class="filters"') < 0,
-        'activity-list shows all activities with no source filter bar');
+        'activity-list shows only activities matching the entry category with no source filter bar');
 
     // 青少年儿童活动：开放浏览（访客看详情但不给报名），家长可为多名儿童报名，一人一订单。
     check(tripDetailNow.indexOf("raw.category === 'kids'") >= 0

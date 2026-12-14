@@ -4,10 +4,11 @@ const guard = require('../../utils/guard');
 const payment = require('../../utils/payment');
 const ACTIVITY_CATEGORIES = ui.ACTIVITY_CATEGORIES;
 
-// 活动列表：由 trips 页三个图片入口进入，标题显示实际入口分类，列表统一展示全部活动。
+// 活动列表：由 trips 页三个图片入口进入，按入口分类只显示对应活动，标题显示实际入口分类。
 // 访客可浏览概览，报名 / 发布 / 收款仍限正式会员与管理员。
 Page({
     data: {
+        category: 'club',
         categoryLabel: '',
         loading: true,
         error: '',
@@ -22,12 +23,13 @@ Page({
         actHint: '',
     },
 
-    // 标题显示实际入口分类（俱乐部参团 / 户外 / 青少年儿童），列表内容仍为全部活动。
+    // 入口分类：俱乐部参团 / 户外 / 青少年儿童；标题与列表都按该分类显示。
     onLoad(options) {
         const value = (options && options.category) || '';
         const found = ACTIVITY_CATEGORIES.find(item => item.value === value);
+        const category = found ? value : '';
         const label = found ? found.label : '活动';
-        this.setData({ categoryLabel: label });
+        this.setData({ category, categoryLabel: label });
         wx.setNavigationBarTitle({ title: label });
     },
 
@@ -74,8 +76,11 @@ Page({
                 paymentOnline: row.payment_method === 'online',
             });
         });
-        // 不按分类、也不按来源过滤，三个入口统一展示全部活动。
-        this.setData({ all: rows, list: rows.slice(), loading: false });
+        // 只显示与入口分类一致的活动；老数据无 category 字段归入「俱乐部参团」。
+        // 无合法分类参数时（found 为空）显示全部，避免空列表。
+        const category = this.data.category;
+        const list = category ? rows.filter(row => (row.category || 'club') === category) : rows.slice();
+        this.setData({ all: rows, list, loading: false });
     },
 
     onOpen(event) {
