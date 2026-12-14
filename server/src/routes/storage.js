@@ -18,14 +18,25 @@ const storage = multer.diskStorage({
         cb(null, `${Date.now()}_${Math.floor(Math.random() * 100000)}${ext}`);
     },
 });
+const fileFilter = (req, file, cb) => {
+    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    cb(null, allowed.includes(file.mimetype));
+};
+// 通用上传：保持 5MB 上限（头像、二手雪具等模块）。
 const upload = multer({
     storage,
     limits: { fileSize: config.maxUploadBytes },
-    fileFilter: (req, file, cb) => {
-        const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-        cb(null, allowed.includes(file.mimetype));
-    },
+    fileFilter,
 });
+// 雪场图专用上传：雪道图分辨率高、体积大，取消文件大小上限。
+// 仅当请求带 scene=ski_resort 时启用，其他模块不受影响；仍走 requireLogin 鉴权。
+const uploadSkiResort = multer({ storage, fileFilter });
+
+// 按场景选择上传中间件：multer 需要在解析 multipart 前就确定 limits，故在此分流。
+function pickUpload(req, res, next) {
+    const mw = req.query.scene === 'ski_resort' ? uploadSkiResort : upload;
+    return mw.single('file')(req, res, next);
+}
 
 function publicUrl(filename) {
     const base = config.publicBaseUrl.replace(/\/$/, '');
@@ -33,7 +44,8 @@ function publicUrl(filename) {
 }
 
 // 图片上传：返回可持久保存的路径（文件名）。
-router.post('/upload', requireLogin, upload.single('file'), (req, res) => {
+// 雪场图（?scene=ski_resort）不限大小；其他模块沿用 5MB 上限。
+router.post('/upload', requireLogin, pickUpload, (req, res) => {
     if (!req.file) return res.json(fail('图片上传失败或类型不支持'));
     return res.json(ok(req.file.filename));
 });

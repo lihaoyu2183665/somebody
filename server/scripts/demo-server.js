@@ -481,10 +481,15 @@ const storage = multer.diskStorage({
   },
 });
 const upload = multer({ storage, limits: { fileSize: 5 * 1024 * 1024 } });
+// 雪场图专用：雪道图体积大，取消大小上限；其他模块仍为 5MB。
+const uploadSkiResort = multer({ storage });
 app.post('/api/storage/upload', (req, res, next) => {
   if (!req.openid) return fail(res, '请先登录', 401);
   next();
-}, upload.single('file'), (req, res) => {
+}, (req, res, next) => {
+  const mw = req.query.scene === 'ski_resort' ? uploadSkiResort : upload;
+  return mw.single('file')(req, res, next);
+}, (req, res) => {
   if (!req.file) return fail(res, '图片上传失败或类型不支持');
   return ok(res, req.file.filename);
 });

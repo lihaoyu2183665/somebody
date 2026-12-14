@@ -655,7 +655,8 @@ async function uploadSkiFiles() {
   for (const file of files) {
     const form = new FormData();
     form.append('file', file);
-    const res = await api('/api/storage/upload', { method: 'POST', body: form });
+    // 雪场图体积大，走 scene=ski_resort 无上限通道；其他模块仍受 5MB 限制。
+    const res = await api('/api/storage/upload?scene=ski_resort', { method: 'POST', body: form });
     if (res.error) { failed++; continue; }
     SKI_UPLOADS.push(res.data);
     ok++;
@@ -665,7 +666,7 @@ async function uploadSkiFiles() {
   if (input) input.value = '';
   updateSkiUploadBtn();
   renderSkiPreviews();
-  if (failed && !ok) return showMsg('上传失败', `${failed} 张图片上传失败，请检查格式（JPG/PNG/WEBP/GIF，≤5MB）后重试。`);
+  if (failed && !ok) return showMsg('上传失败', `${failed} 张图片上传失败，请检查图片格式（JPG/PNG/WEBP/GIF）后重试。雪道图不限大小。`);
   showMsg('上传成功', `成功上传 ${ok} 张图片${failed ? `，${failed} 张失败` : ''}。请点击「保存」把图片写入雪场记录。`);
 }
 
