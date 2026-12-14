@@ -1451,11 +1451,11 @@ assert.deepStrictEqual(
         'trips no longer renders the activity detail list');
     check(tabCfg.pages.indexOf('pages/activity-list/activity-list') >= 0,
         'activity-list page is registered in app.json');
-    check(actListLogicNow.indexOf("category: 'club'") >= 0
-        && actListLogicNow.indexOf('options.category') >= 0
-        && actListLogicNow.indexOf("row.category || 'club'") >= 0
+    check(actListLogicNow.indexOf('options.category') >= 0
+        && actListLogicNow.indexOf("this.data.all.slice()") >= 0
+        && actListLogicNow.indexOf("row.category || 'club'") < 0
         && actListViewNow.indexOf('{{categoryLabel}}') >= 0,
-        'activity-list filters activities by category with legacy fallback');
+        'activity-list shows all activities without filtering by category');
     const uiSource = fs.readFileSync(path.join(root, 'utils/ui.js'), 'utf8');
     check(uiSource.indexOf('ACTIVITY_CATEGORIES') >= 0 && uiSource.indexOf("value: 'club'") >= 0
         && uiSource.indexOf("value: 'outdoor'") >= 0 && uiSource.indexOf("value: 'kids'") >= 0,

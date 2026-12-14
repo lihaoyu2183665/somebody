@@ -81,10 +81,9 @@ Page({
     },
 
     applyFilter() {
-        const category = this.data.category;
         const filter = this.data.filter;
-        // 老数据没有 category 字段时按「俱乐部参团」归类，避免分类入口看不到既有活动。
-        let list = this.data.all.filter(row => (row.category || 'club') === category);
+        // 图片按钮进入后不再按分类过滤，统一展示全部活动。
+        let list = this.data.all.slice();
         if (filter === 'official') list = list.filter(row => row.is_official);
         if (filter === 'other') list = list.filter(row => !row.is_official);
         this.setData({ list });
