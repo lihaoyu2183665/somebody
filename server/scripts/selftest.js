@@ -139,15 +139,18 @@ check(demoServer.indexOf("/api/members/promote/:id") >= 0
 check(membersRoute.indexOf("/promote/:id") >= 0 && membersRoute.indexOf('beginTransaction') >= 0
     && membersRoute.indexOf("role = 'super_admin'") >= 0, '生产路由事务转让唯一超管');
 check(adminJs.indexOf('promoteSuper(') >= 0 && adminJs.indexOf('/api/members/promote/') >= 0, '后台会员管理提供提权入口');
-check(adminJs.indexOf("res.data && res.data.member") >= 0
-    && adminJs.indexOf("m.role === 'super_admin' || m.role === 'admin'") >= 0,
-    '后台启动校验会员有效性，失效 token 强制重新登录');
-// 桌面快捷方式免密直达：URL ?tk=<token> 自动写入本地存储并清除地址栏凭证。
-check(adminJs.indexOf("new URLSearchParams(location.search).get('tk')") >= 0
-    && adminJs.indexOf("localStorage.setItem('ski_admin_token', _tk)") >= 0
-    && adminJs.indexOf("_u.searchParams.delete('tk')") >= 0
-    && adminJs.indexOf('history.replaceState') >= 0,
-    '后台支持 URL 凭证免密直达并从地址栏清除 token');
+check(adminJs.indexOf("s.data && s.data.member") >= 0
+    && adminJs.indexOf("m.role === 'super_admin'") >= 0,
+    '后台进入后按会话会员角色判定超管权限');
+// 后台不再免登录：不读取本地凭证、不接受 URL token、不自动恢复登录态。
+check(adminJs.indexOf("let TOKEN = ''") >= 0
+    && adminJs.indexOf("localStorage.getItem('ski_admin_token')") < 0
+    && adminJs.indexOf("get('tk')") < 0
+    && adminJs.indexOf('不再自动校验或恢复登录态') >= 0,
+    '后台每次打开都需手动登录，不读取本地凭证也不接受 URL token');
+check(adminJs.indexOf("localStorage.setItem('ski_admin_token'") < 0
+    && adminJs.indexOf("localStorage.removeItem('ski_admin_token')") >= 0,
+    '后台凭证不写入本地存储，并清理历史遗留凭证');
 // 修改后台登录密码：仅超管，模块共用，哈希持久化。
 const adminPwdMod = read('src/admin-password.js');
 check(adminPwdMod.indexOf('scryptSync') >= 0 && adminPwdMod.indexOf('timingSafeEqual') >= 0

@@ -1,20 +1,15 @@
-let TOKEN = localStorage.getItem('ski_admin_token') || '';
-// 桌面快捷方式免密直达：URL 形如 ?tk=<token> 时，自动写入本地存储并从地址栏清除，
-// 随后走既有 session 校验流程直接进入后台，免去手动输入账号密码。
-// token 由服务端用生产密钥签发，仅管理员本人持有的快捷方式内含该凭证。
+// 后台每次打开都必须手动输入账号密码：凭证只保存在本次页面内存中，不落本地存储、不从 URL 恢复。
+let TOKEN = '';
+// 兼容清理：旧版快捷方式可能仍带 ?tk=<token>，仅从地址栏擦除，绝不用于登录。
 try {
-  const _tk = new URLSearchParams(location.search).get('tk');
-  if (_tk) {
-    TOKEN = _tk;
-    localStorage.setItem('ski_admin_token', _tk);
-    // 清除地址栏中的凭证，避免留在历史记录 / 地址栏泄露。
-    if (history && history.replaceState) {
-      const _u = new URL(location.href);
-      _u.searchParams.delete('tk');
-      history.replaceState(null, '', _u.pathname + _u.search + _u.hash);
-    }
+  if (new URLSearchParams(location.search).has('tk') && history && history.replaceState) {
+    const _u = new URL(location.href);
+    _u.searchParams.delete('tk');
+    history.replaceState(null, '', _u.pathname + _u.search + _u.hash);
   }
-} catch (e) { /* 老浏览器不支持 URLSearchParams 时忽略，回退到手动登录 */ }
+} catch (e) { /* 老浏览器不支持 URLSearchParams 时忽略 */ }
+// 清理历史版本遗留的本地凭证，避免旧 token 继续残留造成免登录。
+try { localStorage.removeItem('ski_admin_token'); } catch (e) {}
 
 let CURRENT_VIEW = 'overview';
 let CURRENT_TABLE = '';
@@ -59,12 +54,11 @@ async function login(event) {
   });
   if (res.error) return loginErr(res.error.message);
   TOKEN = res.data.token;
-  localStorage.setItem('ski_admin_token', TOKEN);
   enterApp();
 }
 
 function logout() {
-  TOKEN = ''; localStorage.removeItem('ski_admin_token');
+  TOKEN = '';
   $('app').classList.add('hidden');
   $('login').classList.remove('hidden');
 }
@@ -714,13 +708,4 @@ function closeModal() {
   document.querySelector('.modal-card').classList.remove('wide');
 }
 
-// 启动时校验已有 token：必须还原出有效会员且仍是管理员，否则强制重新登录。
-// 注意：session 即使会员档案已失效（member:null）也会返回非空 data，
-// 仅判断 res.data 会让失效 token 进入后台后看到空列表。
-if (TOKEN) {
-  api('/api/auth/session').then(res => {
-    const m = res.data && res.data.member;
-    if (m && (m.role === 'super_admin' || m.role === 'admin')) enterApp();
-    else logout();
-  }).catch(() => logout());
-}
+// 不再自动校验或恢复登录态：页面每次打开都停在登录页，必须手动输入账号密码。
