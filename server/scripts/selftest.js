@@ -121,6 +121,16 @@ check(adminJs.indexOf('每个字段都显示完整原始值') >= 0
     '会员详情展示全部字段完整值（含签署时间/实名/证件），状态字段带中文标签');
 check(adminJs.indexOf('function imagePaths') >= 0 && adminJs.indexOf('/api/storage/signed-urls') >= 0, '后台详情签名并展示图片');
 check(read('public/style.css').indexOf('.detail-imgs img') >= 0, '后台详情图片缩略图样式存在');
+// ICP 备案：登录页与主界面底部各一处，链接到工信部备案系统，样式存在，云端副本同步。
+const icpNo = '鲁ICP备2026080278号';
+check((adminHtml.match(new RegExp(icpNo, 'g')) || []).length >= 2
+    && (adminHtml.match(/beian\.miit\.gov\.cn/g) || []).length >= 2
+    && adminHtml.indexOf('class="icp-line"') >= 0,
+    '后台登录页与主界面底部均展示 ICP 备案号并链接工信部');
+check(read('public/style.css').indexOf('.icp-line') >= 0
+    && read('../deploy-cloud/public/index.html').indexOf(icpNo) >= 0
+    && read('../deploy-cloud/public/style.css').indexOf('.icp-line') >= 0,
+    'ICP 备案样式存在且云端副本已同步');
 // 超管转让：演示服务与生产路由都要有，且保证唯一。
 const demoServer = read('scripts/demo-server.js');
 check(demoServer.indexOf("/api/members/promote/:id") >= 0

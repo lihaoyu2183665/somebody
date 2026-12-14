@@ -23,6 +23,11 @@ body { margin: 0; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", san
 .btn.danger { color: var(--red); }
 .btn.sm { padding: 5px 10px; font-size: 12px; }
 .err { color: var(--red); min-height: 18px; margin: 12px 0 0; text-align: center; }
+/* ICP 备案信息：登录页与主界面底部 */
+.icp-line { text-align: center; font-size: 12px; color: var(--muted); margin: 16px 0 0; }
+.icp-line a { color: var(--muted); text-decoration: none; }
+.icp-line a:hover { color: var(--brand); text-decoration: underline; }
+.main > .icp-line { margin: 0; padding: 12px 28px; border-top: 1px solid var(--line); background: var(--panel); }
 
 /* 布局 */
 .app { display: flex; min-height: 100vh; }
