@@ -1428,18 +1428,21 @@ assert.deepStrictEqual(
 
     const configJs = fs.readFileSync(path.join(root, 'utils/config.js'), 'utf8');
     const cloudJs = fs.readFileSync(path.join(root, 'utils/cloud.js'), 'utf8');
-    check(configJs.indexOf('USE_CLOUD') >= 0 && configJs.indexOf('https://ski-club-api.app.workbuddy.host') >= 0,
-        'cloud API base url configured for external access');
-    check(cloudJs.indexOf('X-Share-Code') >= 0 && cloudJs.indexOf('withShareCode(header)') >= 0
-        && cloudJs.indexOf('withShareCode(token') >= 0,
-        'every request and upload carries cloud sharecode header');
-    check((cloudJs.match(/X-Ski-Token/g) || []).length >= 2 && cloudJs.indexOf('if (USE_CLOUD) header') >= 0,
-        'cloud requests also send token via X-Ski-Token to bypass proxy header rewrite');
+    check(configJs.indexOf('USE_CLOUD') >= 0 && configJs.indexOf('https://www.xueliski.top') >= 0,
+        'production API base url configured to the filing domain');
+    check(configJs.indexOf("CLOUD_SHARE_CODE = ''") >= 0
+        && cloudJs.indexOf('X-Share-Code') < 0 && cloudJs.indexOf('withShareCode') < 0,
+        'sharecode header removed for production domain');
+    check(cloudJs.indexOf('X-Ski-Token') < 0 && cloudJs.indexOf('if (token) header.Authorization = `Bearer ${token}`') >= 0,
+        'cloud requests use standard Authorization Bearer only, no proxy token workaround');
+
+    const projectCfg = JSON.parse(fs.readFileSync(path.join(root, 'project.config.json'), 'utf8'));
+    check(projectCfg.setting.urlCheck === true,
+        'urlCheck enabled so all environments validate the legal request domain');
 
     const appLogic = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-    check(appLogic.indexOf('autoEnableDebugForTrial') >= 0 && appLogic.indexOf('wx.setEnableDebug') >= 0
-        && appLogic.indexOf("env === 'trial'") >= 0 && appLogic.indexOf("env === 'develop'") >= 0,
-        'trial/develop builds auto-enable debug to bypass experience-version domain check, release unaffected');
+    check(appLogic.indexOf('autoEnableDebugForTrial') < 0 && appLogic.indexOf('wx.setEnableDebug') < 0,
+        'no auto debug / vConsole floating window in any build (legal domain registered)');
 
     // 活动模块：tabBar 改名「活动」，顶部三类图片入口，编辑页与数据层分类字段齐全。
     const tabCfg = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));

@@ -34,7 +34,7 @@
     "es6": true,
     "minified": true,
     "postcss": true,
-    "urlCheck": false,
+    "urlCheck": true,
     "condition": true
   },
   "compileType": "miniprogram",
