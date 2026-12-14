@@ -4,6 +4,11 @@ let CURRENT_TABLE = '';
 let TABLE_CACHE = [];
 let EDIT_ID = null;
 let IS_SUPER_ADMIN = false;
+// 活动管理分类筛选：与小程序「俱乐部参团 / 户外 / 青少年儿童」三分类保持一致。
+// all 表示不按分类过滤；老数据无 category 字段时归入 club。
+let TRIP_CATEGORY_FILTER = 'all';
+const TRIP_CATEGORY_LABELS = { club: '俱乐部参团', outdoor: '户外', kids: '青少年儿童' };
+const TRIP_CATEGORY_TABS = [['all','全部'],['club','俱乐部参团'],['outdoor','户外'],['kids','青少年儿童']];
 
 const $ = id => document.getElementById(id);
 
@@ -203,12 +208,20 @@ async function loadTable(table) {
 function renderTable(table, search = '') {
   const cols = COLUMNS[table] || [];
   let rows = TABLE_CACHE;
+  // 活动管理按小程序三分类过滤：老数据无 category 字段时归入「俱乐部参团」。
+  let categoryBar = '';
+  if (table === 'trip_activities') {
+    rows = rows.filter(r => TRIP_CATEGORY_FILTER === 'all' || (r.category || 'club') === TRIP_CATEGORY_FILTER);
+    categoryBar = `<div class="toolbar category-tabs">${TRIP_CATEGORY_TABS.map(([value, label]) =>
+      `<button class="btn sm ${TRIP_CATEGORY_FILTER === value ? 'primary' : ''}" onclick="setTripCategory('${value}')">${label}</button>`).join('')}</div>`;
+  }
   if (search) rows = rows.filter(r => JSON.stringify(r).toLowerCase().includes(search.toLowerCase()));
   const head = cols.map(c => `<th>${c[1]}</th>`).join('') + '<th>操作</th>';
   const body = rows.map(r => `<tr>${cols.map(c => `<td>${cell(r[c[0]], c[0])}</td>`).join('')}<td><div class="row-actions"><button class="btn sm" onclick="viewDetail('${table}',${r.id})">查看</button>${actions(table, r)}</div></td></tr>`).join('');
   const addBtn = table === 'ski_resorts'
     ? `<button class="btn primary" onclick="editSkiResort()">＋ 新增雪场</button>` : '';
   $('content').innerHTML = `
+    ${categoryBar}
     <div class="toolbar">
       <input id="tableSearch" placeholder="搜索..." value="${search.replace(/"/g,'&quot;')}">
       <button class="btn" onclick="loadTable('${table}')">刷新</button>
@@ -221,6 +234,13 @@ function renderTable(table, search = '') {
     renderTable._t = setTimeout(() => renderTable(table, e.target.value), 200);
   });
   $('tableSearch').addEventListener('keydown', e => { if (e.key === 'Enter') loadTable(table); });
+}
+
+// 切换活动分类筛选：保留当前搜索词，仅重绘活动列表。
+function setTripCategory(value) {
+  TRIP_CATEGORY_FILTER = value;
+  const search = $('tableSearch') ? $('tableSearch').value : '';
+  renderTable('trip_activities', search);
 }
 
 function cell(value, key) {
@@ -238,8 +258,7 @@ function cell(value, key) {
   if (key === 'role') return `<span class="tag blue">${roleText(value)}</span>`;
   if (key === 'is_official') return value ? '<span class="tag blue">官方</span>' : '-';
   if (key === 'category') {
-    const labels = { club: '俱乐部参团', outdoor: '户外', kids: '青少年儿童' };
-    return `<span class="tag blue">${labels[value] || (value || '俱乐部参团')}</span>`;
+    return `<span class="tag blue">${TRIP_CATEGORY_LABELS[value] || (value || '俱乐部参团')}</span>`;
   }
   if (key === 'indoor') return Number(value) === 1 ? '<span class="tag amber">室内</span>' : '<span class="muted">室外</span>';
   if (key === 'terms_agreed_at') return '<span class="tag green">已签署</span>';

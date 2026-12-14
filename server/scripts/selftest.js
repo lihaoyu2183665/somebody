@@ -143,6 +143,12 @@ check(sql.indexOf('category       VARCHAR(32) NOT NULL DEFAULT \'club\'') >= 0
     && read('scripts/migrate.js').indexOf("'is_official','category','status'") >= 0
     && adminJs.indexOf("club: '俱乐部参团'") >= 0,
     '活动分类字段覆盖建表、迁移与后台展示');
+check(adminJs.indexOf("TRIP_CATEGORY_TABS = [['all','全部'],['club','俱乐部参团'],['outdoor','户外'],['kids','青少年儿童']]") >= 0
+    && adminJs.indexOf('TRIP_CATEGORY_FILTER') >= 0
+    && adminJs.indexOf('function setTripCategory') >= 0
+    && adminJs.indexOf("(r.category || 'club') === TRIP_CATEGORY_FILTER") >= 0
+    && read('../deploy-cloud/public/app.js').indexOf('function setTripCategory') >= 0,
+    '后台活动管理按小程序三分类筛选且云端后台已同步');
 const statsRoute = read('src/routes/stats.js');
 check(statsRoute.indexOf('ski_resorts') >= 0, '生产总览统计含雪场图');
 check(adminHtml.indexOf('data-table="ski_resorts"') >= 0 && adminJs.indexOf("ski_resorts: '雪场图'") >= 0
