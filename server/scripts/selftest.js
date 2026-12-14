@@ -30,6 +30,24 @@ check(data.ski_resorts.every(r => Number(r.indoor) === 0 || Number(r.indoor) ===
 check(data.ski_resorts.every((r, i, arr) => i === 0 || arr[i - 1].sort_order <= r.sort_order), '雪场按 sort_order 与分布图顺序一致');
 check(fs.existsSync(path.join(__dirname, 'seed-ski-resorts.js')), '雪场清单可重复生成');
 check(data.ski_resorts.every(r => Array.isArray((() => { try { return JSON.parse(r.images); } catch (e) { return []; } })())), '雪场图 images 为 JSON 数组');
+// 超管演示案例：每个业务模块均有一条归属超管、已审核通过的示例信息，供各端展示与联调。
+const demoOwner = 'wx:oNAD7xaT0Q2t9FH8Tryk09z6l4ZA';
+const demoIds = { carpool_posts: 1001, coaches: 4001, gear_items: 5001 };
+Object.keys(demoIds).forEach(t => {
+    const row = data[t].find(r => Number(r.id) === demoIds[t]);
+    check(!!row && row.owner_id === demoOwner && row.review_status === 'approved',
+        `${t} 含超管演示案例且已审核通过`);
+});
+[2001, 2002, 2003].forEach(id => {
+    const row = data.trip_activities.find(r => Number(r.id) === id);
+    check(!!row && row.owner_id === demoOwner && row.review_status === 'approved',
+        `活动 ${id} 含超管演示案例且已审核通过`);
+});
+check(data.trip_activities.filter(r => r.owner_id === demoOwner).length === 3
+    && new Set(data.trip_activities.filter(r => r.owner_id === demoOwner).map(r => r.category)).size === 3,
+    '超管活动案例覆盖俱乐部参团/户外/青少年儿童三个分类');
+check(data.trip_price_options.filter(o => [2001, 2002, 2003].indexOf(Number(o.trip_id)) >= 0).length >= 6,
+    '超管活动案例均配置价格档位');
 
 // 2. init.sql 覆盖所有表
 const sql = read('db/init.sql');
