@@ -79,11 +79,16 @@ document.querySelectorAll('.nav-item').forEach(btn => {
       return;
     }
     if (btn.id === 'navActivities') {
-      // 点父级「活动管理」：展开子菜单并加载全部活动，默认高亮「全部活动」。
-      TRIP_CATEGORY_FILTER = 'all';
-      setActiveSubCategory('all');
-      btn.classList.add('active');
-      loadTable('trip_activities');
+      // 点父级「活动管理」：折叠/展开二级分类菜单。
+      const subs = $('navActivitySubs');
+      const collapsed = subs.classList.toggle('collapsed');
+      btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      if (!collapsed) {
+        // 展开时回到「全部活动」，高亮并加载。
+        TRIP_CATEGORY_FILTER = 'all';
+        setActiveSubCategory('all');
+        loadTable('trip_activities');
+      }
       return;
     }
     if (btn.dataset.view) loadView(btn.dataset.view);

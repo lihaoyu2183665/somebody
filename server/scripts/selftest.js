@@ -161,6 +161,13 @@ check(adminHtml.indexOf('id="navActivities"') >= 0
     && read('../deploy-cloud/public/app.js').indexOf('TRIP_CATEGORY_TITLES[TRIP_CATEGORY_FILTER]') >= 0
     && read('../deploy-cloud/public/app.js').indexOf('function setTripCategory') < 0,
     '后台活动分类为左侧二级子菜单，标题同步分类名且无重复函数，云端已同步');
+check(adminHtml.indexOf('aria-expanded="true"') >= 0
+    && adminJs.indexOf("subs.classList.toggle('collapsed')") >= 0
+    && adminJs.indexOf("btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true')") >= 0
+    && read('public/style.css').indexOf('.nav-submenu.collapsed { display: none; }') >= 0
+    && read('public/style.css').indexOf('[aria-expanded="false"] .caret') >= 0
+    && read('../deploy-cloud/public/app.js').indexOf("subs.classList.toggle('collapsed')") >= 0,
+    '后台活动管理二级菜单可折叠（箭头随展开状态旋转）且云端已同步');
 const statsRoute = read('src/routes/stats.js');
 check(statsRoute.indexOf('ski_resorts') >= 0, '生产总览统计含雪场图');
 check(adminHtml.indexOf('data-table="ski_resorts"') >= 0 && adminJs.indexOf("ski_resorts: '雪场图'") >= 0
