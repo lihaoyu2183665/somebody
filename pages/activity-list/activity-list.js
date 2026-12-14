@@ -2,14 +2,11 @@ const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const payment = require('../../utils/payment');
-const ACTIVITY_CATEGORIES = ui.ACTIVITY_CATEGORIES;
 
-// 活动分类列表：由 trips 页三个图片入口进入，只显示所选分类的活动。
+// 活动列表：由 trips 页三个图片入口进入，三个入口统一展示全部活动，不按分类区分。
 // 访客可浏览概览，报名 / 发布 / 收款仍限正式会员与管理员。
 Page({
     data: {
-        category: 'club',
-        categoryLabel: '',
         filter: 'all',
         loading: true,
         error: '',
@@ -24,14 +21,8 @@ Page({
         actHint: '',
     },
 
-    onLoad(options) {
-        const value = (options && options.category) || 'club';
-        const found = ACTIVITY_CATEGORIES.find(item => item.value === value);
-        const category = found ? value : 'club';
-        const label = found ? found.label : '俱乐部参团';
-        this.setData({ category, categoryLabel: label });
-        wx.setNavigationBarTitle({ title: label });
-    },
+    // 三个图片入口带不同 category 参数，但进入后统一为「活动」列表，不按分类区分。
+    onLoad(options) {},
 
     onShow() {
         this.load();

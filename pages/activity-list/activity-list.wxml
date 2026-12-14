@@ -5,7 +5,7 @@
         <image class="hero-photo-bg" src="/assets/module-trip.jpg" mode="aspectFill" />
         <view class="hero-photo-mask"></view>
         <text class="hero-kicker">CLUB ACTIVITY · 一起出发</text>
-        <text class="hero-title">{{categoryLabel}}</text>
+        <text class="hero-title">活动</text>
         <text class="hero-sub">俱乐部参团、户外探索、青少年儿童活动，多档价格可选</text>
     </view>
 
@@ -41,7 +41,7 @@
         <view class="state-action" bindtap="load">重新加载</view>
     </view>
     <view wx:elif="{{list.length === 0}}" class="state">
-        <text class="state-title">该分类还没有活动</text>
+        <text class="state-title">还没有活动</text>
         <text>{{isAdmin ? '点右下角按钮发布一次雪季出行' : '俱乐部管理员发布活动后会出现在这里'}}</text>
     </view>
 
