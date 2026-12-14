@@ -1455,13 +1455,18 @@ assert.deepStrictEqual(
         'trips no longer renders the activity detail list');
     check(tabCfg.pages.indexOf('pages/activity-list/activity-list') >= 0,
         'activity-list page is registered in app.json');
-    check(actListLogicNow.indexOf("this.data.all.slice()") >= 0
+    check(actListLogicNow.indexOf('options.category') >= 0
+        && actListLogicNow.indexOf('wx.setNavigationBarTitle') >= 0
+        && actListLogicNow.indexOf('categoryLabel') >= 0
+        && actListViewNow.indexOf('class="hero-title">{{categoryLabel}}') >= 0,
+        'activity-list title shows the actual entry category');
+    check(actListLogicNow.indexOf('list: rows.slice()') >= 0
         && actListLogicNow.indexOf("row.category || 'club'") < 0
-        && actListLogicNow.indexOf('categoryLabel') < 0
-        && actListViewNow.indexOf('class="hero-title">活动<') >= 0
-        && actListViewNow.indexOf('{{categoryLabel}}') < 0
-        && actListViewNow.indexOf('该分类') < 0,
-        'activity-list shows all activities under a unified 活动 title with no category label');
+        && actListLogicNow.indexOf('onFilter') < 0
+        && actListViewNow.indexOf('data-value="official"') < 0
+        && actListViewNow.indexOf('data-value="other"') < 0
+        && actListViewNow.indexOf('class="filters"') < 0,
+        'activity-list shows all activities with no source filter bar');
 
     // 青少年儿童活动：开放浏览（访客看详情但不给报名），家长可为多名儿童报名，一人一订单。
     check(tripDetailNow.indexOf("raw.category === 'kids'") >= 0

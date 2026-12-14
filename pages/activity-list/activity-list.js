@@ -2,12 +2,13 @@ const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const payment = require('../../utils/payment');
+const ACTIVITY_CATEGORIES = ui.ACTIVITY_CATEGORIES;
 
-// 活动列表：由 trips 页三个图片入口进入，三个入口统一展示全部活动，不按分类区分。
+// 活动列表：由 trips 页三个图片入口进入，标题显示实际入口分类，列表统一展示全部活动。
 // 访客可浏览概览，报名 / 发布 / 收款仍限正式会员与管理员。
 Page({
     data: {
-        filter: 'all',
+        categoryLabel: '',
         loading: true,
         error: '',
         list: [],
@@ -21,8 +22,14 @@ Page({
         actHint: '',
     },
 
-    // 三个图片入口带不同 category 参数，但进入后统一为「活动」列表，不按分类区分。
-    onLoad(options) {},
+    // 标题显示实际入口分类（俱乐部参团 / 户外 / 青少年儿童），列表内容仍为全部活动。
+    onLoad(options) {
+        const value = (options && options.category) || '';
+        const found = ACTIVITY_CATEGORIES.find(item => item.value === value);
+        const label = found ? found.label : '活动';
+        this.setData({ categoryLabel: label });
+        wx.setNavigationBarTitle({ title: label });
+    },
 
     onShow() {
         this.load();
@@ -67,22 +74,8 @@ Page({
                 paymentOnline: row.payment_method === 'online',
             });
         });
-        this.setData({ all: rows, loading: false });
-        this.applyFilter();
-    },
-
-    applyFilter() {
-        const filter = this.data.filter;
-        // 图片按钮进入后不再按分类过滤，统一展示全部活动。
-        let list = this.data.all.slice();
-        if (filter === 'official') list = list.filter(row => row.is_official);
-        if (filter === 'other') list = list.filter(row => !row.is_official);
-        this.setData({ list });
-    },
-
-    onFilter(event) {
-        this.setData({ filter: event.currentTarget.dataset.value });
-        this.applyFilter();
+        // 不按分类、也不按来源过滤，三个入口统一展示全部活动。
+        this.setData({ all: rows, list: rows.slice(), loading: false });
     },
 
     onOpen(event) {
