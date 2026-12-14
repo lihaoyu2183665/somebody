@@ -16,6 +16,8 @@ let CURRENT_TABLE = '';
 let TABLE_CACHE = [];
 let EDIT_ID = null;
 let IS_SUPER_ADMIN = false;
+// 雪道图上传：选择的文件先暂存，点「上传图片」按钮后才真正上传。
+let SKI_PENDING_FILES = [];
 // 活动管理分类筛选：与小程序「俱乐部参团 / 户外 / 青少年儿童」三分类保持一致。
 // all 表示不按分类过滤；老数据无 category 字段时归入 club。
 let TRIP_CATEGORY_FILTER = 'all';
@@ -583,6 +585,7 @@ async function editSkiResort(id) {
   const row = id ? TABLE_CACHE.find(r => String(r.id) === String(id)) : null;
   SKI_EDIT_ID = row ? row.id : null;
   SKI_UPLOADS = row ? imagePaths(row.images).slice() : [];
+  SKI_PENDING_FILES = [];
   $('modalTitle').textContent = row ? `编辑雪场图 #${row.id}` : '新增雪场';
   $('modalSave').classList.remove('hidden');
   $('modalSave').onclick = saveSkiResort;
@@ -611,12 +614,22 @@ async function editSkiResort(id) {
     <div class="field"><label>排序（数字越小越靠前）</label><input id="ski_sort" type="number" value="${v('sort_order', '0')}"></div>
     <div class="field"><label>雪道图（可多选，建议 JPG/PNG）</label>
       <input id="ski_files" type="file" accept="image/*" multiple>
+      <button type="button" class="btn primary sm ski-upload-btn" id="ski_upload_btn" onclick="uploadSkiFiles()">⇧ 上传图片</button>
       <div id="ski_previews" class="ski-previews"></div>
     </div>
-    <p class="muted">图片上传后需点「保存」才会写入雪场记录。删除已有图片请点缩略图右上角 ×。</p>`;
+    <p class="muted">选好图片后点「上传图片」按钮，上传成功后会提示，再点底部「保存」写入雪场记录。删除已上传图片请点缩略图右上角 ×。</p>`;
   renderSkiPreviews();
-  $('ski_files').onchange = onSkiFiles;
+  $('ski_files').onchange = onSkiFilesSelected;
   $('modal').classList.remove('hidden');
+}
+
+// 选择文件仅暂存到本地队列，不再自动上传；真正上传由「上传图片」按钮触发。
+function onSkiFilesSelected(event) {
+  const files = Array.from(event.target.files || []);
+  if (files.length) SKI_PENDING_FILES = SKI_PENDING_FILES.concat(files);
+  event.target.value = '';
+  updateSkiUploadBtn();
+  if (files.length) toast(`已选择 ${SKI_PENDING_FILES.length} 张图片，请点「上传图片」按钮`);
 }
 
 function renderSkiPreviews() {
@@ -633,21 +646,49 @@ function removeSkiUpload(index) {
   renderSkiPreviews();
 }
 
-async function onSkiFiles(event) {
-  const files = Array.from(event.target.files || []);
-  if (!files.length) return;
-  toast('正在上传 ' + files.length + ' 张图片…');
+async function uploadSkiFiles() {
+  const files = SKI_PENDING_FILES.slice();
+  if (!files.length) { toast('请先选择要上传的图片'); return; }
+  const btn = $('ski_upload_btn');
+  if (btn) btn.disabled = true;
+  let ok = 0, failed = 0;
   for (const file of files) {
     const form = new FormData();
     form.append('file', file);
     const res = await api('/api/storage/upload', { method: 'POST', body: form });
-    if (res.error) { toast('上传失败：' + res.error.message); continue; }
+    if (res.error) { failed++; continue; }
     SKI_UPLOADS.push(res.data);
+    ok++;
   }
-  event.target.value = '';
+  SKI_PENDING_FILES = [];
+  const input = $('ski_files');
+  if (input) input.value = '';
+  updateSkiUploadBtn();
   renderSkiPreviews();
-  toast('图片已上传，记得点保存');
+  if (failed && !ok) return showMsg('上传失败', `${failed} 张图片上传失败，请检查格式（JPG/PNG/WEBP/GIF，≤5MB）后重试。`);
+  showMsg('上传成功', `成功上传 ${ok} 张图片${failed ? `，${failed} 张失败` : ''}。请点击「保存」把图片写入雪场记录。`);
 }
+
+function updateSkiUploadBtn() {
+  const btn = $('ski_upload_btn');
+  if (!btn) return;
+  const n = SKI_PENDING_FILES.length;
+  btn.textContent = n ? `⇧ 上传图片（${n}）` : '⇧ 上传图片';
+  btn.disabled = !n;
+}
+
+// 通用消息弹窗：用于「上传成功」等需要用户明确确认的提示。
+function showMsg(title, message) {
+  $('msgModalTitle').textContent = title;
+  const body = $('msgModalBody');
+  body.textContent = '';
+  const p = document.createElement('p');
+  p.className = 'msg-text';
+  p.textContent = message;
+  body.appendChild(p);
+  $('msgModal').classList.remove('hidden');
+}
+function closeMsgModal() { $('msgModal').classList.add('hidden'); }
 
 async function saveSkiResort() {
   const body = {

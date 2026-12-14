@@ -65,6 +65,13 @@
     <div class="modal-foot"><button class="btn ghost" onclick="closeModal()">取消</button><button class="btn primary" id="modalSave">保存</button></div>
   </div>
 </div>
+<div id="msgModal" class="modal hidden">
+  <div class="modal-card" style="width:420px">
+    <div class="modal-head"><h3 id="msgModalTitle">提示</h3><button class="icon-btn" onclick="closeMsgModal()">×</button></div>
+    <div id="msgModalBody" class="modal-body"></div>
+    <div class="modal-foot"><button class="btn primary" onclick="closeMsgModal()">确定</button></div>
+  </div>
+</div>
 <div id="toast" class="toast hidden"></div>
 
 <script src="./xlsx.js"></script>

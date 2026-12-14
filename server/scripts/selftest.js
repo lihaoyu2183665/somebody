@@ -240,6 +240,16 @@ check(statsRoute.indexOf('ski_resorts') >= 0, '生产总览统计含雪场图');
 check(adminHtml.indexOf('data-table="ski_resorts"') >= 0 && adminJs.indexOf("ski_resorts: '雪场图'") >= 0
     && adminJs.indexOf('function editSkiResort') >= 0 && adminJs.indexOf('＋ 新增雪场') >= 0, '后台提供雪场图录入入口与表单');
 check(adminJs.indexOf("'/api/data/ski_resorts'") >= 0 && adminJs.indexOf("'/api/storage/upload'") >= 0, '后台雪场图走数据接口与图片上传');
+// 雪道图改为「选文件暂存 → 点上传按钮 → 弹窗提示上传成功」，避免选完就自动上传却无明确反馈。
+check(adminJs.indexOf('id="ski_upload_btn"') >= 0 && adminJs.indexOf('function uploadSkiFiles') >= 0
+    && adminJs.indexOf('function onSkiFilesSelected') >= 0 && adminJs.indexOf('SKI_PENDING_FILES') >= 0,
+    '后台雪场编辑提供独立上传按钮，选文件先暂存再点按钮上传');
+check(adminJs.indexOf("showMsg('上传成功'") >= 0 && adminJs.indexOf("$('msgModal')") >= 0
+    && adminHtml.indexOf('id="msgModal"') >= 0 && adminHtml.indexOf('id="msgModalTitle"') >= 0,
+    '图片上传成功后弹出提示窗口显示「上传成功」');
+check(adminJs.indexOf('$(\'ski_files\').onchange = onSkiFilesSelected') >= 0
+    && adminJs.indexOf('$(\'ski_files\').onchange = onSkiFiles;') < 0,
+    '文件选择回调改为暂存，不再选完即自动上传');
 check(adminJs.indexOf('const SKI_REGIONS') >= 0 && adminJs.indexOf('id="ski_province"') >= 0
     && adminJs.indexOf('id="ski_city"') >= 0 && adminJs.indexOf('function onSkiProvinceChange') >= 0
     && adminJs.indexOf('id="ski_region"') < 0, '后台雪场地区为省份+城市级联下拉，不再是自由输入');
