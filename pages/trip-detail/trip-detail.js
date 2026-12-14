@@ -140,6 +140,8 @@ Page({
         canAct: false,
         guest: false,
         actHint: '',
+        isKids: false,
+        participants: [],
         riskVisible: false,
         riskAgreed: false,
         riskLines: RISK_LINES,
@@ -161,25 +163,11 @@ Page({
         }
         this.setData({ loading: true, error: '' });
         const access = await guard.access();
-        // 详细信息仅对审核通过的正式会员 / 管理员开放：访客在列表页只看得到活动概览，
-        // 点进详情即渲染注册 / 审核门禁，行程、集合信息、价格档位与报名人均不下发。
-        if (!access.canView) {
-            this.setData({
-                loading: false, gate: access.gate, trip: null, options: [],
-                orders: [], people: [], myOrders: [], detailPerson: null,
-                canAct: false, guest: access.state === 'guest',
-            });
-            return;
-        }
-        const canAct = access.canView;
-        const guest = access.state === 'guest';
-        const actHint = guest
-            ? '登录并注册会员、经管理员审核通过后即可选择价格类别并提交报名。'
-            : '管理员审核通过后即可提交报名，并查看其他版块内容。';
-        this.setData({ gate: null, canAct, guest, actHint });
         const userId = access.session ? access.session.user.id : '';
         // 与云端 is_admin() 保持一致：必须是 active 的管理员才能读取收款配置与管理报名。
         const isAdmin = access.isAdmin;
+        // 先读取活动本身：青少年儿童（kids）活动是开放页面，未注册访客也可浏览详情与价格，
+        // 但报名、收款与名单信息一律不下发，报名入口保持门禁。其余活动仍沿用详情门禁。
         const [tripResult, optionResult, orderResult, settingsResult, memberResult] = await Promise.all([
             api.get('trip_activities', id),
             api.list('trip_price_options', { filters: [{ column: 'trip_id', value: id }], order: 'sort_order', ascending: true, limit: 50 }),
@@ -192,6 +180,22 @@ Page({
             return;
         }
         const raw = tripResult.data;
+        const isKids = !!raw.category && raw.category === 'kids';
+        // 未审核（含访客）访问非 kids 活动：直接渲染注册 / 审核门禁，不下发任何详情。
+        if (!access.canView && !isKids) {
+            this.setData({
+                loading: false, gate: access.gate, trip: null, options: [],
+                orders: [], people: [], myOrders: [], detailPerson: null,
+                canAct: false, isKids: false, guest: access.state === 'guest',
+            });
+            return;
+        }
+        const canAct = access.canView;
+        const guest = access.state === 'guest';
+        const actHint = guest
+            ? '登录并注册会员、经管理员审核通过后即可选择价格类别并提交报名。'
+            : '管理员审核通过后即可提交报名，并查看其他版块内容。';
+        this.setData({ gate: null, canAct, isKids, guest, actHint });
         const settings = (!settingsResult.error && settingsResult.data) ? settingsResult.data : {};
         const readiness = payment.readiness();
         const degraded = raw.payment_method === 'online' && !readiness.ready;
@@ -279,15 +283,26 @@ Page({
             patch.profileReady = profile.isComplete(access.member);
             patch.profileHint = profile.completenessText(access.member);
         }
+        // 青少年儿童活动：报名人（孩子）默认第一条空行，由家长（联系人）逐条填写。
+        if (isKids && this.data.participants.length === 0) {
+            patch.participants = [this.blankParticipant()];
+        }
         this.setData(patch);
         this.updateTotal();
     },
 
+    blankParticipant() {
+        return { name: '', idCardNo: '', phone: '', genderIndex: -1 };
+    },
+
     updateTotal() {
         const option = this.data.options.find(row => row.id === this.data.selectedId);
-        const quantity = Number(this.data.quantity) || 0;
+        // 青少年儿童活动按报名孩子人数计费；其余活动按报名份数计费。
+        const count = this.data.isKids
+            ? this.data.participants.length
+            : (Number(this.data.quantity) || 0);
         const unit = option ? Number(option.price || 0) : 0;
-        this.setData({ totalText: ui.money(unit * quantity) });
+        this.setData({ totalText: ui.money(unit * count) });
     },
 
     onSelectOption(event) {
@@ -303,6 +318,39 @@ Page({
     onPhoneInput(event) { this.setData({ phone: event.detail.value }); },
     onGenderChange(event) { this.setData({ genderIndex: Number(event.detail.value) }); },
     onNoteInput(event) { this.setData({ note: event.detail.value }); },
+
+    // ---- 青少年儿童活动：家长为多名儿童报名（一个孩子一条报名人记录）----
+    onParticipantInput(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        const field = event.currentTarget.dataset.field;
+        const participants = this.data.participants.map((row, i) =>
+            i === index ? Object.assign({}, row, { [field]: event.detail.value }) : row);
+        this.setData({ participants });
+    },
+
+    onParticipantGender(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        const participants = this.data.participants.map((row, i) =>
+            i === index ? Object.assign({}, row, { genderIndex: Number(event.detail.value) }) : row);
+        this.setData({ participants });
+    },
+
+    onAddParticipant() {
+        const participants = this.data.participants.concat([this.blankParticipant()]);
+        this.setData({ participants });
+        this.updateTotal();
+    },
+
+    onRemoveParticipant(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        if (this.data.participants.length <= 1) {
+            ui.toast('至少保留一名报名儿童');
+            return;
+        }
+        const participants = this.data.participants.filter((row, i) => i !== index);
+        this.setData({ participants });
+        this.updateTotal();
+    },
 
     // 一键调用会员档案里的姓名 / 证件号 / 手机号 / 性别，省去重复填写。
     async onUseProfile() {
@@ -421,18 +469,8 @@ Page({
         wx.setClipboardData({ data: this.data.payment.payeeAccount });
     },
 
-    async onSubmit() {
-        if (!(await guard.requireAction())) return;
-        const option = this.data.options.find(row => row.id === this.data.selectedId);
-        if (!option) {
-            ui.toast('请先选择价格类别');
-            return;
-        }
-        const quantity = Number(this.data.quantity);
-        if (!Number.isFinite(quantity) || quantity < 1) {
-            ui.toast('请填写正确的报名份数');
-            return;
-        }
+    // 联系人（家长）与报名人（孩子）校验，返回错误文案或空串。
+    validateForm() {
         const realName = this.data.realName.trim();
         const idCardNo = profile.normalizeIdCard(this.data.idCardNo);
         const phone = this.data.phone.trim();
@@ -441,6 +479,33 @@ Page({
             : profile.validateRealName(realName)
                 || profile.validatePhone(phone)
                 || profile.validateIdCard(idCardNo);
+        if (invalid) return invalid;
+        if (this.data.isKids) {
+            const rows = this.data.participants || [];
+            if (rows.length < 1) return '请至少填写一名报名儿童';
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                const childGender = (profile.GENDERS[row.genderIndex] || {}).value || '';
+                const childInvalid = !childGender ? `请为第 ${i + 1} 名儿童选择性别`
+                    : profile.validateRealName((row.name || '').trim())
+                        || profile.validateIdCard(profile.normalizeIdCard(row.idCardNo));
+                if (childInvalid) return `第 ${i + 1} 名儿童：${childInvalid}`;
+            }
+        } else {
+            const quantity = Number(this.data.quantity);
+            if (!Number.isFinite(quantity) || quantity < 1) return '请填写正确的报名份数';
+        }
+        return '';
+    },
+
+    async onSubmit() {
+        if (!(await guard.requireAction())) return;
+        const option = this.data.options.find(row => row.id === this.data.selectedId);
+        if (!option) {
+            ui.toast('请先选择价格类别');
+            return;
+        }
+        const invalid = this.validateForm();
         if (invalid) {
             ui.toast(invalid);
             return;
@@ -457,6 +522,30 @@ Page({
         this.setData({ riskVisible: false, riskAgreed: false });
     },
 
+    // 组装一条订单快照：contact 为家长（联系人），participant 为实际报名人（孩子）。
+    buildOrder(option, participant, contact, quantity) {
+        const count = Number(quantity) || 1;
+        return {
+            trip_id: this.data.id,
+            option_id: option.id,
+            option_name: option.name,
+            unit_price: Number(option.price || 0),
+            quantity: count,
+            amount: Number(option.price || 0) * count,
+            contact_name: contact.name,
+            contact_phone: contact.phone,
+            participant_name: participant.name,
+            participant_id_card: participant.idCardNo || null,
+            participant_phone: participant.phone || contact.phone,
+            participant_gender: participant.gender,
+            note: this.data.note.trim(),
+            status: 'pending',
+            payment_method: payment.effectiveMethod(this.data.trip.payment_method),
+            out_trade_no: payment.buildOutTradeNo(`T${this.data.id}`),
+            payment_note: this.data.payment.degraded ? '报名已登记，待管理员确认' : '',
+        };
+    },
+
     async onAgreeRisk() {
         if (this.data.submitting) return;
         if (!this.data.riskAgreed) {
@@ -470,41 +559,46 @@ Page({
             ui.toast('价格类别已变化，请重新选择');
             return;
         }
-        const quantity = Number(this.data.quantity);
-        const realName = this.data.realName.trim();
-        const idCardNo = profile.normalizeIdCard(this.data.idCardNo);
-        const phone = this.data.phone.trim();
-        const gender = (profile.GENDERS[this.data.genderIndex] || {}).value || '';
-        const invalid = !gender ? '请选择性别（男 / 女）'
-            : profile.validateRealName(realName)
-                || profile.validatePhone(phone)
-                || profile.validateIdCard(idCardNo);
+        const invalid = this.validateForm();
         if (invalid) {
             this.onCloseRisk();
             ui.toast(invalid);
             return;
         }
+        const realName = this.data.realName.trim();
+        const phone = this.data.phone.trim();
+        const contact = { name: realName, phone };
         this.setData({ riskVisible: false, submitting: true });
-        // 参团人信息随订单落库为快照：管理员台账与导出表格读的是提交当时的真实资料。
-        const result = await api.create('trip_orders', {
-            trip_id: this.data.id,
-            option_id: option.id,
-            option_name: option.name,
-            unit_price: Number(option.price || 0),
-            quantity,
-            amount: Number(option.price || 0) * quantity,
-            contact_name: realName,
-            contact_phone: phone,
-            participant_name: realName,
-            participant_id_card: idCardNo || null,
-            participant_phone: phone,
-            participant_gender: gender,
-            note: this.data.note.trim(),
-            status: 'pending',
-            payment_method: payment.effectiveMethod(this.data.trip.payment_method),
-            out_trade_no: payment.buildOutTradeNo(`T${this.data.id}`),
-            payment_note: this.data.payment.degraded ? '报名已登记，待管理员确认' : '',
-        });
+        // 青少年儿童活动：一名儿童一条订单，名单与导出天然按人逐行；家长作为联系人。
+        if (this.data.isKids) {
+            const ordersToCreate = (this.data.participants || []).map(row => this.buildOrder(option, {
+                name: (row.name || '').trim(),
+                idCardNo: profile.normalizeIdCard(row.idCardNo),
+                phone: (row.phone || '').trim(),
+                gender: (profile.GENDERS[row.genderIndex] || {}).value || '',
+            }, contact));
+            const results = [];
+            for (let i = 0; i < ordersToCreate.length; i++) {
+                results.push(await api.create('trip_orders', ordersToCreate[i]));
+            }
+            const failed = results.find(row => row.error);
+            this.setData({ submitting: false });
+            if (failed) {
+                ui.toast(failed.error.message);
+                return;
+            }
+            ui.success(`已为 ${ordersToCreate.length} 名儿童报名，请联系俱乐部管理员完成付款确认`);
+            this.setData({ note: '', riskAgreed: false, participants: [this.blankParticipant()] });
+            this.load();
+            return;
+        }
+        // 普通活动沿用单人报名：参团人信息随订单落库为快照，按份数计费。
+        const idCardNo = profile.normalizeIdCard(this.data.idCardNo);
+        const gender = (profile.GENDERS[this.data.genderIndex] || {}).value || '';
+        const quantity = Number(this.data.quantity);
+        const result = await api.create('trip_orders', this.buildOrder(option, {
+            name: realName, idCardNo, phone, gender,
+        }, contact, quantity));
         this.setData({ submitting: false });
         if (result.error) {
             ui.toast(result.error.message);

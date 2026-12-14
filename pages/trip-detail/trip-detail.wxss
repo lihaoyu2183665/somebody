@@ -107,3 +107,27 @@
     font-weight: 600;
     color: #274B68;
 }
+
+/* 青少年儿童多报名人表单 */
+.kids-subtitle {
+    margin: 20rpx 0 8rpx;
+}
+
+.kids-person {
+    padding: 20rpx;
+    margin: 16rpx 0;
+    border: 2rpx solid #D3E3EF;
+    border-radius: 16rpx;
+    background: #F7FBFD;
+}
+
+.kids-remove {
+    font-size: 26rpx;
+    color: #C0504D;
+    padding: 4rpx 12rpx;
+}
+
+.kids-add {
+    width: 100%;
+    margin: 8rpx 0 4rpx;
+}

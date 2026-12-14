@@ -1274,10 +1274,14 @@ assert.deepStrictEqual(
         'every module shows a visitor hint and keeps its detail entry');
     check(actListLogicNow.indexOf('const canAct = access.canView') >= 0,
         'activity list still limits signup and publishing to active members');
-    check([guestDetailLogic, guestCarpoolDetail, guestCoachDetail, guestGearDetail]
+    // trip 详情页对青少年儿童（kids）活动开放浏览，其余三类详情仍保持注册 / 审核门禁。
+    check(guestDetailLogic.indexOf('if (!access.canView && !isKids)') >= 0
+        && guestDetailLogic.indexOf('gate: access.gate') >= 0,
+        'trip detail keeps gate for non-kids activities');
+    check([guestCarpoolDetail, guestCoachDetail, guestGearDetail]
         .every(source => source.indexOf('if (!access.canView)') >= 0
             && source.indexOf('gate: access.gate') >= 0),
-        'all four detail pages keep the registration and review gate');
+        'other three detail pages keep the registration and review gate');
     check(guestDetailLogic.indexOf('const orders = isAdmin ? decorated : []') >= 0,
         'trip orders remain admin-only behind the detail gate');
     const visitorGuest = guard.visitorState({ state: 'guest', canView: false });
@@ -1456,6 +1460,27 @@ assert.deepStrictEqual(
         && actListLogicNow.indexOf("row.category || 'club'") < 0
         && actListViewNow.indexOf('{{categoryLabel}}') >= 0,
         'activity-list shows all activities without filtering by category');
+
+    // 青少年儿童活动：开放浏览（访客看详情但不给报名），家长可为多名儿童报名，一人一订单。
+    check(tripDetailNow.indexOf("raw.category === 'kids'") >= 0
+        && tripDetailNow.indexOf('if (!access.canView && !isKids)') >= 0
+        && tripDetailNow.indexOf('this.setData({ gate: null, canAct, isKids, guest, actHint })') >= 0,
+        'kids activities open detail browsing to visitors while keeping signup gated');
+    check(tripDetailNow.indexOf('blankParticipant()') >= 0
+        && tripDetailNow.indexOf('onAddParticipant()') >= 0
+        && tripDetailNow.indexOf('onRemoveParticipant(event)') >= 0
+        && tripDetailNow.indexOf('onParticipantInput(event)') >= 0,
+        'kids signup supports adding/removing multiple child participants');
+    check(tripDetailNow.indexOf('buildOrder(option, participant, contact') >= 0
+        && (tripDetailNow.match(/api\.create\('trip_orders'/g) || []).length >= 2
+        && tripDetailNow.indexOf('participant_name: participant.name') >= 0
+        && tripDetailNow.indexOf('contact_name: contact.name') >= 0,
+        'kids signup creates one order per child with guardian as contact');
+    check(tripDetailViewNow.indexOf('wx:if="{{isKids}}"') >= 0
+        && tripDetailViewNow.indexOf('onAddParticipant') >= 0
+        && tripDetailViewNow.indexOf('onRemoveParticipant') >= 0
+        && tripDetailViewNow.indexOf('为儿童报名并提交') >= 0,
+        'kids signup form renders multiple child entries in detail page');
     const uiSource = fs.readFileSync(path.join(root, 'utils/ui.js'), 'utf8');
     check(uiSource.indexOf('ACTIVITY_CATEGORIES') >= 0 && uiSource.indexOf("value: 'club'") >= 0
         && uiSource.indexOf("value: 'outdoor'") >= 0 && uiSource.indexOf("value: 'kids'") >= 0,
