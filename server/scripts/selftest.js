@@ -243,5 +243,26 @@ check(compose.indexOf('nginx:alpine') >= 0, 'Compose 含 Nginx');
 check(compose.indexOf('01-init.sql') >= 0, 'Compose 挂载初始化 SQL');
 check(fs.existsSync(path.join(__dirname, '..', 'Dockerfile')), 'Dockerfile 存在');
 
+// 正式版 HTTPS：nginx 保留 ACME 校验路径，提供按域名生成 443 配置的模板与一键脚本，compose 含 certbot 自动续期。
+const nginxHttp = read('nginx/nginx.conf');
+const httpsTpl = read('nginx/https.conf.template');
+const setupHttps = read('scripts/setup-https.sh');
+check(nginxHttp.indexOf('/.well-known/acme-challenge/') >= 0
+    && nginxHttp.indexOf('/var/www/certbot') >= 0,
+    'nginx HTTP 保留 ACME 证书校验路径');
+check(httpsTpl.indexOf('listen 443 ssl') >= 0
+    && httpsTpl.indexOf('__DOMAIN__') >= 0
+    && httpsTpl.indexOf('ssl_certificate') >= 0
+    && httpsTpl.indexOf('location /api/') >= 0
+    && httpsTpl.indexOf('return 301 https://$host$request_uri') >= 0,
+    'HTTPS 配置模板含 443/证书/占位域名/API 反代/HTTP 跳转');
+check(compose.indexOf('certbot/certbot') >= 0
+    && compose.indexOf('certbot renew') >= 0,
+    'Compose 含 certbot 自动续期服务');
+check(setupHttps.indexOf('certonly') >= 0
+    && setupHttps.indexOf('sed "s/__DOMAIN__/${DOMAIN}/g"') >= 0
+    && setupHttps.indexOf('nginx -s reload') >= 0,
+    '一键 HTTPS 脚本按域名申请证书、生成配置并重载');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

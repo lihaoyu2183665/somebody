@@ -66,6 +66,17 @@ services:
     networks:
       - ski-net
 
+  # Let's Encrypt 证书申请与自动续期。首次用 scripts/setup-https.sh 申请，此后每 12h 检查续期。
+  certbot:
+    image: certbot/certbot:latest
+    container_name: ski-certbot
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot; sleep 12h & wait $${!}; done;'"
+    networks:
+      - ski-net
+
 volumes:
   db_data:
   upload_data:
