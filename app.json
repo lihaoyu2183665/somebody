@@ -2,6 +2,7 @@
   "pages": [
     "pages/index/index",
     "pages/trips/trips",
+    "pages/activity-list/activity-list",
     "pages/coaches/coaches",
     "pages/gears/gears",
     "pages/mine/mine",

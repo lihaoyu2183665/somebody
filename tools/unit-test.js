@@ -623,6 +623,8 @@ assert.deepStrictEqual(
     const mineViewNow = fs.readFileSync(path.join(root, 'pages/mine/mine.wxml'), 'utf8');
     const tripsViewNow = fs.readFileSync(path.join(root, 'pages/trips/trips.wxml'), 'utf8');
     const tripsLogicNow = fs.readFileSync(path.join(root, 'pages/trips/trips.js'), 'utf8');
+    const actListViewNow = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.wxml'), 'utf8');
+    const actListLogicNow = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.js'), 'utf8');
     check(appJsonNow.pages.indexOf('pages/trip-members/trip-members') < 0
         && appJsonNow.pages.indexOf('pages/carpool-members/carpool-members') < 0
         && !fs.existsSync(path.join(root, 'pages/trip-members/trip-members.js'))
@@ -833,9 +835,11 @@ assert.deepStrictEqual(
         && mineSource.indexOf('仅管理员可查看收款与支付说明') >= 0,
         'mine payment menu is admin-only');
     check(tripsViewNow.indexOf('class="section-more" wx:if="{{isAdmin}}">支付接入') >= 0
-        && tripsViewNow.indexOf('class="small muted" wx:if="{{isAdmin}}">{{item.paymentText}}') >= 0
         && tripsLogicNow.indexOf('if (!this.data.isAdmin) return;') >= 0,
-        'trips hides payment entry and payment method from members');
+        'trips keeps admin-only payment entry');
+    check(actListViewNow.indexOf('class="small muted" wx:if="{{isAdmin}}">{{item.paymentText}}') >= 0
+        && actListLogicNow.indexOf('if (!this.data.isAdmin) return;') >= 0,
+        'activity list hides payment method from members');
     check(tripDetailViewNow.indexOf('<block wx:if="{{isAdmin}}">\n        <view class="section">\n            <text class="section-title"><text class="section-mark"></text>收款与支付（管理员）</text>') >= 0,
         'trip detail payment card is wrapped in admin block');
     check(tripDetailViewNow.indexOf('合计金额<block wx:if="{{isAdmin}}">') >= 0
@@ -1244,18 +1248,23 @@ assert.deepStrictEqual(
     const guestTripsLogic = fs.readFileSync(path.join(root, 'pages/trips/trips.js'), 'utf8');
     const guestCoachesLogic = fs.readFileSync(path.join(root, 'pages/coaches/coaches.js'), 'utf8');
     const guestGearsLogic = fs.readFileSync(path.join(root, 'pages/gears/gears.js'), 'utf8');
-    const guestViews = ['index/index', 'trips/trips', 'coaches/coaches', 'gears/gears']
+    // 活动列表从 trips 入口页迁到 activity-list，列表页访客规则由新页面承接。
+    const guestViews = ['index/index', 'activity-list/activity-list', 'coaches/coaches', 'gears/gears']
         .map(page => fs.readFileSync(path.join(root, 'pages', page + '.wxml'), 'utf8'));
     const guestDetailLogic = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.js'), 'utf8');
     const guestCarpoolDetail = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.js'), 'utf8');
     const guestCoachDetail = fs.readFileSync(path.join(root, 'pages/coach-detail/coach-detail.js'), 'utf8');
     const guestGearDetail = fs.readFileSync(path.join(root, 'pages/gear-detail/gear-detail.js'), 'utf8');
-    check([guestIndex, guestTripsLogic, guestCoachesLogic, guestGearsLogic]
+    check([guestIndex, actListLogicNow, guestCoachesLogic, guestGearsLogic]
         .every(source => source.indexOf('if (!access.canView)') < 0
             && source.indexOf('guard.visitorState(access)') >= 0
             && source.indexOf('gate: null') >= 0
             && source.indexOf('guard.approvedOnly') >= 0),
         'all four module lists are open to visitors and show approved content only');
+    check(guestTripsLogic.indexOf('guard.visitorState(access)') >= 0
+        && guestTripsLogic.indexOf('gate: null') >= 0
+        && guestTripsLogic.indexOf('loadAccess') >= 0,
+        'trips entry page renders visitor overview without loading the activity list');
     check(guestIndex.indexOf("wx.switchTab({ url: '/pages/trips/trips' })") < 0
         && guestIndex.indexOf('_guestRedirected') < 0,
         'visitor stays on the first tab instead of being redirected');
@@ -1263,8 +1272,8 @@ assert.deepStrictEqual(
         && view.indexOf('bindtap="onLogin"') >= 0
         && view.indexOf('bindtap="onOpen"') >= 0),
         'every module shows a visitor hint and keeps its detail entry');
-    check(guestTripsLogic.indexOf('const canAct = access.canView') >= 0,
-        'trip list still limits signup and publishing to active members');
+    check(actListLogicNow.indexOf('const canAct = access.canView') >= 0,
+        'activity list still limits signup and publishing to active members');
     check([guestDetailLogic, guestCarpoolDetail, guestCoachDetail, guestGearDetail]
         .every(source => source.indexOf('if (!access.canView)') >= 0
             && source.indexOf('gate: access.gate') >= 0),
@@ -1433,9 +1442,20 @@ assert.deepStrictEqual(
         && tripView.indexOf('{{item.image}}') >= 0 && tripView.indexOf('{{item.label}}') >= 0
         && tripStyle.indexOf('.act-entry-img') >= 0 && tripStyle.indexOf('.act-entry-on') >= 0,
         'trips page renders image category entries in reference style');
-    check(tripLogic.indexOf("category: 'club'") >= 0 && tripLogic.indexOf('onCategory(event)') >= 0
-        && tripLogic.indexOf("row.category || 'club'") >= 0,
-        'trips filters activities by category with legacy fallback');
+    // 图片按钮改为跳转到分类列表页，trips 不再渲染活动详情列表。
+    check(tripLogic.indexOf('onCategory(event)') >= 0
+        && tripLogic.indexOf('/pages/activity-list/activity-list?category=') >= 0
+        && tripLogic.indexOf('wx.navigateTo') >= 0,
+        'trips category buttons navigate to activity-list page');
+    check(tripView.indexOf('wx:for="{{list}}"') < 0 && tripView.indexOf('bindtap="onOpen"') < 0,
+        'trips no longer renders the activity detail list');
+    check(tabCfg.pages.indexOf('pages/activity-list/activity-list') >= 0,
+        'activity-list page is registered in app.json');
+    check(actListLogicNow.indexOf("category: 'club'") >= 0
+        && actListLogicNow.indexOf('options.category') >= 0
+        && actListLogicNow.indexOf("row.category || 'club'") >= 0
+        && actListViewNow.indexOf('{{categoryLabel}}') >= 0,
+        'activity-list filters activities by category with legacy fallback');
     const uiSource = fs.readFileSync(path.join(root, 'utils/ui.js'), 'utf8');
     check(uiSource.indexOf('ACTIVITY_CATEGORIES') >= 0 && uiSource.indexOf("value: 'club'") >= 0
         && uiSource.indexOf("value: 'outdoor'") >= 0 && uiSource.indexOf("value: 'kids'") >= 0,
