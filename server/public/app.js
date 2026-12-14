@@ -1,4 +1,21 @@
 let TOKEN = localStorage.getItem('ski_admin_token') || '';
+// 桌面快捷方式免密直达：URL 形如 ?tk=<token> 时，自动写入本地存储并从地址栏清除，
+// 随后走既有 session 校验流程直接进入后台，免去手动输入账号密码。
+// token 由服务端用生产密钥签发，仅管理员本人持有的快捷方式内含该凭证。
+try {
+  const _tk = new URLSearchParams(location.search).get('tk');
+  if (_tk) {
+    TOKEN = _tk;
+    localStorage.setItem('ski_admin_token', _tk);
+    // 清除地址栏中的凭证，避免留在历史记录 / 地址栏泄露。
+    if (history && history.replaceState) {
+      const _u = new URL(location.href);
+      _u.searchParams.delete('tk');
+      history.replaceState(null, '', _u.pathname + _u.search + _u.hash);
+    }
+  }
+} catch (e) { /* 老浏览器不支持 URLSearchParams 时忽略，回退到手动登录 */ }
+
 let CURRENT_VIEW = 'overview';
 let CURRENT_TABLE = '';
 let TABLE_CACHE = [];

@@ -132,6 +132,12 @@ check(adminJs.indexOf('promoteSuper(') >= 0 && adminJs.indexOf('/api/members/pro
 check(adminJs.indexOf("res.data && res.data.member") >= 0
     && adminJs.indexOf("m.role === 'super_admin' || m.role === 'admin'") >= 0,
     '后台启动校验会员有效性，失效 token 强制重新登录');
+// 桌面快捷方式免密直达：URL ?tk=<token> 自动写入本地存储并清除地址栏凭证。
+check(adminJs.indexOf("new URLSearchParams(location.search).get('tk')") >= 0
+    && adminJs.indexOf("localStorage.setItem('ski_admin_token', _tk)") >= 0
+    && adminJs.indexOf("_u.searchParams.delete('tk')") >= 0
+    && adminJs.indexOf('history.replaceState') >= 0,
+    '后台支持 URL 凭证免密直达并从地址栏清除 token');
 // 修改后台登录密码：仅超管，模块共用，哈希持久化。
 const adminPwdMod = read('src/admin-password.js');
 check(adminPwdMod.indexOf('scryptSync') >= 0 && adminPwdMod.indexOf('timingSafeEqual') >= 0
