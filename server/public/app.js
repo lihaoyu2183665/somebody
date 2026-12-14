@@ -249,10 +249,14 @@ function renderTable(table, search = '') {
   const body = rows.map(r => `<tr>${cols.map(c => `<td>${cell(r[c[0]], c[0])}</td>`).join('')}<td><div class="row-actions"><button class="btn sm" onclick="viewDetail('${table}',${r.id})">查看</button>${actions(table, r)}</div></td></tr>`).join('');
   const addBtn = table === 'ski_resorts'
     ? `<button class="btn primary" onclick="editSkiResort()">＋ 新增雪场</button>` : '';
+  // 活动管理提供导出为 Excel：导出当前分类与搜索条件下可见的行。
+  const exportBtn = table === 'trip_activities'
+    ? `<button class="btn" onclick="exportActivitiesExcel()">⇩ 导出 Excel</button>` : '';
   $('content').innerHTML = `
     <div class="toolbar">
       <input id="tableSearch" placeholder="搜索..." value="${search.replace(/"/g,'&quot;')}">
       <button class="btn" onclick="loadTable('${table}')">刷新</button>
+      ${exportBtn}
       ${addBtn}
       <span class="muted">共 ${rows.length} 条</span>
     </div>
@@ -262,6 +266,65 @@ function renderTable(table, search = '') {
     renderTable._t = setTimeout(() => renderTable(table, e.target.value), 200);
   });
   $('tableSearch').addEventListener('keydown', e => { if (e.key === 'Enter') loadTable(table); });
+}
+
+// 导出活动为 Excel：按当前左侧分类 + 搜索框筛选后的可见行，导出全部字段（中文表头）。
+// 值做可读化处理：分类 / 审核 / 状态 / 官方 / 性别 / 角色 / 支付方式转成中文，其余保留原值不截断。
+function exportCellText(table, key, value) {
+  if (value === null || value === undefined || value === '') return '';
+  if (key === 'category') return TRIP_CATEGORY_LABELS[value] || value;
+  if (key === 'review_status') return ({ approved: '通过', rejected: '驳回', pending: '待审核' })[value] || value;
+  if (key === 'payment_status') return ({ paid: '已付', unpaid: '未付' })[value] || value;
+  if (key === 'is_official') return value ? '官方' : '普通';
+  if (key === 'indoor') return Number(value) === 1 ? '室内' : '室外';
+  if (key === 'gender') return ({ male: '男', female: '女' })[value] || value;
+  if (key === 'role') return roleText(value);
+  if (key === 'status') return ({ active: '正常', open: '开放中', on_sale: '在售', draft: '草稿', pending: '待处理', closed: '已结束' })[value] || value;
+  if (key === 'payment_method') return ({ offline: '线下支付', online: '在线支付' })[value] || value;
+  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+}
+
+function exportActivitiesExcel() {
+  if (!window.Xlsx || typeof window.Xlsx.buildWorkbook !== 'function') {
+    return toast('导出组件未加载，请刷新页面重试');
+  }
+  const table = 'trip_activities';
+  // 复用 renderTable 的筛选口径：先按左侧分类，再按搜索词。
+  let rows = TABLE_CACHE.filter(r => TRIP_CATEGORY_FILTER === 'all' || (r.category || 'club') === TRIP_CATEGORY_FILTER);
+  const search = $('tableSearch') ? $('tableSearch').value.trim().toLowerCase() : '';
+  if (search) rows = rows.filter(r => JSON.stringify(r).toLowerCase().includes(search));
+  if (!rows.length) return toast('当前筛选条件下没有可导出的活动');
+
+  // 列顺序：先按 COLUMNS 定义的展示列，再补充其余所有出现过的字段，保证不丢数据。
+  const preferred = (COLUMNS[table] || []).map(c => c[0]);
+  const seen = {};
+  const keys = [];
+  preferred.forEach(k => { if (!seen[k]) { seen[k] = true; keys.push(k); } });
+  rows.forEach(r => Object.keys(r).forEach(k => { if (!seen[k]) { seen[k] = true; keys.push(k); } }));
+
+  const columns = keys.map(k => ({ title: fieldLabel(table, k), width: k === 'title' || k === 'itinerary' || k === 'fee_note' ? 36 : 18 }));
+  const body = rows.map(r => keys.map(k => exportCellText(table, k, r[k])));
+  const sheet = {
+    name: TRIP_CATEGORY_TITLES[TRIP_CATEGORY_FILTER] || '活动',
+    columns,
+    rows: body,
+  };
+  try {
+    const buffer = window.Xlsx.buildWorkbook([sheet]);
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.download = `活动_${sheet.name}_${stamp}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(`已导出 ${rows.length} 条活动`);
+  } catch (e) {
+    toast('导出失败：' + (e && e.message ? e.message : '未知错误'));
+  }
 }
 
 function cell(value, key) {

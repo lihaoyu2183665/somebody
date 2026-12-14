@@ -186,6 +186,23 @@ check(adminHtml.indexOf('aria-expanded="true"') >= 0
     && read('public/style.css').indexOf('[aria-expanded="false"] .caret') >= 0
     && read('../deploy-cloud/public/app.js').indexOf("subs.classList.toggle('collapsed')") >= 0,
     '后台活动管理二级菜单可折叠（箭头随展开状态旋转）且云端已同步');
+// 活动管理导出为 Excel：浏览器端复用零依赖 xlsx 生成器，导出当前筛选后的完整字段。
+check(adminHtml.indexOf('src="./xlsx.js"') >= 0
+    && adminJs.indexOf('exportActivitiesExcel()') >= 0
+    && adminJs.indexOf('⇩ 导出 Excel') >= 0
+    && adminJs.indexOf('window.Xlsx.buildWorkbook') >= 0
+    && adminJs.indexOf('function exportCellText') >= 0
+    && adminJs.indexOf('TRIP_CATEGORY_LABELS[value]') >= 0
+    && adminJs.indexOf('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') >= 0,
+    '后台活动管理提供导出 Excel 按钮，按当前分类/搜索筛选并中文化字段');
+check(fs.existsSync(path.join(__dirname, '..', 'public', 'xlsx.js'))
+    && read('public/xlsx.js').indexOf('window.Xlsx = Xlsx') >= 0
+    && read('public/xlsx.js').indexOf('function buildWorkbook') >= 0
+    && fs.existsSync(path.join(__dirname, '..', '..', 'deploy-cloud', 'public', 'xlsx.js'))
+    && read('../deploy-cloud/public/xlsx.js').indexOf('window.Xlsx = Xlsx') >= 0
+    && read('../deploy-cloud/public/index.html').indexOf('src="./xlsx.js"') >= 0
+    && read('../deploy-cloud/public/app.js').indexOf('exportActivitiesExcel()') >= 0,
+    '浏览器端 xlsx 生成器存在且云端后台导出功能已同步');
 const statsRoute = read('src/routes/stats.js');
 check(statsRoute.indexOf('ski_resorts') >= 0, '生产总览统计含雪场图');
 check(adminHtml.indexOf('data-table="ski_resorts"') >= 0 && adminJs.indexOf("ski_resorts: '雪场图'") >= 0
