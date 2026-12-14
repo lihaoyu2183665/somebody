@@ -153,9 +153,14 @@ check(adminHtml.indexOf('id="navActivities"') >= 0
     && adminJs.indexOf('function setActiveSubCategory') >= 0
     && adminJs.indexOf("(r.category || 'club') === TRIP_CATEGORY_FILTER") >= 0
     && adminJs.indexOf('categoryBar') < 0
+    && adminJs.indexOf("TRIP_CATEGORY_TITLES = { all: '全部活动', club: '俱乐部参团', outdoor: '户外', kids: '青少年儿童' }") >= 0
+    && adminJs.indexOf("table === 'trip_activities'") >= 0
+    && adminJs.indexOf('TRIP_CATEGORY_TITLES[TRIP_CATEGORY_FILTER]') >= 0
+    && (adminJs.match(/function setTripCategory/g) || []).length === 0
     && read('../deploy-cloud/public/index.html').indexOf('id="navActivitySubs"') >= 0
-    && read('../deploy-cloud/public/app.js').indexOf('function setActiveSubCategory') >= 0,
-    '后台活动分类为左侧二级子菜单（全部/俱乐部参团/户外/青少年儿童）且云端已同步');
+    && read('../deploy-cloud/public/app.js').indexOf('TRIP_CATEGORY_TITLES[TRIP_CATEGORY_FILTER]') >= 0
+    && read('../deploy-cloud/public/app.js').indexOf('function setTripCategory') < 0,
+    '后台活动分类为左侧二级子菜单，标题同步分类名且无重复函数，云端已同步');
 const statsRoute = read('src/routes/stats.js');
 check(statsRoute.indexOf('ski_resorts') >= 0, '生产总览统计含雪场图');
 check(adminHtml.indexOf('data-table="ski_resorts"') >= 0 && adminJs.indexOf("ski_resorts: '雪场图'") >= 0

@@ -8,6 +8,8 @@ let IS_SUPER_ADMIN = false;
 // all 表示不按分类过滤；老数据无 category 字段时归入 club。
 let TRIP_CATEGORY_FILTER = 'all';
 const TRIP_CATEGORY_LABELS = { club: '俱乐部参团', outdoor: '户外', kids: '青少年儿童' };
+// 二级菜单名称，同时作为活动管理内容区标题，与左侧菜单保持一致。
+const TRIP_CATEGORY_TITLES = { all: '全部活动', club: '俱乐部参团', outdoor: '户外', kids: '青少年儿童' };
 
 const $ = id => document.getElementById(id);
 
@@ -94,16 +96,6 @@ function setActiveSubCategory(category) {
   document.querySelectorAll('.nav-item.subnav').forEach(b => {
     b.classList.toggle('active', b.dataset.category === category);
   });
-}
-
-// 切换活动分类（二级菜单）：设置过滤、同步高亮、重绘列表。
-function setTripCategory(value) {
-  TRIP_CATEGORY_FILTER = value;
-  setActiveSubCategory(value);
-  const parent = $('navActivities');
-  if (parent) parent.classList.add('active');
-  const search = $('tableSearch') ? $('tableSearch').value : '';
-  renderTable('trip_activities', search);
 }
 
 async function loadView(view) {
@@ -229,7 +221,10 @@ const COLUMNS = {
 
 async function loadTable(table) {
   CURRENT_VIEW = 'table'; CURRENT_TABLE = table;
-  $('viewTitle').textContent = TABLE_TITLES[table] || table;
+  // 活动管理标题跟随左侧选中的二级分类；其余表沿用各自的标题。
+  $('viewTitle').textContent = table === 'trip_activities'
+    ? (TRIP_CATEGORY_TITLES[TRIP_CATEGORY_FILTER] || '全部活动')
+    : (TABLE_TITLES[table] || table);
   const search = $('tableSearch') ? $('tableSearch').value : '';
   const res = await api(`/api/data/${table}?options=${encodeURIComponent(JSON.stringify({ limit: 1000 }))}`);
   if (res.error) return toast(res.error.message);
@@ -262,13 +257,6 @@ function renderTable(table, search = '') {
     renderTable._t = setTimeout(() => renderTable(table, e.target.value), 200);
   });
   $('tableSearch').addEventListener('keydown', e => { if (e.key === 'Enter') loadTable(table); });
-}
-
-// 切换活动分类筛选：保留当前搜索词，仅重绘活动列表。
-function setTripCategory(value) {
-  TRIP_CATEGORY_FILTER = value;
-  const search = $('tableSearch') ? $('tableSearch').value : '';
-  renderTable('trip_activities', search);
 }
 
 function cell(value, key) {
