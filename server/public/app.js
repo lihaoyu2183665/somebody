@@ -8,7 +8,6 @@ let IS_SUPER_ADMIN = false;
 // all 表示不按分类过滤；老数据无 category 字段时归入 club。
 let TRIP_CATEGORY_FILTER = 'all';
 const TRIP_CATEGORY_LABELS = { club: '俱乐部参团', outdoor: '户外', kids: '青少年儿童' };
-const TRIP_CATEGORY_TABS = [['all','全部'],['club','俱乐部参团'],['outdoor','户外'],['kids','青少年儿童']];
 
 const $ = id => document.getElementById(id);
 
@@ -69,10 +68,43 @@ document.querySelectorAll('.nav-item').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
+    // 活动分类二级子菜单：设置分类过滤后再加载；父级「活动管理」保持展开高亮。
+    if (btn.dataset.category !== undefined) {
+      TRIP_CATEGORY_FILTER = btn.dataset.category;
+      const parent = $('navActivities');
+      if (parent) parent.classList.add('active');
+      loadTable('trip_activities');
+      return;
+    }
+    if (btn.id === 'navActivities') {
+      // 点父级「活动管理」：展开子菜单并加载全部活动，默认高亮「全部活动」。
+      TRIP_CATEGORY_FILTER = 'all';
+      setActiveSubCategory('all');
+      btn.classList.add('active');
+      loadTable('trip_activities');
+      return;
+    }
     if (btn.dataset.view) loadView(btn.dataset.view);
     else if (btn.dataset.table) loadTable(btn.dataset.table);
   });
 });
+
+// 高亮指定的活动分类子菜单，其余子菜单取消高亮。
+function setActiveSubCategory(category) {
+  document.querySelectorAll('.nav-item.subnav').forEach(b => {
+    b.classList.toggle('active', b.dataset.category === category);
+  });
+}
+
+// 切换活动分类（二级菜单）：设置过滤、同步高亮、重绘列表。
+function setTripCategory(value) {
+  TRIP_CATEGORY_FILTER = value;
+  setActiveSubCategory(value);
+  const parent = $('navActivities');
+  if (parent) parent.classList.add('active');
+  const search = $('tableSearch') ? $('tableSearch').value : '';
+  renderTable('trip_activities', search);
+}
 
 async function loadView(view) {
   CURRENT_VIEW = view; CURRENT_TABLE = '';
@@ -208,12 +240,9 @@ async function loadTable(table) {
 function renderTable(table, search = '') {
   const cols = COLUMNS[table] || [];
   let rows = TABLE_CACHE;
-  // 活动管理按小程序三分类过滤：老数据无 category 字段时归入「俱乐部参团」。
-  let categoryBar = '';
+  // 活动管理按左侧二级菜单选中的分类过滤：老数据无 category 字段时归入「俱乐部参团」。
   if (table === 'trip_activities') {
     rows = rows.filter(r => TRIP_CATEGORY_FILTER === 'all' || (r.category || 'club') === TRIP_CATEGORY_FILTER);
-    categoryBar = `<div class="toolbar category-tabs">${TRIP_CATEGORY_TABS.map(([value, label]) =>
-      `<button class="btn sm ${TRIP_CATEGORY_FILTER === value ? 'primary' : ''}" onclick="setTripCategory('${value}')">${label}</button>`).join('')}</div>`;
   }
   if (search) rows = rows.filter(r => JSON.stringify(r).toLowerCase().includes(search.toLowerCase()));
   const head = cols.map(c => `<th>${c[1]}</th>`).join('') + '<th>操作</th>';
@@ -221,7 +250,6 @@ function renderTable(table, search = '') {
   const addBtn = table === 'ski_resorts'
     ? `<button class="btn primary" onclick="editSkiResort()">＋ 新增雪场</button>` : '';
   $('content').innerHTML = `
-    ${categoryBar}
     <div class="toolbar">
       <input id="tableSearch" placeholder="搜索..." value="${search.replace(/"/g,'&quot;')}">
       <button class="btn" onclick="loadTable('${table}')">刷新</button>
