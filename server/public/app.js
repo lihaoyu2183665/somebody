@@ -245,13 +245,21 @@ function renderTable(table, search = '') {
     rows = rows.filter(r => TRIP_CATEGORY_FILTER === 'all' || (r.category || 'club') === TRIP_CATEGORY_FILTER);
   }
   if (search) rows = rows.filter(r => JSON.stringify(r).toLowerCase().includes(search.toLowerCase()));
-  const head = cols.map(c => `<th>${c[1]}</th>`).join('') + '<th>操作</th>';
-  const body = rows.map(r => `<tr>${cols.map(c => `<td>${cell(r[c[0]], c[0])}</td>`).join('')}<td><div class="row-actions"><button class="btn sm" onclick="viewDetail('${table}',${r.id})">查看</button>${actions(table, r)}</div></td></tr>`).join('');
+  const isActivities = table === 'trip_activities';
+  // 活动管理支持勾选若干条单独导出：表头全选 + 每行勾选框，勾选状态只存在于当前渲染的表格。
+  const checkHead = isActivities ? '<th style="width:36px"><input type="checkbox" id="selectAllRows" title="全选/取消全选" onchange="toggleSelectAll(this.checked)"></th>' : '';
+  const head = checkHead + cols.map(c => `<th>${c[1]}</th>`).join('') + '<th>操作</th>';
+  const body = rows.map(r => {
+    const checkCell = isActivities ? `<td><input type="checkbox" class="row-select" data-id="${r.id}" onchange="updateSelectedCount()"></td>` : '';
+    return `<tr>${checkCell}${cols.map(c => `<td>${cell(r[c[0]], c[0])}</td>`).join('')}<td><div class="row-actions"><button class="btn sm" onclick="viewDetail('${table}',${r.id})">查看</button>${actions(table, r)}</div></td></tr>`;
+  }).join('');
   const addBtn = table === 'ski_resorts'
     ? `<button class="btn primary" onclick="editSkiResort()">＋ 新增雪场</button>` : '';
-  // 活动管理提供导出为 Excel：导出当前分类与搜索条件下可见的行。
-  const exportBtn = table === 'trip_activities'
-    ? `<button class="btn" onclick="exportActivitiesExcel()">⇩ 导出 Excel</button>` : '';
+  // 活动管理：先勾选再导出，仅勾选的行进入 Excel；未勾选时给出提示。
+  const exportBtn = isActivities
+    ? `<span id="selectedCount" class="muted">已选 0 条</span>
+       <button class="btn" onclick="clearSelection()">清空勾选</button>
+       <button class="btn primary" onclick="exportActivitiesExcel()">⇩ 导出选中 Excel</button>` : '';
   $('content').innerHTML = `
     <div class="toolbar">
       <input id="tableSearch" placeholder="搜索..." value="${search.replace(/"/g,'&quot;')}">
@@ -260,7 +268,7 @@ function renderTable(table, search = '') {
       ${addBtn}
       <span class="muted">共 ${rows.length} 条</span>
     </div>
-    <div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length+1}">暂无数据</td></tr>`}</tbody></table></div>`;
+    <div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length + (isActivities ? 2 : 1)}">暂无数据</td></tr>`}</tbody></table></div>`;
   $('tableSearch').addEventListener('input', e => {
     clearTimeout(renderTable._t);
     renderTable._t = setTimeout(() => renderTable(table, e.target.value), 200);
@@ -268,7 +276,7 @@ function renderTable(table, search = '') {
   $('tableSearch').addEventListener('keydown', e => { if (e.key === 'Enter') loadTable(table); });
 }
 
-// 导出活动为 Excel：按当前左侧分类 + 搜索框筛选后的可见行，导出全部字段（中文表头）。
+// 导出活动为 Excel：仅导出当前表格中勾选的活动，导出全部字段（中文表头）。
 // 值做可读化处理：分类 / 审核 / 状态 / 官方 / 性别 / 角色 / 支付方式转成中文，其余保留原值不截断。
 function exportCellText(table, key, value) {
   if (value === null || value === undefined || value === '') return '';
@@ -284,16 +292,35 @@ function exportCellText(table, key, value) {
   return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }
 
+// 勾选辅助：全选/取消当前可见行，并同步计数。勾选状态仅存于 DOM，重渲染后自动清空。
+function updateSelectedCount() {
+  const el = $('selectedCount');
+  if (!el) return;
+  const checked = document.querySelectorAll('.row-select:checked').length;
+  const total = document.querySelectorAll('.row-select').length;
+  el.textContent = `已选 ${checked} / ${total} 条`;
+  const all = $('selectAllRows');
+  if (all) all.checked = total > 0 && checked === total;
+}
+function toggleSelectAll(checked) {
+  document.querySelectorAll('.row-select').forEach(cb => { cb.checked = checked; });
+  updateSelectedCount();
+}
+function clearSelection() {
+  document.querySelectorAll('.row-select').forEach(cb => { cb.checked = false; });
+  updateSelectedCount();
+}
+
 function exportActivitiesExcel() {
   if (!window.Xlsx || typeof window.Xlsx.buildWorkbook !== 'function') {
     return toast('导出组件未加载，请刷新页面重试');
   }
   const table = 'trip_activities';
-  // 复用 renderTable 的筛选口径：先按左侧分类，再按搜索词。
-  let rows = TABLE_CACHE.filter(r => TRIP_CATEGORY_FILTER === 'all' || (r.category || 'club') === TRIP_CATEGORY_FILTER);
-  const search = $('tableSearch') ? $('tableSearch').value.trim().toLowerCase() : '';
-  if (search) rows = rows.filter(r => JSON.stringify(r).toLowerCase().includes(search));
-  if (!rows.length) return toast('当前筛选条件下没有可导出的活动');
+  // 仅导出勾选中的活动：按 checkbox 的 data-id 从缓存取回原始行。
+  const selectedIds = Array.from(document.querySelectorAll('.row-select:checked')).map(cb => String(cb.dataset.id));
+  if (!selectedIds.length) return toast('请先勾选要导出的活动');
+  const rows = TABLE_CACHE.filter(r => selectedIds.includes(String(r.id)));
+  if (!rows.length) return toast('勾选的活动已不存在，请刷新后重试');
 
   // 列顺序：先按 COLUMNS 定义的展示列，再补充其余所有出现过的字段，保证不丢数据。
   const preferred = (COLUMNS[table] || []).map(c => c[0]);
@@ -305,7 +332,7 @@ function exportActivitiesExcel() {
   const columns = keys.map(k => ({ title: fieldLabel(table, k), width: k === 'title' || k === 'itinerary' || k === 'fee_note' ? 36 : 18 }));
   const body = rows.map(r => keys.map(k => exportCellText(table, k, r[k])));
   const sheet = {
-    name: TRIP_CATEGORY_TITLES[TRIP_CATEGORY_FILTER] || '活动',
+    name: '勾选活动',
     columns,
     rows: body,
   };
@@ -321,7 +348,7 @@ function exportActivitiesExcel() {
     link.click();
     document.body.removeChild(link);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast(`已导出 ${rows.length} 条活动`);
+    toast(`已导出勾选的 ${rows.length} 条活动`);
   } catch (e) {
     toast('导出失败：' + (e && e.message ? e.message : '未知错误'));
   }

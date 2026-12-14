@@ -186,23 +186,36 @@ check(adminHtml.indexOf('aria-expanded="true"') >= 0
     && read('public/style.css').indexOf('[aria-expanded="false"] .caret') >= 0
     && read('../deploy-cloud/public/app.js').indexOf("subs.classList.toggle('collapsed')") >= 0,
     '后台活动管理二级菜单可折叠（箭头随展开状态旋转）且云端已同步');
-// 活动管理导出为 Excel：浏览器端复用零依赖 xlsx 生成器，导出当前筛选后的完整字段。
+// 活动管理导出为 Excel：勾选若干活动后单独导出，浏览器端复用零依赖 xlsx 生成器，完整字段中文化。
 check(adminHtml.indexOf('src="./xlsx.js"') >= 0
     && adminJs.indexOf('exportActivitiesExcel()') >= 0
-    && adminJs.indexOf('⇩ 导出 Excel') >= 0
+    && adminJs.indexOf('⇩ 导出选中 Excel') >= 0
     && adminJs.indexOf('window.Xlsx.buildWorkbook') >= 0
     && adminJs.indexOf('function exportCellText') >= 0
     && adminJs.indexOf('TRIP_CATEGORY_LABELS[value]') >= 0
     && adminJs.indexOf('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') >= 0,
-    '后台活动管理提供导出 Excel 按钮，按当前分类/搜索筛选并中文化字段');
+    '后台活动管理提供导出 Excel 按钮，中文化字段');
+check(adminJs.indexOf('id="selectAllRows"') >= 0
+    && adminJs.indexOf('class="row-select"') >= 0
+    && adminJs.indexOf('function toggleSelectAll') >= 0
+    && adminJs.indexOf('function updateSelectedCount') >= 0
+    && adminJs.indexOf('function clearSelection') >= 0
+    && adminJs.indexOf("请先勾选要导出的活动") >= 0
+    && adminJs.indexOf("document.querySelectorAll('.row-select:checked')") >= 0
+    && adminJs.indexOf('selectedIds.includes(String(r.id))') >= 0
+    && adminJs.indexOf('name: \'勾选活动\'') >= 0,
+    '活动导出改为勾选模式：表头全选+逐行勾选、计数、清空、仅导出勾选行且未勾选有提示');
 check(fs.existsSync(path.join(__dirname, '..', 'public', 'xlsx.js'))
     && read('public/xlsx.js').indexOf('window.Xlsx = Xlsx') >= 0
     && read('public/xlsx.js').indexOf('function buildWorkbook') >= 0
     && fs.existsSync(path.join(__dirname, '..', '..', 'deploy-cloud', 'public', 'xlsx.js'))
     && read('../deploy-cloud/public/xlsx.js').indexOf('window.Xlsx = Xlsx') >= 0
     && read('../deploy-cloud/public/index.html').indexOf('src="./xlsx.js"') >= 0
-    && read('../deploy-cloud/public/app.js').indexOf('exportActivitiesExcel()') >= 0,
-    '浏览器端 xlsx 生成器存在且云端后台导出功能已同步');
+    && read('../deploy-cloud/public/app.js').indexOf('exportActivitiesExcel()') >= 0
+    && read('../deploy-cloud/public/app.js').indexOf('⇩ 导出选中 Excel') >= 0
+    && read('../deploy-cloud/public/app.js').indexOf('class="row-select"') >= 0
+    && read('../deploy-cloud/public/app.js').indexOf('function toggleSelectAll') >= 0,
+    '浏览器端 xlsx 生成器存在且云端后台勾选导出功能已同步');
 const statsRoute = read('src/routes/stats.js');
 check(statsRoute.indexOf('ski_resorts') >= 0, '生产总览统计含雪场图');
 check(adminHtml.indexOf('data-table="ski_resorts"') >= 0 && adminJs.indexOf("ski_resorts: '雪场图'") >= 0
