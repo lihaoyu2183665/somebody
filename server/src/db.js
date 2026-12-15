@@ -36,4 +36,19 @@ function normalizeRows(rows) {
     return (rows || []).map(normalizeRow);
 }
 
-module.exports = { pool, normalizeRow, normalizeRows };
+// 写入方向：把前端提交的 ISO 8601 时间（如 2026-12-15T15:30:25.517Z）
+// 转成 MySQL DATETIME 可接受的 'YYYY-MM-DD HH:mm:ss.SSS'。
+// MySQL 不接受 ISO 里的 'T'/'Z'，直接写入会抛 "Incorrect datetime value"。
+// 关键：mysql2 读取 DATETIME 时按服务器本地时区解析，normalizeRow 再用 toISOString()
+// 转 UTC。为与之对称，这里必须用「本地时区」方法（getFullYear/getHours...）输出文本，
+// 否则读回会偏移服务器与 UTC 的时差。非法日期/非字符串原样返回交给上层处理。
+function toDbDatetime(value) {
+    if (typeof value !== 'string') return value;
+    const t = new Date(value);
+    if (isNaN(t.getTime())) return value;
+    const pad = (n, len) => String(n).padStart(len || 2, '0');
+    return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())} `
+        + `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}.${pad(t.getMilliseconds(), 3)}`;
+}
+
+module.exports = { pool, normalizeRow, normalizeRows, toDbDatetime, DATETIME_COLUMNS };

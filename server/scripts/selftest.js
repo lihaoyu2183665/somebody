@@ -88,6 +88,35 @@ check(dataRoute.indexOf('payload.owner_id = req.openid') >= 0, '数据路由：�
 const membersRoute = read('src/routes/members.js');
 check(membersRoute.indexOf('不能删除最后一名管理员') >= 0, '会员路由：末位管理员保护');
 check(membersRoute.indexOf('无权操作高级管理员') >= 0, '会员路由：超管保护');
+// 修复：同意《用户服务协议》写入 terms_agreed_at 时，ISO 8601（含 T/Z）须转成
+// MySQL DATETIME 可接受格式，否则 PATCH /me 报 500、新用户卡在协议页。
+const dbJs = read('src/db.js');
+check(dbJs.indexOf('function toDbDatetime') >= 0
+    && dbJs.indexOf("pad(t.getHours())") >= 0
+    && dbJs.indexOf('DATETIME_COLUMNS') >= 0
+    && dbJs.indexOf('toDbDatetime, DATETIME_COLUMNS') >= 0,
+    'db.js 提供 ISO→MySQL DATETIME 归一化函数并导出');
+check(membersRoute.indexOf('toDbDatetime, DATETIME_COLUMNS') >= 0
+    && membersRoute.indexOf('patch[k] = DATETIME_COLUMNS.has(k) ? toDbDatetime(req.body[k])') >= 0,
+    'PATCH /me 对时间列做归一化，新用户同意协议可成功写入');
+check(dataRoute.indexOf('toDbDatetime, DATETIME_COLUMNS') >= 0
+    && dataRoute.indexOf('if (DATETIME_COLUMNS.has(k)) patch[k] = toDbDatetime(patch[k])') >= 0,
+    '通用数据写入对时间列做归一化，避免其他模块同类报错');
+const demoServerForTime = read('scripts/demo-server.js');
+check(demoServerForTime.indexOf('function toDbDatetime') >= 0
+    && demoServerForTime.indexOf("k === 'terms_agreed_at') v = toDbDatetime(v)") >= 0,
+    '演示服务同步时间归一化，与生产一致');
+// 实际调用验证：写入→读取往返后时刻不变（时区无关），空值原样返回。
+const { toDbDatetime: toDb, DATETIME_COLUMNS: DTC } = require('../src/db');
+const isoSample = '2026-12-15T15:30:25.517Z';
+const dbText = toDb(isoSample);
+// 模拟 mysql2 以本地时区读回 DATETIME 文本、normalizeRow 再 toISOString 的过程。
+const readBack = new Date(dbText.replace(' ', 'T')).toISOString();
+check(DTC.has('terms_agreed_at')
+    && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}$/.test(dbText)
+    && readBack === isoSample
+    && toDb(null) === null,
+    'toDbDatetime 实测：格式合法、写入读取往返时刻一致、空值原样返回');
 
 // 5. 小程序端改造一致性（相对 ski-club 根目录）
 const root = path.join(__dirname, '..', '..');

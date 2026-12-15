@@ -1,5 +1,5 @@
 const express = require('express');
-const { pool, normalizeRow, normalizeRows } = require('../db');
+const { pool, normalizeRow, normalizeRows, toDbDatetime, DATETIME_COLUMNS } = require('../db');
 const { requireLogin, requireAdmin, loadAccess } = require('../auth');
 
 const router = express.Router();
@@ -56,7 +56,9 @@ router.patch('/me', requireLogin, async (req, res) => {
         if (!member) return res.status(404).json(fail('请先注册会员'));
         const patch = {};
         Object.keys(req.body || {}).forEach(k => {
-            if (SELF_EDITABLE.has(k)) patch[k] = req.body[k];
+            if (!SELF_EDITABLE.has(k)) return;
+            // ISO 8601（...Z）写入 MySQL DATETIME 会报 Incorrect datetime value，先归一化。
+            patch[k] = DATETIME_COLUMNS.has(k) ? toDbDatetime(req.body[k]) : req.body[k];
         });
         // status 仅允许 draft <-> pending 之间由用户自己切换（提交 / 撤回审核）。
         if (patch.status && !['draft', 'pending'].includes(patch.status)) delete patch.status;

@@ -243,6 +243,15 @@ const SELF_EDITABLE = new Set([
   'display_name', 'owner_name', 'phone', 'snow_level', 'real_name', 'id_card_no',
   'gender', 'avatar', 'review_note', 'terms_agreed_at', 'status',
 ]);
+// ISO 8601（...Z）归一化，与生产库写入保持一致（本地时区方法，避免读回时区偏移）。
+function toDbDatetime(value) {
+  if (typeof value !== 'string') return value;
+  const t = new Date(value);
+  if (isNaN(t.getTime())) return value;
+  const pad = (n, len) => String(n).padStart(len || 2, '0');
+  return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())} `
+    + `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}.${pad(t.getMilliseconds(), 3)}`;
+}
 app.patch('/api/members/me', (req, res) => {
   if (!req.openid) return fail(res, '请先登录', 401);
   const m = req.access.member;
@@ -251,6 +260,7 @@ app.patch('/api/members/me', (req, res) => {
     let v = req.body[k];
     if (!SELF_EDITABLE.has(k)) return;
     if (k === 'status' && !['draft', 'pending'].includes(v)) return;
+    if (k === 'terms_agreed_at') v = toDbDatetime(v);
     m[k] = v;
   });
   return ok(res, m);

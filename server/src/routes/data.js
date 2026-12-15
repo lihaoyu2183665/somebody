@@ -1,5 +1,5 @@
 const express = require('express');
-const { pool, normalizeRows, normalizeRow } = require('../db');
+const { pool, normalizeRows, normalizeRow, toDbDatetime, DATETIME_COLUMNS } = require('../db');
 const policy = require('../policy');
 const { requireActive } = require('../auth');
 
@@ -117,6 +117,8 @@ router.put('/:table/:id', requireActive, async (req, res) => {
         delete patch.super_admin_key;
         const keys = Object.keys(patch).filter(k => SAFE_COLUMNS.test(k));
         if (keys.length === 0) return res.json(ok(existing));
+        // ISO 8601 写入 MySQL DATETIME 会报错，时间列先归一化。
+        keys.forEach(k => { if (DATETIME_COLUMNS.has(k)) patch[k] = toDbDatetime(patch[k]); });
         const sql = `UPDATE \`${table}\` SET ${keys.map(k => `\`${k}\` = ?`).join(',')} WHERE id = ?`;
         await pool.execute(sql, keys.map(k => patch[k]).concat([req.params.id]));
         const [after] = await pool.execute(`SELECT * FROM \`${table}\` WHERE id = ?`, [req.params.id]);
