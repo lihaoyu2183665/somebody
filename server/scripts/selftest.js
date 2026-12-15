@@ -107,8 +107,23 @@ check(apiJs.indexOf('/api/storage/upload') >= 0 || cloudJs.indexOf('/api/storage
 });
 
 // 6. 网页后台与部署配置
-const adminHtml = read('public/index.html');
-const adminJs = read('public/app.js');
+const homeHtml = read('public/index.html');
+check(homeHtml.indexOf('雪狸小站') >= 0
+    && homeHtml.indexOf('鲁ICP备2026080278号') >= 0
+    && homeHtml.indexOf('beian.miit.gov.cn') >= 0
+    && homeHtml.indexOf('/admin/') >= 0,
+    '根路径为「雪狸小站」公开首页，底部悬挂 ICP 备案号并链接工信部，提供后台入口');
+check(serverIndexJs.indexOf("path.join(publicDir, 'admin', 'index.html')") >= 0
+    && serverIndexJs.indexOf("app.get('/admin/'") >= 0
+    && serverIndexJs.indexOf("app.get('/admin',") >= 0,
+    '生产入口：/admin 跳转 /admin/，后台文件从 public/admin/index.html 提供');
+check(demoServerJs.indexOf("path.join(publicDir, 'admin', 'index.html')") >= 0
+    && demoServerJs.indexOf("app.get('/admin/'") >= 0
+    && read('../deploy-cloud/public/index.html').indexOf('雪狸小站') >= 0
+    && fs.existsSync(path.join(__dirname, '..', '..', 'deploy-cloud', 'public', 'admin', 'index.html')),
+    '演示服务与云端副本：根路径首页 + /admin/ 后台结构已同步');
+const adminHtml = read('public/admin/index.html');
+const adminJs = read('public/admin/app.js');
 ['数据总览','会员管理','收款配置','参团订单'].forEach(t => check(adminHtml.indexOf(t) >= 0, `后台页面含 ${t}`));
 check(adminJs.indexOf('/api/stats/overview') >= 0, '后台调用总览接口');
 check(adminJs.indexOf('/api/members/review/') >= 0, '后台可审核会员');
@@ -120,16 +135,16 @@ check(adminJs.indexOf('每个字段都显示完整原始值') >= 0
     && adminJs.indexOf("tagged.indexOf(k) >= 0") >= 0,
     '会员详情展示全部字段完整值（含签署时间/实名/证件），状态字段带中文标签');
 check(adminJs.indexOf('function imagePaths') >= 0 && adminJs.indexOf('/api/storage/signed-urls') >= 0, '后台详情签名并展示图片');
-check(read('public/style.css').indexOf('.detail-imgs img') >= 0, '后台详情图片缩略图样式存在');
+check(read('public/admin/style.css').indexOf('.detail-imgs img') >= 0, '后台详情图片缩略图样式存在');
 // ICP 备案：登录页与主界面底部各一处，链接到工信部备案系统，样式存在，云端副本同步。
 const icpNo = '鲁ICP备2026080278号';
 check((adminHtml.match(new RegExp(icpNo, 'g')) || []).length >= 2
     && (adminHtml.match(/beian\.miit\.gov\.cn/g) || []).length >= 2
     && adminHtml.indexOf('class="icp-line"') >= 0,
     '后台登录页与主界面底部均展示 ICP 备案号并链接工信部');
-check(read('public/style.css').indexOf('.icp-line') >= 0
-    && read('../deploy-cloud/public/index.html').indexOf(icpNo) >= 0
-    && read('../deploy-cloud/public/style.css').indexOf('.icp-line') >= 0,
+check(read('public/admin/style.css').indexOf('.icp-line') >= 0
+    && read('../deploy-cloud/public/admin/index.html').indexOf(icpNo) >= 0
+    && read('../deploy-cloud/public/admin/style.css').indexOf('.icp-line') >= 0,
     'ICP 备案样式存在且云端副本已同步');
 // 超管转让：演示服务与生产路由都要有，且保证唯一。
 const demoServer = read('scripts/demo-server.js');
@@ -194,16 +209,16 @@ check(adminHtml.indexOf('id="navActivities"') >= 0
     && adminJs.indexOf("table === 'trip_activities'") >= 0
     && adminJs.indexOf('TRIP_CATEGORY_TITLES[TRIP_CATEGORY_FILTER]') >= 0
     && (adminJs.match(/function setTripCategory/g) || []).length === 0
-    && read('../deploy-cloud/public/index.html').indexOf('id="navActivitySubs"') >= 0
-    && read('../deploy-cloud/public/app.js').indexOf('TRIP_CATEGORY_TITLES[TRIP_CATEGORY_FILTER]') >= 0
-    && read('../deploy-cloud/public/app.js').indexOf('function setTripCategory') < 0,
+    && read('../deploy-cloud/public/admin/index.html').indexOf('id="navActivitySubs"') >= 0
+    && read('../deploy-cloud/public/admin/app.js').indexOf('TRIP_CATEGORY_TITLES[TRIP_CATEGORY_FILTER]') >= 0
+    && read('../deploy-cloud/public/admin/app.js').indexOf('function setTripCategory') < 0,
     '后台活动分类为左侧二级子菜单，标题同步分类名且无重复函数，云端已同步');
 check(adminHtml.indexOf('aria-expanded="true"') >= 0
     && adminJs.indexOf("subs.classList.toggle('collapsed')") >= 0
     && adminJs.indexOf("btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true')") >= 0
-    && read('public/style.css').indexOf('.nav-submenu.collapsed { display: none; }') >= 0
-    && read('public/style.css').indexOf('[aria-expanded="false"] .caret') >= 0
-    && read('../deploy-cloud/public/app.js').indexOf("subs.classList.toggle('collapsed')") >= 0,
+    && read('public/admin/style.css').indexOf('.nav-submenu.collapsed { display: none; }') >= 0
+    && read('public/admin/style.css').indexOf('[aria-expanded="false"] .caret') >= 0
+    && read('../deploy-cloud/public/admin/app.js').indexOf("subs.classList.toggle('collapsed')") >= 0,
     '后台活动管理二级菜单可折叠（箭头随展开状态旋转）且云端已同步');
 // 活动管理导出为 Excel：勾选若干活动后单独导出，浏览器端复用零依赖 xlsx 生成器，完整字段中文化。
 check(adminHtml.indexOf('src="./xlsx.js"') >= 0
@@ -224,16 +239,16 @@ check(adminJs.indexOf('id="selectAllRows"') >= 0
     && adminJs.indexOf('selectedIds.includes(String(r.id))') >= 0
     && adminJs.indexOf('name: \'勾选活动\'') >= 0,
     '活动导出改为勾选模式：表头全选+逐行勾选、计数、清空、仅导出勾选行且未勾选有提示');
-check(fs.existsSync(path.join(__dirname, '..', 'public', 'xlsx.js'))
-    && read('public/xlsx.js').indexOf('window.Xlsx = Xlsx') >= 0
-    && read('public/xlsx.js').indexOf('function buildWorkbook') >= 0
-    && fs.existsSync(path.join(__dirname, '..', '..', 'deploy-cloud', 'public', 'xlsx.js'))
-    && read('../deploy-cloud/public/xlsx.js').indexOf('window.Xlsx = Xlsx') >= 0
-    && read('../deploy-cloud/public/index.html').indexOf('src="./xlsx.js"') >= 0
-    && read('../deploy-cloud/public/app.js').indexOf('exportActivitiesExcel()') >= 0
-    && read('../deploy-cloud/public/app.js').indexOf('⇩ 导出选中 Excel') >= 0
-    && read('../deploy-cloud/public/app.js').indexOf('class="row-select"') >= 0
-    && read('../deploy-cloud/public/app.js').indexOf('function toggleSelectAll') >= 0,
+check(fs.existsSync(path.join(__dirname, '..', 'public', 'admin', 'xlsx.js'))
+    && read('public/admin/xlsx.js').indexOf('window.Xlsx = Xlsx') >= 0
+    && read('public/admin/xlsx.js').indexOf('function buildWorkbook') >= 0
+    && fs.existsSync(path.join(__dirname, '..', '..', 'deploy-cloud', 'public', 'admin', 'xlsx.js'))
+    && read('../deploy-cloud/public/admin/xlsx.js').indexOf('window.Xlsx = Xlsx') >= 0
+    && read('../deploy-cloud/public/admin/index.html').indexOf('src="./xlsx.js"') >= 0
+    && read('../deploy-cloud/public/admin/app.js').indexOf('exportActivitiesExcel()') >= 0
+    && read('../deploy-cloud/public/admin/app.js').indexOf('⇩ 导出选中 Excel') >= 0
+    && read('../deploy-cloud/public/admin/app.js').indexOf('class="row-select"') >= 0
+    && read('../deploy-cloud/public/admin/app.js').indexOf('function toggleSelectAll') >= 0,
     '浏览器端 xlsx 生成器存在且云端后台勾选导出功能已同步');
 const statsRoute = read('src/routes/stats.js');
 check(statsRoute.indexOf('ski_resorts') >= 0, '生产总览统计含雪场图');

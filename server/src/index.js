@@ -25,10 +25,11 @@ app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date().toISO
 // 上传的静态图片。
 app.use('/uploads', express.static(config.uploadDir));
 
-// 网页管理后台（原生 HTML/CSS/JS）。
+// 网页：根路径为公开首页「雪狸小站」；维护后台整体在 public/admin/ 下，通过 /admin/ 访问。
 const publicDir = path.join(__dirname, '..', 'public');
 app.use(express.static(publicDir));
-app.get('/admin', (req, res) => res.sendFile(path.join(publicDir, 'index.html')));
+app.get('/admin', (req, res) => res.redirect(301, '/admin/'));
+app.get('/admin/', (req, res) => res.sendFile(path.join(publicDir, 'admin', 'index.html')));
 
 // 统一错误处理。
 app.use((err, req, res, next) => {

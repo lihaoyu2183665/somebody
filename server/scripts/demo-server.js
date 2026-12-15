@@ -513,17 +513,18 @@ app.use('/uploads', express.static(uploadDir));
 
 app.use('/api', (req, res) => fail(res, '一体化演示服务不支持该接口：' + req.path, 404));
 
-// ---------- 网页后台 ----------
+// ---------- 网页：根路径公开首页 + /admin/ 维护后台 ----------
 const publicDir = path.join(__dirname, '..', 'public');
 function sendPage(res) {
-  let html = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
+  let html = fs.readFileSync(path.join(publicDir, 'admin', 'index.html'), 'utf8');
   const banner = '<div style="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#7c3aed;color:#fff;text-align:center;padding:8px 12px;font:13px/1.5 system-ui,sans-serif">'
     + '一体化演示服务 · 小程序与后台共享同一份内存数据（刷新即还原） · 后台账号 ' + ADMIN_USER + ' / ' + ADMIN_PASS + '</div>';
   html = html.replace('</body>', banner + '</body>');
   res.type('html').send(html);
 }
-app.get('/admin', (req, res) => sendPage(res));
-app.get('/', (req, res) => sendPage(res));
+app.get('/admin', (req, res) => res.redirect(301, '/admin/'));
+app.get('/admin/', (req, res) => sendPage(res));
+app.get('/', (req, res) => res.type('html').send(fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8')));
 app.use(express.static(publicDir));
 
 app.listen(PORT, HOST, () => {

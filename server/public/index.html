@@ -3,78 +3,43 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>滑雪俱乐部 · 维护后台</title>
-<link rel="stylesheet" href="./style.css">
+<title>雪狸小站 · 滑雪俱乐部</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column;
+    background: linear-gradient(160deg, #eaf4ff 0%, #f7fbff 55%, #eef6ff 100%);
+    color: #1f3a5f;
+  }
+  .wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 64px 20px 40px; }
+  .logo { width: 88px; height: 88px; border-radius: 26px; background: linear-gradient(135deg, #3b82f6, #60a5fa); color: #fff; font-size: 42px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 30px rgba(59,130,246,.28); margin-bottom: 24px; }
+  h1 { font-size: 32px; letter-spacing: 3px; margin-bottom: 10px; }
+  .en { font-size: 12px; letter-spacing: 4px; color: #6b8cae; margin-bottom: 28px; }
+  .desc { max-width: 560px; font-size: 15px; line-height: 1.9; color: #4a6b8a; }
+  .features { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 32px; }
+  .features span { background: rgba(255,255,255,.8); border: 1px solid #d8e8f8; border-radius: 999px; padding: 8px 18px; font-size: 13px; color: #35608a; }
+  .admin-entry { margin-top: 38px; }
+  .admin-entry a { display: inline-block; background: #3b82f6; color: #fff; text-decoration: none; padding: 10px 26px; border-radius: 10px; font-size: 14px; transition: background .2s; }
+  .admin-entry a:hover { background: #2563eb; }
+  footer { text-align: center; padding: 18px 12px 26px; font-size: 12px; color: #8aa4bd; line-height: 1.9; }
+  footer a { color: #5b86b3; text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+</style>
 </head>
 <body>
-<div id="login" class="login-wrap">
-  <form class="login-card" onsubmit="return login(event)">
-    <div class="login-logo">雪</div>
-    <h1>滑雪俱乐部维护后台</h1>
-    <p class="login-sub">请输入管理员账号密码</p>
-    <label>账号<input id="loginUser" type="text" value="admin" autocomplete="username"></label>
-    <label>密码<input id="loginPass" type="password" autocomplete="current-password"></label>
-    <button class="btn primary" type="submit">登 录</button>
-    <p id="loginErr" class="err"></p>
-    <p class="icp-line"><a href="https://beian.miit.gov.cn" target="_blank" rel="noopener noreferrer">鲁ICP备2026080278号</a></p>
-  </form>
-</div>
-
-<div id="app" class="app hidden">
-  <aside class="sidebar">
-    <div class="brand"><span class="brand-mark">雪</span><span>滑雪俱乐部</span></div>
-    <nav id="nav">
-      <button class="nav-item active" data-view="overview">数据总览</button>
-      <button class="nav-item" data-view="members">会员管理</button>
-      <button class="nav-group">内容管理</button>
-      <button class="nav-item sub" data-table="carpool_posts">滑雪搭子</button>
-      <button class="nav-item sub has-sub" data-table="trip_activities" id="navActivities" aria-expanded="true">活动管理 <span class="caret">▾</span></button>
-      <div class="nav-submenu" id="navActivitySubs">
-        <button class="nav-item subnav" data-table="trip_activities" data-category="all">全部活动</button>
-        <button class="nav-item subnav" data-table="trip_activities" data-category="club">俱乐部参团</button>
-        <button class="nav-item subnav" data-table="trip_activities" data-category="outdoor">户外</button>
-        <button class="nav-item subnav" data-table="trip_activities" data-category="kids">青少年儿童</button>
-      </div>
-      <button class="nav-item sub" data-table="coaches">教练平台</button>
-      <button class="nav-item sub" data-table="gear_items">二手交易</button>
-      <button class="nav-item sub" data-table="ski_resorts">雪场图</button>
-      <button class="nav-group">业务记录</button>
-      <button class="nav-item sub" data-table="trip_orders">参团订单</button>
-      <button class="nav-item sub" data-table="carpool_signups">拼车报名</button>
-      <button class="nav-item sub" data-table="coach_bookings">课程预约</button>
-      <button class="nav-item" data-view="settings">收款配置</button>
-      <button class="nav-item hidden" id="navChangePwd" data-view="password">修改密码</button>
-    </nav>
-    <div class="sidebar-foot"><button class="btn ghost" onclick="logout()">退出登录</button></div>
-  </aside>
-
-  <main class="main">
-    <header class="topbar">
-      <h2 id="viewTitle">数据总览</h2>
-      <span id="topInfo" class="muted"></span>
-    </header>
-    <div id="content" class="content"></div>
-    <footer class="icp-line"><a href="https://beian.miit.gov.cn" target="_blank" rel="noopener noreferrer">鲁ICP备2026080278号</a></footer>
+  <main class="wrap">
+    <div class="logo">雪</div>
+    <h1>雪狸小站</h1>
+    <div class="en">ARCTIC CIVET · SKI CLUB</div>
+    <p class="desc">雪狸ski 滑雪俱乐部官方站点。提供滑雪活动、滑雪搭子、教练预约、二手雪具与全国雪场图等服务，陪伴每一位雪友的冰雪时光。</p>
+    <div class="features">
+      <span>滑雪活动</span><span>滑雪搭子</span><span>教练平台</span><span>二手雪具</span><span>雪场地图</span>
+    </div>
+    <div class="admin-entry"><a href="/admin/">管理后台入口 →</a></div>
   </main>
-</div>
-
-<div id="modal" class="modal hidden">
-  <div class="modal-card">
-    <div class="modal-head"><h3 id="modalTitle">编辑</h3><button class="icon-btn" onclick="closeModal()">×</button></div>
-    <div id="modalBody" class="modal-body"></div>
-    <div class="modal-foot"><button class="btn ghost" onclick="closeModal()">取消</button><button class="btn primary" id="modalSave">保存</button></div>
-  </div>
-</div>
-<div id="msgModal" class="modal hidden">
-  <div class="modal-card" style="width:420px">
-    <div class="modal-head"><h3 id="msgModalTitle">提示</h3><button class="icon-btn" onclick="closeMsgModal()">×</button></div>
-    <div id="msgModalBody" class="modal-body"></div>
-    <div class="modal-foot"><button class="btn primary" onclick="closeMsgModal()">确定</button></div>
-  </div>
-</div>
-<div id="toast" class="toast hidden"></div>
-
-<script src="./xlsx.js"></script>
-<script src="./app.js"></script>
+  <footer>
+    <div><a href="https://beian.miit.gov.cn" target="_blank" rel="noopener noreferrer">鲁ICP备2026080278号</a></div>
+  </footer>
 </body>
 </html>
