@@ -118,6 +118,15 @@ check(homeHtml.indexOf('滑雪俱乐部官方站点') < 0
     && homeHtml.indexOf('class="admin-entry"') < 0
     && homeHtml.indexOf('管理后台入口') < 0,
     '首页已去除简介、业务标签、雪 LOGO 与后台入口按钮，仅保留标题/副标题/ICP');
+const adminHtmlForLogo = read('public/admin/index.html');
+check(homeHtml.indexOf('class="site-logo"') >= 0 && homeHtml.indexOf('src="./logo.png"') >= 0
+    && adminHtmlForLogo.indexOf('class="login-logo"') >= 0 && adminHtmlForLogo.indexOf('src="./logo.png"') >= 0
+    && adminHtmlForLogo.indexOf('class="brand-logo"') >= 0
+    && fs.existsSync(path.join(__dirname, '..', 'public', 'logo.png'))
+    && fs.existsSync(path.join(__dirname, '..', 'public', 'admin', 'logo.png'))
+    && fs.existsSync(path.join(__dirname, '..', '..', 'deploy-cloud', 'public', 'logo.png'))
+    && fs.existsSync(path.join(__dirname, '..', '..', 'deploy-cloud', 'public', 'admin', 'logo.png')),
+    '雪狸正式 logo 已放入公开首页与后台登录页/品牌位，四处文件均存在');
 check(serverIndexJs.indexOf("path.join(publicDir, 'admin', 'index.html')") >= 0
     && serverIndexJs.indexOf("app.get('/admin/'") >= 0
     && serverIndexJs.indexOf("app.get('/admin',") >= 0,
