@@ -922,9 +922,9 @@ assert.deepStrictEqual(
         && membersLogicNow.indexOf("{ value: 'cancelled', label: '已注销' }") < 0,
         'member management exposes delete only, with self protection');
     check(membersViewNow.indexOf('bindtap="onDeleteMember">删除用户') >= 0
-        && membersViewNow.indexOf('「删除用户」会永久删除') >= 0
+        && membersViewNow.indexOf('「删除用户」会永久删除') < 0
         && membersViewNow.indexOf('恢复账号') < 0 && membersViewNow.indexOf('注销留档') < 0,
-        'member management shows delete button without restore or cancellation trail');
+        'member management keeps delete button but hides the long explanatory text');
     check(adminLogicNow.indexOf('canDelete: row.owner_id !== selfUid') >= 0
         && adminLogicNow.indexOf('async onDeleteMember(event)') >= 0
         && adminViewNow.indexOf('bindtap="onDeleteMember">删除用户') >= 0
@@ -971,9 +971,10 @@ assert.deepStrictEqual(
         && carpoolDetailViewPrivacy.indexOf('报名人员信息（仅管理员可见）') < 0
         && carpoolDetailNow.indexOf('carpool_signup_contacts') >= 0,
         'activity roster stays admin only; carpool normal users get the limited view');
-    check(membersViewNow.indexOf('仅管理员可查看：角色标签后的实名姓名') >= 0
-        && adminViewNow.indexOf('仅管理员可见，教练与普通会员不可见') >= 0,
-        'member info pages state the admin-only visibility rule');
+    check(membersViewNow.indexOf('仅管理员可查看：角色标签后的实名姓名') < 0
+        && membersViewNow.indexOf('「删除用户」会永久删除') < 0
+        && adminViewNow.indexOf('角色标签后的实名姓名，以及展开资料中的姓名') < 0,
+        'member info pages hide the long admin-only visibility explanation');
 
     // 雪狸品牌 LOGO：透明资源、可复现脚本与四个展示位置。
     const brandLogoPath = path.join(root, 'assets/brand-logo.png');
