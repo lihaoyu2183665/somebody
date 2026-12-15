@@ -193,6 +193,7 @@ const FIELD_LABELS = {
   real_name: '真实姓名', id_card_no: '身份证号', phone: '手机号', gender: '性别',
   role: '角色', status: '状态', snow_level: '滑雪水平', avatar: '头像',
   terms_agreed_at: '协议签署', created_at: '创建时间', reviewed_at: '审核时间',
+  submitted_at: '提交审核时间',
   reviewed_by: '审核人', review_note: '审核备注', review_status: '审核状态',
   title: '标题', kind: '类型', resort: '雪场', depart_place: '出发地',
   depart_time: '出发时间', return_place: '返回地', return_time: '返回时间',
@@ -430,7 +431,8 @@ function imagePaths(value) {
 // 把一行渲染成完整的详情字段：每个字段都显示完整原始值（不截断、不丢时间），
 // 状态/角色等额外给出可读中文标签，图片字段单独交给图片区渲染。
 function detailFields(row, table) {
-  const skip = { images: true, avatar: true };
+  // deactivated_* 三个字段为早期云端模型遗留、当前无任何写入逻辑，详情里隐藏不展示。
+  const skip = { images: true, avatar: true, deactivated_at: true, deactivated_by: true, deactivation_reason: true };
   const tagged = ['review_status', 'payment_status', 'status', 'role', 'is_official', 'terms_agreed_at'];
   return Object.keys(row).filter(k => !skip[k]).map(k => {
     const label = fieldLabel(table, k);
