@@ -354,6 +354,24 @@ check(adminJs.indexOf('/api/storage/upload?scene=ski_resort') >= 0
 check(demoServerJs.indexOf("req.query.scene === 'ski_resort'") >= 0
     && demoServerJs.indexOf('uploadSkiResort') >= 0,
     '演示版上传同样按雪场图场景放开大小限制');
+// 图片缩略图：上传时生成 thumb_ 小图，签名接口支持 withThumb，后台详情/预览优先加载缩略图，点击看原图。
+check(storageRouteJs.indexOf('require(\'sharp\')') >= 0
+    && storageRouteJs.indexOf('async function ensureThumb') >= 0
+    && storageRouteJs.indexOf('THUMB_MAX_WIDTH') >= 0
+    && storageRouteJs.indexOf("await ensureThumb(req.file.filename)") >= 0
+    && storageRouteJs.indexOf('withThumb') >= 0
+    && storageRouteJs.indexOf("'thumb_' + path.basename(filename)") >= 0
+    && storageRouteJs.indexOf('module.exports.ensureThumb') >= 0,
+    '后端上传自动生成 thumb_ 缩略图（sharp，失败静默降级），签名接口支持 withThumb 返回缩略图');
+check(adminJs.indexOf('withThumb: true') >= 0
+    && adminJs.indexOf('g.thumb || g.url') >= 0
+    && adminJs.indexOf('title="点击查看原图"') >= 0
+    && adminJs.indexOf("'thumb_' + name") >= 0
+    && adminJs.indexOf("this.src='${esc(url)}'") >= 0,
+    '后台详情与雪场图预览优先加载缩略图、失败回退原图，点击仍可看原图大图');
+check(fs.existsSync(path.join(__dirname, 'gen-thumbs.js'))
+    && fs.readFileSync(path.join(__dirname, 'gen-thumbs.js'), 'utf8').indexOf('ensureThumb') >= 0,
+    '提供存量图片补生成缩略图脚本');
 const appJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'app.json'), 'utf8'));
 check(appJson.pages.indexOf('pages/ski-maps/ski-maps') >= 0
     && appJson.pages.indexOf('pages/ski-map-detail/ski-map-detail') >= 0, '小程序注册雪场图列表与详情页');

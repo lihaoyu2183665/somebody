@@ -467,12 +467,19 @@ async function viewDetail(table, id) {
   let imagesHtml = '<p class="muted">暂无图片</p>';
   if (imgRows.length) {
     const all = imgRows.reduce((acc, r) => acc.concat(r.paths), []);
-    const res = await api('/api/storage/signed-urls', { method: 'POST', body: { paths: all } });
-    const urls = (res && res.data) || all;
+    const res = await api('/api/storage/signed-urls', { method: 'POST', body: { paths: all, withThumb: true } });
+    const signed = (res && res.data) || all.map(u => ({ url: u, thumb: '' }));
+    // 兼容旧返回（字符串数组）：统一成 {url, thumb}。
+    const urls = signed.map(u => (typeof u === 'string' ? { url: u, thumb: '' } : u));
     let cursor = 0;
     imagesHtml = imgRows.map(r => {
-      const group = r.paths.map(() => urls[cursor++]);
-      return `<div class="detail-img-group"><div class="detail-label">${esc(fieldLabel(table, r.key))}</div><div class="detail-imgs">${group.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="图片" loading="lazy"></a>`).join('')}</div></div>`;
+      const group = r.paths.map(() => urls[cursor++] || { url: '', thumb: '' });
+      // 缩略图优先：列表只加载小图，点击 <a> 仍打开原图大图；无缩略图（如 preset/外链/历史图）时回退原图。
+      return `<div class="detail-img-group"><div class="detail-label">${esc(fieldLabel(table, r.key))}</div><div class="detail-imgs">${group.map(g => {
+        const preview = g.thumb || g.url;
+        const onerror = g.thumb ? ` onerror="this.onerror=null;this.src='${esc(g.url)}'"` : '';
+        return `<a href="${esc(g.url)}" target="_blank" rel="noopener" title="点击查看原图"><img src="${esc(preview)}" alt="图片" loading="lazy"${onerror}></a>`;
+      }).join('')}</div></div>`;
     }).join('');
   }
   $('modalBody').innerHTML = `
@@ -652,8 +659,11 @@ function renderSkiPreviews() {
   const box = $('ski_previews');
   if (!box) return;
   box.innerHTML = SKI_UPLOADS.map((p, i) => {
-    const url = '/uploads/' + encodeURIComponent(String(p).split('/').pop());
-    return `<span class="ski-thumb"><img src="${esc(url)}" alt="雪道图 ${i + 1}"><b onclick="removeSkiUpload(${i})">×</b></span>`;
+    const name = String(p).split('/').pop();
+    const url = '/uploads/' + encodeURIComponent(name);
+    const thumb = '/uploads/' + encodeURIComponent('thumb_' + name);
+    // 优先加载缩略图，失败回退原图，避免大图预览卡顿。
+    return `<span class="ski-thumb"><img src="${esc(thumb)}" alt="雪道图 ${i + 1}" onerror="this.onerror=null;this.src='${esc(url)}'"><b onclick="removeSkiUpload(${i})">×</b></span>`;
   }).join('') || '<span class="muted">暂无图片</span>';
 }
 
