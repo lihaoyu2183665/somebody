@@ -167,7 +167,8 @@ check(demoServer.indexOf("/api/members/promote/:id") >= 0
     && demoServer.indexOf("m.role = 'super_admin'") >= 0, '演示服务支持转让唯一超管');
 check(membersRoute.indexOf("/promote/:id") >= 0 && membersRoute.indexOf('beginTransaction') >= 0
     && membersRoute.indexOf("role = 'super_admin'") >= 0, '生产路由事务转让唯一超管');
-check(adminJs.indexOf('promoteSuper(') >= 0 && adminJs.indexOf('/api/members/promote/') >= 0, '后台会员管理提供提权入口');
+check(adminJs.indexOf('promoteSuper(') < 0 && adminJs.indexOf('设为超管') < 0
+    && adminJs.indexOf('/api/members/promote/') < 0, '后台会员管理已移除「设为超管」按钮与提权入口');
 check(adminJs.indexOf("s.data && s.data.member") >= 0
     && adminJs.indexOf("m.role === 'super_admin'") >= 0,
     '后台进入后按会话会员角色判定超管权限');

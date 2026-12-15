@@ -459,7 +459,6 @@ function actions(table, row) {
   if (table === 'members') {
     if (row.role === 'super_admin') return '<span class="tag blue">最高权限</span>';
     let html = '';
-    html += `<button class="btn sm" onclick="promoteSuper(${row.id},this)">设为超管</button> `;
     if (row.status === 'pending' || row.status === 'draft') {
       html += `<button class="btn sm" onclick="reviewMember(${row.id},'active')">通过</button> `;
       html += `<button class="btn sm" onclick="reviewMember(${row.id},'rejected')">驳回</button> `;
@@ -501,15 +500,6 @@ async function setRole(id, role) {
   const res = await api(`/api/members/role/${id}`, { method: 'POST', body: { role } });
   if (res.error) { toast(res.error.message); return loadTable('members'); }
   toast('角色已更新'); loadTable('members');
-}
-// 转让超管：会把当前超管降为管理员。二次确认后执行，始终只保留一名超管。
-async function promoteSuper(id, btn) {
-  if (!confirm('确认将该会员设为高级管理员？当前高级管理员将自动降为普通管理员（始终只保留一名超管）。')) return;
-  if (btn) btn.disabled = true;
-  const res = await api(`/api/members/promote/${id}`, { method: 'POST', body: {} });
-  if (btn) btn.disabled = false;
-  if (res.error) return toast(res.error.message);
-  toast('已转让高级管理员权限'); loadTable('members');
 }
 async function delMember(id) {
   if (!confirm('确认删除该会员档案？此操作不可恢复。')) return;
