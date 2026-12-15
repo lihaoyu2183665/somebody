@@ -38,4 +38,15 @@
             </view>
         </view>
     </block>
+
+    <!-- 大图下载进度条：wx.previewImage 无法内置进度，先用 wx.downloadFile 下载并展示真实进度 -->
+    <view wx:if="{{downloading}}" class="dl-mask" catchtouchmove="true">
+        <view class="dl-card">
+            <text class="dl-title">正在加载高清大图</text>
+            <text class="dl-sub">雪道图分辨率较高，请稍候</text>
+            <view class="dl-bar"><view class="dl-bar-fill" style="width:{{downloadPercent}}%"></view></view>
+            <view class="dl-meta"><text>{{downloadPercent}}%</text><text>{{downloadSizeText}}</text></view>
+            <text class="dl-cancel" bindtap="onCancelDownload">取消</text>
+        </view>
+    </view>
 </view>

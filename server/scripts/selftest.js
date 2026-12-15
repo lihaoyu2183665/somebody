@@ -377,6 +377,8 @@ check(appJson.pages.indexOf('pages/ski-maps/ski-maps') >= 0
     && appJson.pages.indexOf('pages/ski-map-detail/ski-map-detail') >= 0, '小程序注册雪场图列表与详情页');
 const skiMapsJs = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'ski-maps', 'ski-maps.js'), 'utf8');
 const skiDetailJs = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'ski-map-detail', 'ski-map-detail.js'), 'utf8');
+const skiDetailWxml = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'ski-map-detail', 'ski-map-detail.wxml'), 'utf8');
+const skiDetailWxss = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'ski-map-detail', 'ski-map-detail.wxss'), 'utf8');
 check(skiMapsJs.indexOf("api.list('ski_resorts'") >= 0 && skiMapsJs.indexOf('api.signedUrlsWithThumb') >= 0
     && skiMapsJs.indexOf('s.thumb || s.url') >= 0
     && skiMapsJs.indexOf('sort_order') >= 0, '雪场图列表读数据、封面用缩略图并按排序展示');
@@ -385,6 +387,23 @@ check(skiDetailJs.indexOf("api.get('ski_resorts'") >= 0 && skiDetailJs.indexOf('
     && skiDetailJs.indexOf('originalUrl: s.url') >= 0
     && skiDetailJs.indexOf('imageUrls: photos.map(p => p.originalUrl || p.url)') >= 0,
     '雪场详情缩略图展示、大图预览用原图');
+// 大图下载进度条：wx.downloadFile 真实进度 + 失败降级，页面有进度遮罩与样式。
+check(skiDetailJs.indexOf('wx.downloadFile') >= 0
+    && skiDetailJs.indexOf('onProgressUpdate') >= 0
+    && skiDetailJs.indexOf('downloadPercent') >= 0
+    && skiDetailJs.indexOf('downloadSizeText') >= 0
+    && skiDetailJs.indexOf(' res.tempFilePath') >= 0
+    && skiDetailJs.indexOf('onCancelDownload') >= 0
+    && skiDetailJs.indexOf('wx.previewImage') >= 0,
+    '大图预览先用 downloadFile 下载并显示真实进度，完成用本地文件秒开，失败降级直接预览，可取消');
+check(skiDetailWxml.indexOf('downloading') >= 0
+    && skiDetailWxml.indexOf('dl-bar-fill') >= 0
+    && skiDetailWxml.indexOf('{{downloadPercent}}%') >= 0
+    && skiDetailWxml.indexOf('{{downloadSizeText}}') >= 0
+    && skiDetailWxml.indexOf('onCancelDownload') >= 0
+    && skiDetailWxss.indexOf('.dl-mask') >= 0
+    && skiDetailWxss.indexOf('.dl-bar-fill') >= 0,
+    '大图下载进度条 UI：遮罩、进度条、百分比与大小、取消按钮及样式齐备');
 const indexJs = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'index', 'index.js'), 'utf8');
 const mineWxml = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'mine', 'mine.wxml'), 'utf8');
 check(indexJs.indexOf('onSkiMaps') < 0 && mineWxml.indexOf('onSkiMaps') >= 0, '雪场图入口仅在「我的」页，首页无入口');

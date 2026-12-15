@@ -1,7 +1,10 @@
 const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 
-// 雪场图详情：展示雪场资料与全部雪道图，点图走 wx.previewImage（支持双指缩放与保存）。
+// 雪场图详情：展示雪场资料与全部雪道图。
+// 大图预览：先用 wx.downloadFile 下载原图并显示真实进度条（大图可能十几 MB），
+// 下载完成再以本地临时文件打开 wx.previewImage（秒开，仍支持双指缩放与保存）。
+// downloadFile 失败（如域名未配）时自动降级为直接预览网络原图，保证功能不失效。
 Page({
     data: {
         loading: true,
@@ -10,6 +13,9 @@ Page({
         resort: null,
         photos: [],
         imageUrls: [],
+        downloading: false,     // 是否正在下载大图（显示进度条）
+        downloadPercent: 0,     // 下载进度 0-100
+        downloadSizeText: '',   // 已下载/总大小的可读文本
     },
 
     onLoad(options) {
@@ -58,7 +64,52 @@ Page({
         const index = Number(event.currentTarget.dataset.index) || 0;
         const urls = this.data.imageUrls;
         if (!urls.length) return;
-        wx.previewImage({ current: urls[index] || urls[0], urls });
+        const target = urls[index] || urls[0];
+
+        // 已是本地临时文件（下载过）直接预览，无需重复下载。
+        if (/^wxfile:\/\//.test(target) || target.indexOf('http://tmp/') === 0) {
+            wx.previewImage({ current: target, urls });
+            return;
+        }
+
+        // 下载原图，展示真实进度；失败则降级为直接预览网络图。
+        this.setData({ downloading: true, downloadPercent: 0, downloadSizeText: '连接服务器…' });
+        const task = this._downloadTask = wx.downloadFile({
+            url: target,
+            success: (res) => {
+                this.setData({ downloading: false });
+                if (res.statusCode === 200 && res.tempFilePath) {
+                    // 把当前这张替换为本地文件路径，其余仍用网络地址（点哪张下载哪张）。
+                    const localUrls = urls.slice();
+                    localUrls[index] = res.tempFilePath;
+                    wx.previewImage({ current: res.tempFilePath, urls: localUrls });
+                } else {
+                    wx.previewImage({ current: target, urls });
+                }
+            },
+            fail: () => {
+                // 域名未配或网络失败：退回原来的直接预览方式，保证可用。
+                this.setData({ downloading: false });
+                wx.previewImage({ current: target, urls });
+            },
+        });
+        if (task && task.onProgressUpdate) {
+            task.onProgressUpdate((p) => {
+                const percent = typeof p.progress === 'number' ? p.progress : 0;
+                const written = (p.totalBytesWritten || 0) / 1048576;
+                const total = (p.totalBytesExpectedToWrite || 0) / 1048576;
+                const sizeText = total > 0
+                    ? `${written.toFixed(1)} / ${total.toFixed(1)} MB`
+                    : `${written.toFixed(1)} MB`;
+                this.setData({ downloadPercent: percent, downloadSizeText: sizeText });
+            });
+        }
+    },
+
+    // 用户主动取消下载。
+    onCancelDownload() {
+        if (this._downloadTask && this._downloadTask.abort) this._downloadTask.abort();
+        this.setData({ downloading: false, downloadPercent: 0, downloadSizeText: '' });
     },
 
     async onRefresh() {
