@@ -194,6 +194,15 @@ check(adminJs.indexOf("submitted_at: '提交审核时间'") >= 0
     && adminJs.indexOf('deactivated_at: true, deactivated_by: true, deactivation_reason: true') >= 0
     && adminJs.indexOf('早期云端模型遗留') >= 0,
     '会员详情 submitted_at 显示为中文“提交审核时间”，隐藏无用的 deactivated_* 历史字段');
+// 后台全表详情：补齐建表中所有未配中文名的字段，修复同名 key 按表覆盖，隐藏内部生成列。
+check(['note: \'备注\'', 'date: \'日期\'', 'start_time: \'开始时间\'', 'end_time: \'结束时间\'',
+       'slot_id: \'时段ID\'', 'slot_text: \'预约时段\'', 'option_id: \'档位ID\'',
+       'unit_price: \'单价\'', 'quantity: \'数量\'', 'out_trade_no: \'商户订单号\'',
+       'paid_at: \'支付时间\'', 'paid_by: \'支付人\'', 'participant_id_card: \'报名人身份证\'',
+       'participant_gender: \'报名人性别\''].every(s => adminJs.indexOf(s) >= 0)
+    && adminJs.indexOf("trip_price_options: { name: '档位名称' }") >= 0
+    && adminJs.indexOf('super_admin_key: true') >= 0,
+    '后台详情补齐 note/时段/订单等全部字段中文名，价格档位 name 按表显示“档位名称”，隐藏内部生成列');
 check(adminJs.indexOf('function imagePaths') >= 0 && adminJs.indexOf('/api/storage/signed-urls') >= 0, '后台详情签名并展示图片');
 check(read('public/admin/style.css').indexOf('.detail-imgs img') >= 0, '后台详情图片缩略图样式存在');
 // ICP 备案：登录页与主界面底部各一处，链接到工信部备案系统，样式存在，云端副本同步。

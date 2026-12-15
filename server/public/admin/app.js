@@ -208,11 +208,16 @@ const FIELD_LABELS = {
   participant_phone: '报名手机', payment_status: '支付状态', post_id: '信息ID',
   coach_id: '教练ID', contact_name: '预约人', contact_phone: '预约手机', level: '水平',
   region: '所在地区', address: '地址', indoor: '室内雪场', sort_order: '排序', updated_at: '更新时间', updated_by: '更新人',
+  note: '备注', date: '日期', start_time: '开始时间', end_time: '结束时间',
+  slot_id: '时段ID', slot_text: '预约时段', option_id: '档位ID', unit_price: '单价', quantity: '数量',
+  out_trade_no: '商户订单号', paid_at: '支付时间', paid_by: '支付人',
+  participant_id_card: '报名人身份证', participant_gender: '报名人性别',
 };
 
-// 按表覆盖字段中文名（同名 key 在不同表含义不同，如 name 在教练表是姓名、雪场表是雪场名称）。
+// 按表覆盖字段中文名（同名 key 在不同表含义不同，如 name 在教练表是姓名、雪场表是雪场名称、价格档位表是档位名称）。
 const TABLE_FIELD_LABELS = {
   ski_resorts: { name: '雪场名称' },
+  trip_price_options: { name: '档位名称' },
 };
 function fieldLabel(table, key) {
   return (TABLE_FIELD_LABELS[table] && TABLE_FIELD_LABELS[table][key]) || FIELD_LABELS[key] || key;
@@ -431,8 +436,8 @@ function imagePaths(value) {
 // 把一行渲染成完整的详情字段：每个字段都显示完整原始值（不截断、不丢时间），
 // 状态/角色等额外给出可读中文标签，图片字段单独交给图片区渲染。
 function detailFields(row, table) {
-  // deactivated_* 三个字段为早期云端模型遗留、当前无任何写入逻辑，详情里隐藏不展示。
-  const skip = { images: true, avatar: true, deactivated_at: true, deactivated_by: true, deactivation_reason: true };
+  // deactivated_* 三个字段为早期云端模型遗留、当前无任何写入逻辑；super_admin_key 为内部生成列。详情里隐藏不展示。
+  const skip = { images: true, avatar: true, deactivated_at: true, deactivated_by: true, deactivation_reason: true, super_admin_key: true };
   const tagged = ['review_status', 'payment_status', 'status', 'role', 'is_official', 'terms_agreed_at'];
   return Object.keys(row).filter(k => !skip[k]).map(k => {
     const label = fieldLabel(table, k);
