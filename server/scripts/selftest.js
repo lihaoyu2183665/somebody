@@ -110,14 +110,14 @@ check(apiJs.indexOf('/api/storage/upload') >= 0 || cloudJs.indexOf('/api/storage
 const homeHtml = read('public/index.html');
 check(homeHtml.indexOf('雪狸小站') >= 0
     && homeHtml.indexOf('鲁ICP备2026080278号') >= 0
-    && homeHtml.indexOf('beian.miit.gov.cn') >= 0
-    && homeHtml.indexOf('/admin/') >= 0,
-    '根路径为「雪狸小站」公开首页，底部悬挂 ICP 备案号并链接工信部，提供后台入口');
+    && homeHtml.indexOf('beian.miit.gov.cn') >= 0,
+    '根路径为「雪狸小站」公开首页，底部悬挂 ICP 备案号并链接工信部');
 check(homeHtml.indexOf('滑雪俱乐部官方站点') < 0
-    && homeHtml.indexOf('陪伴每一位雪友') < 0
     && homeHtml.indexOf('class="features"') < 0
-    && homeHtml.indexOf('滑雪搭子</span>') < 0,
-    '首页已去除简介段落与业务标签，仅保留标题/后台入口/ICP');
+    && homeHtml.indexOf('class="logo"') < 0
+    && homeHtml.indexOf('class="admin-entry"') < 0
+    && homeHtml.indexOf('管理后台入口') < 0,
+    '首页已去除简介、业务标签、雪 LOGO 与后台入口按钮，仅保留标题/副标题/ICP');
 check(serverIndexJs.indexOf("path.join(publicDir, 'admin', 'index.html')") >= 0
     && serverIndexJs.indexOf("app.get('/admin/'") >= 0
     && serverIndexJs.indexOf("app.get('/admin',") >= 0,
