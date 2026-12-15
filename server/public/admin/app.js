@@ -135,7 +135,7 @@ async function renderPassword() {
   let statusText = '当前使用默认密码，建议修改。';
   try {
     const r = await api('/api/auth/admin/password-status');
-    if (r.data && r.data.custom) statusText = '已设置自定义密码，修改时间：' + (r.data.updated_at || '-');
+    if (r.data && r.data.custom) statusText = '已设置自定义密码，修改时间：' + (formatTime(r.data.updated_at) || '-');
   } catch (e) {}
   $('content').innerHTML = `
     <div class="panel" style="max-width:560px"><h3>修改后台登录密码</h3>
@@ -302,6 +302,9 @@ function exportCellText(table, key, value) {
   if (key === 'role') return roleText(value);
   if (key === 'status') return ({ active: '正常', open: '开放中', on_sale: '在售', draft: '草稿', pending: '待处理', closed: '已结束' })[value] || value;
   if (key === 'payment_method') return ({ offline: '线下支付', online: '在线支付' })[value] || value;
+  // 时间字段导出时也统一为本地时区的 年-月-日 时:分:秒，与页面显示一致。
+  const formatted = formatTime(value);
+  if (formatted !== value) return formatted;
   return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }
 

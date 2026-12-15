@@ -184,6 +184,11 @@ check(adminJs.indexOf('function formatTime') >= 0
     && adminJs.indexOf('const formatted = formatTime(value)') >= 0
     && adminJs.indexOf('统计时间：${formatTime(d.generatedAt)}') >= 0,
     '后台详情/列表/统计时间按本地时区显示为 YYYY-MM-DD HH:mm:ss（修复 UTC 偏差与 ISO 原样显示）');
+check(adminJs.indexOf('修改时间：') >= 0
+    && adminJs.indexOf('formatTime(r.data.updated_at)') >= 0
+    && adminJs.indexOf('if (formatted !== value) return formatted;') >= 0
+    && adminJs.indexOf('时间字段导出时也统一为本地时区') >= 0,
+    '后台密码修改时间与 Excel 导出的时间字段同样按本地时区显示，与页面统一');
 check(adminJs.indexOf('function imagePaths') >= 0 && adminJs.indexOf('/api/storage/signed-urls') >= 0, '后台详情签名并展示图片');
 check(read('public/admin/style.css').indexOf('.detail-imgs img') >= 0, '后台详情图片缩略图样式存在');
 // ICP 备案：登录页与主界面底部各一处，链接到工信部备案系统，样式存在，云端副本同步。
