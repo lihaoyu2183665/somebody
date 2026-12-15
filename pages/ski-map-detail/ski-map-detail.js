@@ -39,13 +39,18 @@ Page({
             });
             return;
         }
-        const urls = await api.signedUrls(paths);
-        const photos = paths.map((p, i) => ({ path: p, url: urls[i] || '' }));
+        const signed = await api.signedUrlsWithThumb(paths);
+        // 页面内缩略展示用小图（缩略图不存在则回退原图），点开预览仍用原图大图。
+        const photos = paths.map((p, i) => {
+            const s = signed[i] || { url: '', thumb: '' };
+            if (typeof s === 'string') return { path: p, url: s };
+            return { path: p, url: s.thumb || s.url || '', originalUrl: s.url || '' };
+        });
         this.setData({
             loading: false,
             resort: Object.assign({}, row, { regionText: row.region || '未知地区', isIndoor: Number(row.indoor) === 1 }),
             photos,
-            imageUrls: photos.map(p => p.url).filter(Boolean),
+            imageUrls: photos.map(p => p.originalUrl || p.url).filter(Boolean),
         });
     },
 

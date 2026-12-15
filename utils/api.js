@@ -225,10 +225,20 @@ async function signedUrls(paths) {
     return result.data || [];
 }
 
+// 返回 [{url, thumb}]：thumb 为缩略图地址（存在才有），用于列表/缩略展示避免加载超大原图；
+// 大图预览仍用 url。后端旧版若返回字符串数组，这里统一归一，调用方无需分支。
+async function signedUrlsWithThumb(paths) {
+    if (!paths || paths.length === 0) return [];
+    const result = await request('/api/storage/signed-urls', { method: 'POST', data: { paths, withThumb: true } });
+    if (result.error) return paths.map(() => ({ url: '', thumb: '' }));
+    const data = result.data || [];
+    return data.map(item => (typeof item === 'string' ? { url: item, thumb: '' } : (item || { url: '', thumb: '' })));
+}
+
 module.exports = {
     cloud, database, getSession, ensureMember, updateMember,
     reviewMember, submitForReview, withdrawReview, setMemberRole, deleteMember,
     reviewContent, getPaymentSettings, savePaymentSettings, setOrderPaid,
     list, get, create, update, remove,
-    signInWithWechat, signOut, uploadImages, uploadAvatar, removeImage, signedUrls,
+    signInWithWechat, signOut, uploadImages, uploadAvatar, removeImage, signedUrls, signedUrlsWithThumb,
 };

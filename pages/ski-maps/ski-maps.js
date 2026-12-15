@@ -32,10 +32,12 @@ Page({
             row.isIndoor = Number(row.indoor) === 1;
             if (row.coverPath) paths.push(row.coverPath);
         });
-        const urls = await api.signedUrls(paths);
+        // 用缩略图做列表封面，避免直接加载超大原图导致列表卡顿；无缩略图时回退原图。
+        const signed = await api.signedUrlsWithThumb(paths);
         let cursor = 0;
         rows.forEach(row => {
-            row.coverUrl = row.coverPath ? (urls[cursor++] || '') : '';
+            const s = row.coverPath ? (signed[cursor++] || {}) : null;
+            row.coverUrl = s ? (s.thumb || s.url || '') : '';
         });
 
         // 上一轮展开状态按省份记住，刷新后保持用户的展开习惯。

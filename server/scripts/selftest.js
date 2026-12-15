@@ -131,7 +131,7 @@ check(apiJs.indexOf('/api/storage/upload') >= 0 || cloudJs.indexOf('/api/storage
 ['getSession','ensureMember','updateMember','reviewMember','submitForReview','withdrawReview',
  'setMemberRole','deleteMember','reviewContent','getPaymentSettings','savePaymentSettings',
  'setOrderPaid','list','get','create','update','remove','signInWithWechat','signOut',
- 'uploadImages','uploadAvatar','removeImage','signedUrls'].forEach(fn => {
+ 'uploadImages','uploadAvatar','removeImage','signedUrls','signedUrlsWithThumb'].forEach(fn => {
     check(apiJs.indexOf(`function ${fn}`) >= 0 || apiJs.indexOf(`async function ${fn}`) >= 0, `api.js 保留接口 ${fn}`);
 });
 
@@ -377,9 +377,14 @@ check(appJson.pages.indexOf('pages/ski-maps/ski-maps') >= 0
     && appJson.pages.indexOf('pages/ski-map-detail/ski-map-detail') >= 0, '小程序注册雪场图列表与详情页');
 const skiMapsJs = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'ski-maps', 'ski-maps.js'), 'utf8');
 const skiDetailJs = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'ski-map-detail', 'ski-map-detail.js'), 'utf8');
-check(skiMapsJs.indexOf("api.list('ski_resorts'") >= 0 && skiMapsJs.indexOf('api.signedUrls') >= 0
-    && skiMapsJs.indexOf('sort_order') >= 0, '雪场图列表读数据、签名图片并按排序展示');
-check(skiDetailJs.indexOf("api.get('ski_resorts'") >= 0 && skiDetailJs.indexOf('wx.previewImage') >= 0, '雪场详情支持大图预览');
+check(skiMapsJs.indexOf("api.list('ski_resorts'") >= 0 && skiMapsJs.indexOf('api.signedUrlsWithThumb') >= 0
+    && skiMapsJs.indexOf('s.thumb || s.url') >= 0
+    && skiMapsJs.indexOf('sort_order') >= 0, '雪场图列表读数据、封面用缩略图并按排序展示');
+check(skiDetailJs.indexOf("api.get('ski_resorts'") >= 0 && skiDetailJs.indexOf('wx.previewImage') >= 0
+    && skiDetailJs.indexOf('api.signedUrlsWithThumb') >= 0
+    && skiDetailJs.indexOf('originalUrl: s.url') >= 0
+    && skiDetailJs.indexOf('imageUrls: photos.map(p => p.originalUrl || p.url)') >= 0,
+    '雪场详情缩略图展示、大图预览用原图');
 const indexJs = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'index', 'index.js'), 'utf8');
 const mineWxml = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'mine', 'mine.wxml'), 'utf8');
 check(indexJs.indexOf('onSkiMaps') < 0 && mineWxml.indexOf('onSkiMaps') >= 0, '雪场图入口仅在「我的」页，首页无入口');
