@@ -178,7 +178,7 @@ async function renderOverview() {
     <div class="panel"><h3>数据分布</h3>${bars}</div>
     <div class="panel"><h3>会员构成</h3><p class="muted">${roleText || '暂无会员'}</p>
       <p>订单总额：<b>¥${d.revenue.total.toFixed(2)}</b>　已支付 ${d.revenue.paidCount} 单　待支付 ${d.revenue.unpaidCount} 单</p>
-      <p class="muted">统计时间：${d.generatedAt}</p></div>`;
+      <p class="muted">统计时间：${formatTime(d.generatedAt)}</p></div>`;
 }
 
 const TABLE_TITLES = {
@@ -386,11 +386,27 @@ function cell(value, key) {
   }
   if (key === 'indoor') return Number(value) === 1 ? '<span class="tag amber">室内</span>' : '<span class="muted">室外</span>';
   if (key === 'terms_agreed_at') return '<span class="tag green">已签署</span>';
-  const s = String(value);
+  // 时间字段在列表里也按本地时区显示，避免 ISO 串被截断且时区不准。
+  const formatted = formatTime(value);
+  const s = String(formatted);
   return s.length > 22 ? s.slice(0, 22) + '…' : s;
 }
 
 function roleText(role) { return ({ super_admin: '高级管理员', admin: '管理员', coach: '教练', member: '会员' })[role] || role; }
+
+// 把后端返回的 ISO 8601 UTC 时间（如 2026-12-15T08:43:21.828Z）按浏览器本地时区
+// 格式化为「年-月-日 时:分:秒」24 小时制（YYYY-MM-DD HH:mm:ss），去掉毫秒与 Z。
+// 本地时区显示才与用户的实际时间一致；非 ISO 字符串原样返回，避免误伤普通文本/证件号。
+function formatTime(value) {
+  if (typeof value !== 'string') return value;
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.exec(value);
+  if (!m) return value;
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return value;
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} `
+       + `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
 
 // 解析图片字段：兼容 JSON 字符串、数组、单路径；过滤掉 preset: 卡通头像。
 function imagePaths(value) {
@@ -419,8 +435,8 @@ function detailFields(row, table) {
     if (raw === null || raw === undefined || raw === '') {
       return `<div class="detail-row"><span class="detail-label">${esc(label)}</span><span class="muted">-</span></div>`;
     }
-    // 完整原始值，绝不截断（长文本、时间、证件号等全部可见）。
-    const text = `<div class="detail-text">${esc(String(raw))}</div>`;
+    // 完整值，绝不截断（长文本、证件号等全部可见）；ISO 时间转为本地时区的年-月-日 时:分:秒。
+    const text = `<div class="detail-text">${esc(formatTime(raw))}</div>`;
     const prefix = tagged.indexOf(k) >= 0 ? cell(raw, k) + ' ' : '';
     return `<div class="detail-row"><span class="detail-label">${esc(label)}</span><span class="detail-value">${prefix}${text}</span></div>`;
   }).join('');

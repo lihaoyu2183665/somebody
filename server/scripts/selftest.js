@@ -173,10 +173,17 @@ check(adminJs.indexOf('/api/members/review/') >= 0, '后台可审核会员');
 check(adminJs.indexOf('/api/payment/order/') >= 0, '后台可确认收款');
 check(adminJs.indexOf('viewDetail(') >= 0 && adminJs.indexOf('onclick="viewDetail') >= 0, '后台列表有查看详情入口');
 check(adminJs.indexOf('function detailFields') >= 0 && adminJs.indexOf('detail-text') >= 0, '后台详情展示完整字段不截断');
-check(adminJs.indexOf('每个字段都显示完整原始值') >= 0
-    && adminJs.indexOf('const text = `<div class="detail-text">${esc(String(raw))}</div>`') >= 0
+check(adminJs.indexOf('完整值，绝不截断') >= 0
+    && adminJs.indexOf('const text = `<div class="detail-text">${esc(formatTime(raw))}</div>`') >= 0
     && adminJs.indexOf("tagged.indexOf(k) >= 0") >= 0,
     '会员详情展示全部字段完整值（含签署时间/实名/证件），状态字段带中文标签');
+// 后台时间显示：ISO UTC 时间按本地时区格式化为 年-月-日 时:分:秒（24 小时制）。
+check(adminJs.indexOf('function formatTime') >= 0
+    && adminJs.indexOf('new Date(value)') >= 0
+    && adminJs.indexOf('d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}') >= 0
+    && adminJs.indexOf('const formatted = formatTime(value)') >= 0
+    && adminJs.indexOf('统计时间：${formatTime(d.generatedAt)}') >= 0,
+    '后台详情/列表/统计时间按本地时区显示为 YYYY-MM-DD HH:mm:ss（修复 UTC 偏差与 ISO 原样显示）');
 check(adminJs.indexOf('function imagePaths') >= 0 && adminJs.indexOf('/api/storage/signed-urls') >= 0, '后台详情签名并展示图片');
 check(read('public/admin/style.css').indexOf('.detail-imgs img') >= 0, '后台详情图片缩略图样式存在');
 // ICP 备案：登录页与主界面底部各一处，链接到工信部备案系统，样式存在，云端副本同步。
