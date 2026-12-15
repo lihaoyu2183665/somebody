@@ -13,6 +13,14 @@
             </view>
         </view>
 
+        <view class="gate-notice" wx:if="{{gate.notice}}">
+            <view class="gate-notice-title">{{gate.notice.title}}</view>
+            <view class="gate-notice-line" wx:for="{{gate.notice.lines}}" wx:key="*this">
+                <text class="gate-notice-dot">•</text>
+                <text class="gate-notice-text">{{item}}</text>
+            </view>
+        </view>
+
         <button class="btn btn-primary gate-btn" bindtap="onPrimary">{{gate.primaryText}}</button>
         <button class="btn btn-plain gate-btn" wx:if="{{gate.showProfile}}" bindtap="onProfile">完善会员资料</button>
         <text class="gate-hint" wx:if="{{gate.showRefresh}}">审核由俱乐部管理员完成，状态会自动同步</text>

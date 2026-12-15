@@ -264,6 +264,14 @@ eq(guard.gateData('pending').title, '注册申请已提交', 'gate pending');
 eq(guard.gateData('draft').title, '请先完善基本信息', 'gate draft');
 eq(guard.gateData('draft').showEdit, true, 'draft gate opens profile editor');
 eq(guard.gateData('draft').primaryText, '去完善基本信息', 'draft gate primary action');
+check(guard.gateData('draft').notice && guard.gateData('draft').notice.lines
+    && guard.gateData('draft').notice.lines.length === 3,
+    'draft gate carries onboarding notice with three lines');
+check(guard.gateData('draft').notice.lines.join('').indexOf('提交审核') >= 0
+    && guard.gateData('draft').notice.lines.join('').indexOf('刷新审核状态') >= 0,
+    'draft notice explains submit-for-review and refresh-status');
+check(!guard.gateData('pending').notice && !guard.gateData('rejected').notice,
+    'onboarding notice only shows on draft gate, not other states');
 eq(guard.STEPS.length, 5, 'registration flow has five steps');
 eq(guard.actionHint('draft'), '请先完善基本信息并提交审核', 'draft action hint');
 eq(guard.actionHint('pending'), '需管理员审核通过后才能使用', 'pending action hint');
@@ -714,6 +722,14 @@ assert.deepStrictEqual(
     check(mineSource.indexOf("draft: { text: '资料待完善'") >= 0, 'mine draft state');
     check(loginSource.indexOf("member.status === 'draft'") >= 0, 'login draft toast');
     check(gateSource.indexOf('showEdit') >= 0, 'gate routes to profile editor');
+    const gateViewNotice = fs.readFileSync(path.join(root, 'components/access-gate/access-gate.wxml'), 'utf8');
+    const gateStyleNotice = fs.readFileSync(path.join(root, 'components/access-gate/access-gate.wxss'), 'utf8');
+    check(gateViewNotice.indexOf('gate.notice') >= 0
+        && gateViewNotice.indexOf('gate-notice-title') >= 0
+        && gateViewNotice.indexOf('gate.notice.lines') >= 0,
+        'access-gate renders onboarding notice block');
+    check(gateStyleNotice.indexOf('.gate-notice') >= 0 && gateStyleNotice.indexOf('#FFF8E8') >= 0,
+        'access-gate styles notice block with warm highlight');
     check(apiSource.indexOf('function submitForReview') >= 0 && apiSource.indexOf('function withdrawReview') >= 0,
         'api review actions exported');
 
