@@ -127,9 +127,15 @@ function collect(dir) {
 const root = path.join(__dirname, '..');
 ['pages', 'utils', 'components'].forEach(dir => collect(path.join(root, dir)));
 sourceFiles.push(path.join(root, 'app.js'));
-const forbidden = /wechatVirtualPayment|requestVirtualPayment|wechatVirtualGoods|paySig|pay_sig|offerId|appKey/;
-const offenders = sourceFiles.filter(file => forbidden.test(fs.readFileSync(file, 'utf8')));
-eq(offenders.length, 0, 'no executable payment SDK code: ' + offenders.join(','));
+// 密钥/签名算法属于服务端机密，前端任何文件都不得出现（防泄露）。
+const secretLeak = /paySig|pay_sig|offerId|appKey|session_key|sessionKey|createHmac|HMAC-SHA256|VPAY_APP_KEY/;
+const leakOffenders = sourceFiles.filter(file => secretLeak.test(fs.readFileSync(file, 'utf8')));
+eq(leakOffenders.length, 0, 'no payment secret in frontend: ' + leakOffenders.join(','));
+// 支付 SDK 调用只允许集中在 utils/payment.js 的集中封装里，页面不得直接调用。
+const sdkCall = /requestVirtualPayment/;
+const sdkOffenders = sourceFiles.filter(file => sdkCall.test(fs.readFileSync(file, 'utf8'))
+    && path.basename(file) !== 'payment.js');
+eq(sdkOffenders.length, 0, 'virtual payment SDK centralized in utils/payment.js only: ' + sdkOffenders.join(','));
 const genderOptionOffenders = sourceFiles.filter(file => /保密|其他 \/ 保密/.test(fs.readFileSync(file, 'utf8')));
 eq(genderOptionOffenders.length, 0, 'no confidential gender option: ' + genderOptionOffenders.join(','));
 const maskOffenders = sourceFiles.filter(file => /maskIdCard|脱敏/.test(fs.readFileSync(file, 'utf8')));
@@ -1542,7 +1548,34 @@ assert.deepStrictEqual(
         && tripEditView.indexOf('活动分类') >= 0,
         'trip editor allows choosing activity category');
 
-    console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像可更换与无名称标签、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、收款与支付管理员专属、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、合规断言`);
+    // 在线支付接线：能力就绪才启用，密钥不下发，前端 success 不作发货依据。
+    const apiSrc = fs.readFileSync(path.join(root, 'utils/api.js'), 'utf8');
+    check(apiSrc.indexOf('vpayReadiness') >= 0 && apiSrc.indexOf('vpayOrder') >= 0
+        && apiSrc.indexOf('vpayQuery') >= 0, 'api exposes vpay readiness/order/query');
+    check(paymentUtilNow.indexOf('requestVirtualPay') >= 0
+        && paymentUtilNow.indexOf('checkPayEnvironment') >= 0
+        && paymentUtilNow.indexOf('compareVersion') >= 0,
+        'payment util centralizes virtual pay with version/iOS checks');
+    check(typeof payment.requestVirtualPay === 'function'
+        && typeof payment.checkPayEnvironment === 'function'
+        && typeof payment.compareVersion === 'function',
+        'payment exports virtual pay helpers');
+    eq(payment.compareVersion('8.0.68', '8.0.67') > 0, true, 'version compare newer');
+    eq(payment.compareVersion('2.19.1', '2.19.2') < 0, true, 'version compare older');
+    eq(payment.compareVersion('8.0.68', '8.0.68'), 0, 'version compare equal');
+    const detailLogicNow = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.js'), 'utf8');
+    check(detailLogicNow.indexOf('api.vpayReadiness()') >= 0
+        && detailLogicNow.indexOf('vpayReady') >= 0
+        && detailLogicNow.indexOf('const onlineEnabled = raw.payment_method === \'online\' && vpayReady') >= 0,
+        'trip detail gates online pay by server readiness');
+    check(detailLogicNow.indexOf('api.vpayOrder(payload)') >= 0
+        && detailLogicNow.indexOf('payment.requestVirtualPay(orderResult.data.payData)') >= 0
+        && detailLogicNow.indexOf('waitOrderPaid') >= 0,
+        'trip detail places order then launches pay and polls status');
+    check(detailLogicNow.indexOf("result.data.payment_status === 'paid'") >= 0,
+        'front-end confirms paid via backend order status, not pay success callback');
+
+    console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像可更换与无名称标签、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、收款与支付管理员专属、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、合规断言`);
 })().catch(error => {
     console.error('FAIL', error.message);
     process.exit(1);

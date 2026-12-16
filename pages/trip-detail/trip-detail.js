@@ -168,13 +168,15 @@ Page({
         const isAdmin = access.isAdmin;
         // 先读取活动本身：青少年儿童（kids）活动是开放页面，未注册访客也可浏览详情与价格，
         // 但报名、收款与名单信息一律不下发，报名入口保持门禁。其余活动仍沿用详情门禁。
-        const [tripResult, optionResult, orderResult, settingsResult, memberResult] = await Promise.all([
+        const [tripResult, optionResult, orderResult, settingsResult, memberResult, vpayResult] = await Promise.all([
             api.get('trip_activities', id),
             api.list('trip_price_options', { filters: [{ column: 'trip_id', value: id }], order: 'sort_order', ascending: true, limit: 50 }),
             api.list('trip_orders', { filters: [{ column: 'trip_id', value: id }], order: 'created_at', ascending: true, limit: 100 }),
             isAdmin ? api.getPaymentSettings() : Promise.resolve({ data: {}, error: null }),
             isAdmin ? api.list('members', { limit: 200 }) : Promise.resolve({ data: [], error: null }),
+            api.vpayReadiness(),
         ]);
+        const vpayReady = !vpayResult.error && !!(vpayResult.data && vpayResult.data.ready);
         if (tripResult.error || !tripResult.data) {
             this.setData({ loading: false, error: tripResult.error ? tripResult.error.message : '活动已不存在' });
             return;
@@ -198,7 +200,9 @@ Page({
         this.setData({ gate: null, canAct, isKids, guest, actHint });
         const settings = (!settingsResult.error && settingsResult.data) ? settingsResult.data : {};
         const readiness = payment.readiness();
-        const degraded = raw.payment_method === 'online' && !readiness.ready;
+        // 在线支付是否真正可用：活动标记 online 且服务端能力就绪（vpayReady）。
+        const onlineEnabled = raw.payment_method === 'online' && vpayReady;
+        const degraded = raw.payment_method === 'online' && !vpayReady;
         const trip = Object.assign({}, raw, {
             statusText: ui.statusLabel(raw.status),
             isOpen: raw.status === 'open',
@@ -250,6 +254,8 @@ Page({
             myOrders: decorated.filter(row => row.owner_id === userId),
             selectedId: selected,
             userId,
+            vpayReady,
+            onlineEnabled,
             isAdmin,
             adminName: (access.member && access.member.display_name) || '俱乐部管理员',
             isHost: !!userId && raw.owner_id === userId,
@@ -596,6 +602,44 @@ Page({
         const idCardNo = profile.normalizeIdCard(this.data.idCardNo);
         const gender = (profile.GENDERS[this.data.genderIndex] || {}).value || '';
         const quantity = Number(this.data.quantity);
+
+        // 在线支付：服务端定价建单 + 拉起收银台；能力未就绪或 kids 活动仍走原线下流程。
+        if (this.data.onlineEnabled && !this.data.isKids) {
+            const payload = {
+                trip_id: this.data.id,
+                option_id: option.id,
+                quantity,
+                contact_name: contact.name,
+                contact_phone: contact.phone,
+                participant_name: realName,
+                participant_id_card: idCardNo || null,
+                participant_phone: phone,
+                participant_gender: gender,
+                note: this.data.note.trim(),
+            };
+            const orderResult = await api.vpayOrder(payload);
+            if (orderResult.error || !orderResult.data || !orderResult.data.payData) {
+                this.setData({ submitting: false });
+                ui.toast((orderResult.error && orderResult.error.message) || '下单失败，请稍后再试');
+                return;
+            }
+            const payResult = await payment.requestVirtualPay(orderResult.data.payData);
+            this.setData({ submitting: false });
+            if (!payResult.ok) {
+                ui.toast(payResult.reason || '支付未完成，订单已保留，可联系管理员处理');
+                this.setData({ riskAgreed: false });
+                this.load();
+                return;
+            }
+            // 前端 success 不作为发货依据；轮询后端订单状态确认（推送可能稍晚到达）。
+            const orderId = orderResult.data.order && orderResult.data.order.id;
+            const paid = await this.waitOrderPaid(orderId);
+            ui.success(paid ? '支付成功，报名生效' : '已发起支付，到账状态请稍后在报名列表中查看');
+            this.setData({ note: '', riskAgreed: false });
+            this.load();
+            return;
+        }
+
         const result = await api.create('trip_orders', this.buildOrder(option, {
             name: realName, idCardNo, phone, gender,
         }, contact, quantity));
@@ -607,6 +651,17 @@ Page({
         ui.success('报名成功，请联系俱乐部管理员完成付款确认');
         this.setData({ note: '', riskAgreed: false });
         this.load();
+    },
+
+    // 支付完成后轮询订单状态：最多约 6 秒（6 次 × 1 秒），后端收到推送会把订单标为 paid。
+    async waitOrderPaid(orderId) {
+        if (!orderId) return false;
+        for (let i = 0; i < 6; i += 1) {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            const result = await api.get('trip_orders', orderId);
+            if (!result.error && result.data && result.data.payment_status === 'paid') return true;
+        }
+        return false;
     },
 
     async onSubmitPaymentNote(event) {

@@ -134,6 +134,19 @@ async function setOrderPaid(id, paid) {
     return request(`/api/payment/order/${id}/paid`, { method: 'POST', data: { paid } });
 }
 
+// 虚拟支付：查询能力就绪、发起下单（返回 payData）、管理员兜底查单。
+async function vpayReadiness() {
+    return request('/api/virtualpay/readiness');
+}
+
+async function vpayOrder(payload) {
+    return request('/api/virtualpay/order', { method: 'POST', data: payload });
+}
+
+async function vpayQuery(orderId) {
+    return request('/api/virtualpay/query', { method: 'POST', data: { order_id: orderId } });
+}
+
 async function updateMember(patch) {
     const result = await request('/api/members/me', { method: 'PATCH', data: patch });
     if (!result.error && result.data && getApp()) getApp().globalData.member = result.data;
@@ -239,6 +252,7 @@ module.exports = {
     cloud, database, getSession, ensureMember, updateMember,
     reviewMember, submitForReview, withdrawReview, setMemberRole, deleteMember,
     reviewContent, getPaymentSettings, savePaymentSettings, setOrderPaid,
+    vpayReadiness, vpayOrder, vpayQuery,
     list, get, create, update, remove,
     signInWithWechat, signOut, uploadImages, uploadAvatar, removeImage, signedUrls, signedUrlsWithThumb,
 };

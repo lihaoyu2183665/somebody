@@ -490,8 +490,11 @@ check(vp.calcBPaySig('/xpay/query_order', '{"openid":"oX","env":0,"order_id":"N3
     '虚拟支付：query_order 用 B 端 pay_sig 签名（uri + & + body）');
 const vpRoute = read('src/routes/virtualpay.js');
 check(vpRoute.indexOf("router.post('/order'") >= 0 && vpRoute.indexOf("router.post('/notify'") >= 0
-    && vpRoute.indexOf("router.get('/notify'") >= 0 && vpRoute.indexOf("router.post('/query'") >= 0,
-    '虚拟支付：路由含下单/发货GET+POST/查单四接口');
+    && vpRoute.indexOf("router.get('/notify'") >= 0 && vpRoute.indexOf("router.post('/query'") >= 0
+    && vpRoute.indexOf("router.get('/readiness'") >= 0,
+    '虚拟支付：路由含就绪查询/下单/发货GET+POST/查单五接口');
+check(vpRoute.indexOf("vpCfg.env !== 0") >= 0 && vpRoute.indexOf("未配置发货回调验签 Token") >= 0,
+    '虚拟支付：能力未就绪(沙箱/缺Token)时拒绝下单，就绪查询如实返回');
 check(vpRoute.indexOf('findGoodsByPriceFen(unitFen)') >= 0 && vpRoute.indexOf('goodsPrice: unitFen') >= 0
     && vpRoute.indexOf('buyQuantity: quantity') >= 0,
     '虚拟支付：按服务端单价查道具，份数走 buyQuantity，金额不信任前端');

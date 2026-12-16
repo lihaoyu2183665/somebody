@@ -169,6 +169,56 @@ function buildOutTradeNo(seed) {
     return `SKI${stamp}${salt}${extra}`.slice(0, 32);
 }
 
+// —— 在线支付拉起（微信小程序虚拟支付，仅能力就绪时由报名页调用）——
+// payData 由服务端下单接口签名生成，前端不接触任何商户凭据与会话密钥。
+function compareVersion(v1, v2) {
+    const a = String(v1 || '').split('.').map(Number);
+    const b = String(v2 || '').split('.').map(Number);
+    const len = Math.max(a.length, b.length);
+    for (let i = 0; i < len; i += 1) {
+        if ((a[i] || 0) > (b[i] || 0)) return 1;
+        if ((a[i] || 0) < (b[i] || 0)) return -1;
+    }
+    return 0;
+}
+
+// iOS 需微信客户端 ≥ 8.0.68；非 iOS 直接放行。返回 true 表示可支付。
+function checkPayEnvironment() {
+    let sys;
+    try { sys = wx.getSystemInfoSync(); } catch (e) { return true; }
+    if (sys.platform !== 'ios') return true;
+    if (compareVersion(sys.version, '8.0.68') >= 0) return true;
+    wx.showModal({ title: '提示', content: '请将微信更新至最新版后再进行支付', showCancel: false });
+    return false;
+}
+
+// 拉起微信收银台。返回 Promise：resolve({ok:true}) / resolve({ok:false,reason})。
+// 注意：success 仅代表前端支付动作完成，发货以服务端推送为准，调用方支付后需刷新订单状态。
+function requestVirtualPay(payData) {
+    return new Promise(resolve => {
+        if (!payData) return resolve({ ok: false, reason: '缺少支付参数' });
+        if (!checkPayEnvironment()) return resolve({ ok: false, reason: 'ios_version_low' });
+        const sdk = wx.getSystemInfoSync().SDKVersion || '';
+        let supported = false;
+        try { supported = compareVersion(sdk, '2.19.2') >= 0 || wx.canIUse('requestVirtualPayment'); } catch (e) { supported = false; }
+        if (!supported) return resolve({ ok: false, reason: '基础库版本过低，不支持在线支付' });
+        wx.requestVirtualPayment(Object.assign({}, payData, {
+            success() { resolve({ ok: true }); },
+            fail(err) {
+                const code = err && err.errCode;
+                const map = {
+                    [-2]: '已取消支付', [-1]: '支付失败', [-4]: '支付被风控拦截',
+                    [-15007]: '登录已过期，请重新登录后再支付',
+                    [-15010]: '支付道具未发布，请联系俱乐部',
+                    [-15013]: '道具价格不一致，请联系俱乐部',
+                    [-15014]: '道具刚发布未生效，请稍后再试',
+                };
+                resolve({ ok: false, reason: map[code] || ((err && err.errMsg) || '支付未完成') });
+            },
+        }));
+    });
+}
+
 // 订单卡片展示用的装饰字段，避免 WXML 里调用函数。
 function decorateOrder(row) {
     const payment = PAYMENT_STATUS[row.payment_status] || PAYMENT_STATUS.unpaid;
@@ -195,5 +245,6 @@ module.exports = {
     paymentTone,
     paymentHint,
     buildOutTradeNo,
+    compareVersion, checkPayEnvironment, requestVirtualPay,
     decorateOrder,
 };

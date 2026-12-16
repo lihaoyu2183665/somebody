@@ -48,9 +48,35 @@ async function deliver(orderId, wxOrderId, paidAt) {
     return true;
 }
 
+// GET /api/virtualpay/readiness —— 前端查询在线支付能力是否就绪。
+// 只有 OfferID+AppKey+道具+发货回调 Token 全部配置，且环境为现网(env=0)时才 ready=true，
+// 让前端据此决定走在线支付还是维持线下报名，避免配置未完成时误拉起支付。
+router.get('/readiness', (req, res) => {
+    const vpCfg = config.virtualPay || {};
+    const goods = vp.loadGoodsCatalog().filter(g => Number(g.priceFen) > 0 && !!g.productId);
+    const reasons = [];
+    if (!vpCfg.offerId) reasons.push('缺少 OfferID');
+    if (!vpCfg.appKey) reasons.push('缺少 AppKey');
+    if (goods.length === 0) reasons.push('未配置支付道具');
+    if (!vpCfg.pushToken) reasons.push('未配置发货回调验签 Token');
+    if (vpCfg.env !== 0) reasons.push('当前为沙箱环境');
+    const ready = reasons.length === 0;
+    return res.json(ok({
+        ready,
+        reason: reasons.join('；'),
+        env: vpCfg.env,
+        productCount: goods.length,
+        payableAmounts: goods.map(g => Number(g.priceFen)),
+    }));
+});
+
 // POST /api/virtualpay/order —— 报名下拉起在线支付
 router.post('/order', requireActive, async (req, res) => {
     try {
+        const vpCfg = config.virtualPay || {};
+        if (!vpCfg.offerId || !vpCfg.appKey || vpCfg.env !== 0) {
+            return res.json(fail('在线支付尚未开放，当前按线下收款登记'));
+        }
         const body = req.body || {};
         const tripId = Number(body.trip_id);
         const optionId = Number(body.option_id);
