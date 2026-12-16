@@ -881,7 +881,7 @@ assert.deepStrictEqual(
         && tripDetailViewNow.indexOf('当前为线下收款') < 0,
         'trip detail admin payee/payment card is hidden');
     check(tripDetailViewNow.indexOf('合计金额<block wx:if="{{isAdmin}}">') >= 0
-        && tripDetailViewNow.indexOf('class="chip chip-muted" wx:if="{{isAdmin}}">{{item.paymentChannelText}}') >= 0,
+        && tripDetailViewNow.indexOf('paymentChannelText') < 0,
         'trip detail hides payment channel from members');
     check(tripDetailNow.indexOf('isAdmin ? api.getPaymentSettings()') >= 0
         && tripDetailNow.indexOf('const isAdmin = access.isAdmin') >= 0
@@ -895,6 +895,14 @@ assert.deepStrictEqual(
         'api documents admin-only payment settings');
     check(tripDetailViewNow.indexOf('提交后请联系俱乐部管理员完成付款确认') >= 0,
         'members get a neutral payment next step without seeing payee details');
+    check(tripDetailViewNow.indexOf('确认收款') < 0
+        && tripDetailViewNow.indexOf('撤销收款') < 0
+        && tripDetailViewNow.indexOf('onConfirmPaid') < 0,
+        'trip detail removes admin confirm-paid / revoke-paid buttons');
+    check(tripDetailViewNow.indexOf('我的订单') < 0
+        && tripDetailViewNow.indexOf('你还没有报名这次活动') < 0
+        && tripDetailViewNow.indexOf('myOrders') < 0,
+        'trip detail removes the my-orders section');
 
     // 管理员用户管理：物理删除用户（不可恢复、下次登录重新注册、本人与最后一名管理员受保护）。
     const deleteApiNow = fs.readFileSync(path.join(root, 'utils/api.js'), 'utf8');
