@@ -175,7 +175,8 @@ async function createOrder(input) {
     const ts = Math.floor(Date.now() / 1000).toString();
     const nstr = nonceStr();
     const pkg = `prepay_id=${data.prepay_id}`;
-    const paySignParams = { appid, timeStamp: ts, nonceStr: nstr, package: pkg, signType: 'MD5' };
+    // 注意：拉起支付二次签名的字段名必须是 appId（大写 I），与统一下单的 appid（小写 i）不同。
+    const paySignParams = { appId: appid, timeStamp: ts, nonceStr: nstr, package: pkg, signType: 'MD5' };
     return {
         mode: MODE_V2,
         payParams: {

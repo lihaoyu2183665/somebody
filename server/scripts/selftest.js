@@ -609,6 +609,10 @@ check(typeof signed === 'string' && /^[0-9A-F]{32}$/.test(signed)
 check(wxpay._parseXml('<xml><return_code><![CDATA[SUCCESS]]></return_code><total_fee>100</total_fee></xml>').return_code === 'SUCCESS'
     && wxpay._parseXml('<xml><total_fee>100</total_fee></xml>').total_fee === '100',
     '普通支付：XML 回调解析（CDATA 与纯文本）');
+// 关键：统一下单用 appid（小写 i），拉起支付二次签名用 appId（大写 I），字段名不同，混用会导致“支付验证签名失败”。
+check(wxpaySrc.indexOf('const paySignParams = { appId: appid') >= 0
+    && wxpaySrc.indexOf('appid,\n        mch_id: c2.mchId') >= 0,
+    '普通支付：下单用 appid、二次签名用 appId（大小写区分，防止支付验证签名失败）');
 check(wxpay.mode() === null,
     '普通支付：未配置商户号时 mode 为 null，前端走线下/回退不误拉起');
 
