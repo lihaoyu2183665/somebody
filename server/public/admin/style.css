@@ -16,6 +16,11 @@ body { margin: 0; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", san
 .login-sub { text-align: center; color: var(--muted); margin: 0 0 24px; }
 .login-card label { display: block; margin-bottom: 14px; color: var(--muted); }
 .login-card input { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+/* 登录密码框：右侧「显示/隐藏」切换按钮 */
+.pwd-wrap { position: relative; display: block; }
+.pwd-wrap input { padding-right: 68px; }
+.pwd-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); margin-top: 3px; padding: 6px 8px; border: 0; background: transparent; color: var(--brand); font-size: 13px; cursor: pointer; user-select: none; }
+.pwd-toggle:hover { color: var(--brand-dark); }
 .btn { padding: 9px 16px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 13px; }
 .btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
 .btn.primary:hover { background: var(--brand-dark); }

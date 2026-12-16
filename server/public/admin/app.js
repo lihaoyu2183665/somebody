@@ -47,6 +47,18 @@ async function api(path, options = {}) {
 
 function loginErr(msg) { $('loginErr').textContent = msg || ''; }
 
+// 登录密码框「显示/隐藏」切换：仅改变本次输入框的明文展示，不涉及任何凭证存储。
+function toggleLoginPassword() {
+  const input = $('loginPass');
+  const btn = $('pwdToggle');
+  if (!input || !btn) return;
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.textContent = show ? '隐藏' : '显示';
+  btn.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+  btn.title = show ? '隐藏密码' : '显示密码';
+}
+
 async function login(event) {
   event.preventDefault();
   loginErr('');

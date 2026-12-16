@@ -13,7 +13,7 @@
     <h1>滑雪俱乐部维护后台</h1>
     <p class="login-sub">请输入管理员账号密码</p>
     <label>账号<input id="loginUser" type="text" value="admin" autocomplete="username"></label>
-    <label>密码<input id="loginPass" type="password" autocomplete="current-password"></label>
+    <label>密码<span class="pwd-wrap"><input id="loginPass" type="password" autocomplete="current-password"><button type="button" id="pwdToggle" class="pwd-toggle" aria-label="显示密码" title="显示密码" onclick="toggleLoginPassword()">显示</button></span></label>
     <button class="btn primary" type="submit">登 录</button>
     <p id="loginErr" class="err"></p>
     <p class="icp-line"><a href="https://beian.miit.gov.cn" target="_blank" rel="noopener noreferrer">鲁ICP备2026080278号</a></p>
