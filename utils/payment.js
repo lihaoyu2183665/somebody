@@ -18,7 +18,11 @@ const GATEWAY = {
     nextAction: 'bind_existing_miniprogram',
 };
 
-// state: blocking 平台侧未完成 / unknown 需到微信 MP 后台确认 / todo 接入后操作
+// state 语义：
+//   blocking 平台侧未完成 / unknown 需到微信 MP 后台确认 / todo 接入后操作
+//   done 已由本地真实配置确认完成 / registered 俱乐部已登记、待平台侧生效
+// 说明：绑定状态、权限集 157、微信认证、ICP 备案属于平台侧数据，本地服务器无法探测，
+// 这类项只能保持 unknown，由创建人到平台核实；本地能确认的只有俱乐部自己的收款配置。
 const CHECKLIST = [
     {
         key: 'binding',
@@ -87,14 +91,44 @@ const CHANNEL = {
     online: '在线支付',
 };
 
-function readiness() {
+// 根据俱乐部本地真实配置生成接入状态展示。
+// input（可选）：{ payeeReady, onlineRegistered, checkedAt }
+//   payeeReady      收款人 / 收款账号是否已填完整（本地数据库可确认）
+//   onlineRegistered 管理员是否已登记「在线支付条件」（本地数据库可确认）
+//   checkedAt       收款配置最近保存时间
+// 注意：平台侧绑定 / 权限集 157 / 认证 / 备案本地无法探测，绝不因本地登记而误报「已接入」。
+function readiness(input) {
+    const local = input || {};
+    const payeeReady = !!local.payeeReady;
+    const onlineRegistered = !!(local.onlineRegistered || local.onlineEnabled);
+    const checkedAt = local.checkedAt || '';
+
+    const localStatusText = payeeReady ? '收款信息已完善' : '收款信息待完善';
+    const localStatusTone = payeeReady ? 'chip-ok' : 'chip-warn';
+
+    let summary = GATEWAY.summary;
+    if (payeeReady && onlineRegistered) {
+        summary = '俱乐部收款信息已完善，且已登记在线支付条件；小程序绑定、权限集 157 与认证备案等平台侧条件需到微信公众平台核实。接入完成前订单仍按线下收款登记。';
+    } else if (payeeReady) {
+        summary = '俱乐部收款信息已完善，尚未登记在线支付条件；小程序绑定与支付参数等平台侧条件仍需完成，接入前订单按线下收款登记。';
+    }
+
     return {
         ready: false,
         id: GATEWAY.id,
         name: GATEWAY.name,
         status: GATEWAY.status,
         statusText: GATEWAY.statusText,
-        summary: GATEWAY.summary,
+        appType: GATEWAY.appType,
+        bindingStatus: GATEWAY.bindingStatus,
+        paymentConfigured: GATEWAY.paymentConfigured,
+        capabilityStatus: GATEWAY.capabilityStatus,
+        summary,
+        payeeReady,
+        onlineRegistered,
+        checkedAt,
+        localStatusText,
+        localStatusTone,
         checklist: CHECKLIST,
         canStartOnlinePayment: false,
     };

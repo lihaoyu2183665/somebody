@@ -71,6 +71,18 @@ const readiness = payment.readiness();
 eq(readiness.ready, false, 'gateway not ready');
 eq(readiness.canStartOnlinePayment, false, 'no online payment');
 eq(readiness.status, 'pending_binding', 'gateway status');
+// 真实配置驱动的接入状态（平台侧未接入不误报，本地收款配置如实反映）
+const readyWithConfig = payment.readiness({ payeeReady: true, onlineRegistered: true, checkedAt: '2026-12-16 10:00' });
+eq(readyWithConfig.ready, false, 'gateway still not ready after local config');
+eq(readyWithConfig.canStartOnlinePayment, false, 'never start online payment');
+eq(readyWithConfig.payeeReady, true, 'payeeReady reflected');
+eq(readyWithConfig.onlineRegistered, true, 'onlineRegistered reflected');
+eq(readyWithConfig.checkedAt, '2026-12-16 10:00', 'checkedAt reflected');
+eq(readyWithConfig.localStatusText, '收款信息已完善', 'local status text ready');
+eq(readyWithConfig.localStatusTone, 'chip-ok', 'local status tone ready');
+check(readyWithConfig.summary.indexOf('已完善') >= 0, 'summary reflects real config');
+eq(readiness.localStatusText, '收款信息待完善', 'default local status text');
+eq(readiness.localStatusTone, 'chip-warn', 'default local status tone');
 eq(readiness.checklist.length, 7, 'checklist size');
 check(readiness.checklist.some(item => item.key === 'binding' && item.state === 'blocking'), 'binding blocking');
 check(readiness.checklist.some(item => item.key === 'credential' && item.state === 'blocking'), 'credential blocking');

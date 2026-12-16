@@ -24,7 +24,8 @@
             <view class="chip-row">
                 <text class="chip chip-muted">应用类型 {{gateway.appType}}</text>
                 <text class="chip chip-muted">绑定 {{gateway.bindingStatus}}</text>
-                <text class="chip chip-warn">支付参数未配置</text>
+                <text class="chip {{gateway.localStatusTone}}">{{gateway.localStatusText}}</text>
+                <text class="chip {{gateway.onlineRegistered ? 'chip-ok' : 'chip-muted'}}">在线条件 {{gateway.onlineRegistered ? '已登记' : '未登记'}}</text>
             </view>
             <text class="card-desc">在接入完成前，报名仍可正常下单：订单按线下收款登记，会员可提交付款信息，管理员在活动详情页确认收款后报名生效。</text>
         </view>

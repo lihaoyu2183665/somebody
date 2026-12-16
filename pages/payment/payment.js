@@ -70,19 +70,28 @@ Page({
             });
             return;
         }
-        const readiness = payment.readiness();
         const result = await api.getPaymentSettings();
         if (result.error) {
             this.setData({ loading: false, error: result.error.message });
             return;
         }
         const row = result.data || {};
+        // 用数据库里真实存在的收款配置计算接入状态：
+        // 收款人 + 收款账号都填了才算 payeeReady；在线支付登记开关作为 onlineRegistered。
+        // 平台侧绑定 / 权限 / 认证 / 备案本地读不到，保持 unknown，不误报已接入。
+        const payeeReady = !!(String(row.payee_name || '').trim() && String(row.payee_account || '').trim());
+        const onlineRegistered = !!row.online_enabled;
+        const gateway = payment.readiness({
+            payeeReady,
+            onlineRegistered,
+            checkedAt: row.updated_at || '',
+        });
         this.setData({
             loading: false,
             gate: null,
             isAdmin: access.isAdmin,
-            gateway: readiness,
-            checks: decorateChecks(readiness.checklist),
+            gateway,
+            checks: decorateChecks(gateway.checklist),
             payeeName: row.payee_name || '',
             payeeAccount: row.payee_account || '',
             contact: row.contact || '',
