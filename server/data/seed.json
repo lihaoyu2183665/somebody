@@ -413,7 +413,7 @@
       "category": "kids",
       "status": "open",
       "created_at": "2026-12-14T20:02:03.125+08:00",
-      "payment_method": "offline",
+      "payment_method": "online",
       "payment_note": "报名后请联系俱乐部管理员完成付款确认",
       "review_status": "approved",
       "review_note": null,
