@@ -255,6 +255,89 @@ const COLUMNS = {
   ski_resorts: [['id','ID'],['name','雪场名称'],['region','省份'],['address','地址'],['indoor','室内'],['sort_order','排序'],['updated_at','更新']],
 };
 
+// 报名名单展开：一条订单/报名可能含多名报名人（participants_json），管理后台按人一行展示。
+// 金额、人数、支付状态等整单字段只在首行显示，续行标记「同上」，避免重复统计或重复操作。
+const ROSTER_COLUMNS = {
+  trip_orders: [
+    ['id','订单ID'],['trip_id','活动'],['option_name','档位'],['amount','金额(整单)'],
+    ['person_name','姓名'],['person_gender','性别'],['person_id','身份证号'],['person_phone','手机'],
+    ['payment_status','支付'],['created_at','报名'],
+  ],
+  carpool_signups: [
+    ['id','报名ID'],['post_id','信息'],['person_name','姓名'],['person_gender','性别'],
+    ['person_id','身份证号'],['person_phone','手机'],['seats','人数(整单)'],['created_at','报名'],
+  ],
+};
+
+// 解析报名人明细：优先 participants_json（JSON 字符串/数组），老数据回退单数字段。
+function adminParticipants(row) {
+  let list = row && row.participants_json;
+  if (typeof list === 'string') {
+    try { list = JSON.parse(list); } catch (e) { list = null; }
+  }
+  if (Array.isArray(list) && list.length) {
+    return list.map(p => ({
+      name: String((p && (p.name || p.real_name)) || '').trim(),
+      idCardNo: String((p && (p.idCardNo || p.id_card_no)) || '').trim(),
+      phone: String((p && p.phone) || '').trim(),
+      gender: String((p && (p.gender || p.genderText)) || '').trim(),
+    }));
+  }
+  const source = row || {};
+  const name = String(source.participant_name || source.owner_name || source.contact_name || '').trim();
+  if (!name) return [];
+  return [{
+    name,
+    idCardNo: String(source.participant_id_card || '').trim(),
+    phone: String(source.participant_phone || source.contact_phone || '').trim(),
+    gender: String(source.participant_gender || '').trim(),
+  }];
+}
+
+function genderText(value) {
+  const v = String(value == null ? '' : value).toLowerCase();
+  if (v === 'male' || v === 'm' || v === '男') return '男';
+  if (v === 'female' || v === 'f' || v === '女') return '女';
+  return v ? String(value) : '-';
+}
+
+// 把一条报名记录转成若干可见行：每人一行，首行保留整单信息，续行只显示本人信息。
+function expandRosterRows(rows) {
+  const out = [];
+  (rows || []).forEach(r => {
+    const people = adminParticipants(r);
+    if (!people.length) {
+      out.push({ row: r, repeat: false, view: Object.assign({}, r, {
+        person_name: r.participant_name || r.owner_name || '未填写',
+        person_gender: r.participant_gender || '',
+        person_id: r.participant_id_card || '',
+        person_phone: r.participant_phone || r.contact_phone || '',
+      }) });
+      return;
+    }
+    people.forEach((p, i) => out.push({
+      row: r, repeat: i > 0,
+      view: Object.assign({}, r, {
+        person_name: p.name || '未填写',
+        person_gender: p.gender,
+        person_id: p.idCardNo,
+        person_phone: p.phone,
+      }),
+    }));
+  });
+  return out;
+}
+
+// 详情弹窗的报名人员区块：每人一行，管理端完整显示姓名/性别/身份证/手机。
+function peopleDetailHtml(table, row) {
+  if (!ROSTER_COLUMNS[table]) return '';
+  const people = adminParticipants(row);
+  if (!people.length) return '';
+  return `<h4 class="detail-section">报名人员（${people.length} 人）</h4>
+    <div class="table-wrap"><table><thead><tr><th>序号</th><th>姓名</th><th>性别</th><th>身份证号</th><th>手机号</th></tr></thead><tbody>${people.map((p, i) =>
+      `<tr><td>${i + 1}</td><td>${esc(p.name || '-')}</td><td>${esc(genderText(p.gender))}</td><td>${esc(p.idCardNo || '-')}</td><td>${esc(p.phone || '-')}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
 async function loadTable(table) {
   CURRENT_VIEW = 'table'; CURRENT_TABLE = table;
   // 活动管理标题跟随左侧选中的二级分类；其余表沿用各自的标题。
@@ -269,20 +352,26 @@ async function loadTable(table) {
 }
 
 function renderTable(table, search = '') {
-  const cols = COLUMNS[table] || [];
+  const cols = ROSTER_COLUMNS[table] || COLUMNS[table] || [];
   let rows = TABLE_CACHE;
   // 活动管理按左侧二级菜单选中的分类过滤：老数据无 category 字段时归入「俱乐部参团」。
   if (table === 'trip_activities') {
     rows = rows.filter(r => TRIP_CATEGORY_FILTER === 'all' || (r.category || 'club') === TRIP_CATEGORY_FILTER);
   }
+  // 搜索覆盖 participants_json 里的姓名/证件/手机（JSON 原文可被字符串匹配）。
   if (search) rows = rows.filter(r => JSON.stringify(r).toLowerCase().includes(search.toLowerCase()));
+  // 报名类表格按人展开；其余表格保持一条记录一行。
+  const viewRows = ROSTER_COLUMNS[table] ? expandRosterRows(rows) : rows.map(r => ({ row: r, view: r, repeat: false }));
   const isActivities = table === 'trip_activities';
   // 活动管理支持勾选若干条单独导出：表头全选 + 每行勾选框，勾选状态只存在于当前渲染的表格。
   const checkHead = isActivities ? '<th style="width:36px"><input type="checkbox" id="selectAllRows" title="全选/取消全选" onchange="toggleSelectAll(this.checked)"></th>' : '';
   const head = checkHead + cols.map(c => `<th>${c[1]}</th>`).join('') + '<th>操作</th>';
-  const body = rows.map(r => {
+  const body = viewRows.map(v => {
+    const r = v.row;
     const checkCell = isActivities ? `<td><input type="checkbox" class="row-select" data-id="${r.id}" onchange="updateSelectedCount()"></td>` : '';
-    return `<tr>${checkCell}${cols.map(c => `<td>${cell(r[c[0]], c[0])}</td>`).join('')}<td><div class="row-actions"><button class="btn sm" onclick="viewDetail('${table}',${r.id})">查看</button>${actions(table, r)}</div></td></tr>`;
+    // 续行只保留「查看」整单详情；收款/删除等操作只在首行出现，避免对同一订单重复操作。
+    const rowActions = v.repeat ? '' : actions(table, r);
+    return `<tr>${checkCell}${cols.map(c => `<td>${cell(v.view[c[0]], c[0], v.repeat)}</td>`).join('')}<td><div class="row-actions"><button class="btn sm" onclick="viewDetail('${table}',${r.id})">查看</button>${rowActions}</div></td></tr>`;
   }).join('');
   const addBtn = table === 'ski_resorts'
     ? `<button class="btn primary" onclick="editSkiResort()">＋ 新增雪场</button>` : '';
@@ -297,7 +386,7 @@ function renderTable(table, search = '') {
       <button class="btn" onclick="loadTable('${table}')">刷新</button>
       ${exportBtn}
       ${addBtn}
-      <span class="muted">共 ${rows.length} 条</span>
+      <span class="muted">${ROSTER_COLUMNS[table] ? `共 ${viewRows.length} 人 / ${rows.length} 条报名` : `共 ${rows.length} 条`}</span>
     </div>
     <div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length + (isActivities ? 2 : 1)}">暂无数据</td></tr>`}</tbody></table></div>`;
   $('tableSearch').addEventListener('input', e => {
@@ -388,7 +477,12 @@ function exportActivitiesExcel() {
   }
 }
 
-function cell(value, key) {
+function cell(value, key, repeat) {
+  // 名单续行：整单级字段只在首行显示，续行标记「同上」，避免金额/人数被重复统计。
+  if (repeat && ['id','trip_id','post_id','option_name','amount','seats','payment_status','created_at'].indexOf(key) >= 0) {
+    return '<span class="muted">↳ 同上</span>';
+  }
+  if (key === 'person_gender') return genderText(value);
   if (value === null || value === undefined || value === '') return '<span class="muted">-</span>';
   if (key === 'review_status') {
     const cls = value === 'approved' ? 'green' : value === 'rejected' ? 'red' : 'amber';
@@ -449,7 +543,8 @@ function imagePaths(value) {
 // 状态/角色等额外给出可读中文标签，图片字段单独交给图片区渲染。
 function detailFields(row, table) {
   // deactivated_* 三个字段为早期云端模型遗留、当前无任何写入逻辑；super_admin_key 为内部生成列。详情里隐藏不展示。
-  const skip = { images: true, avatar: true, deactivated_at: true, deactivated_by: true, deactivation_reason: true, super_admin_key: true };
+  // participants_json 是多名报名人的原始 JSON，详情里改由 peopleDetailHtml() 逐人可读展示。
+  const skip = { images: true, avatar: true, participants_json: true, deactivated_at: true, deactivated_by: true, deactivation_reason: true, super_admin_key: true };
   const tagged = ['review_status', 'payment_status', 'status', 'role', 'is_official', 'terms_agreed_at'];
   return Object.keys(row).filter(k => !skip[k]).map(k => {
     const label = fieldLabel(table, k);
@@ -496,6 +591,7 @@ async function viewDetail(table, id) {
   }
   $('modalBody').innerHTML = `
     <div class="detail-fields">${detailFields(row, table)}</div>
+    ${peopleDetailHtml(table, row)}
     <h4 class="detail-section">图片</h4>${imagesHtml}`;
   $('modal').classList.remove('hidden');
 }

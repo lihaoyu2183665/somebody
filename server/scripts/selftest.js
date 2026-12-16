@@ -529,5 +529,28 @@ check(vpRoute.indexOf('normalizeParticipants') >= 0
     && vpRoute.indexOf('const quantity = participants.length ? participants.length') >= 0,
     '多人报名：下单接口按报名人数计费并存 participants_json，不信任前端 quantity');
 
+// 网页后台名单按人展开：参团订单与拼车报名列表/详情都逐人展示，整单字段只写首行。
+check(adminJs.indexOf('const ROSTER_COLUMNS = {') >= 0
+    && adminJs.indexOf('trip_orders: [') >= 0
+    && adminJs.indexOf('carpool_signups: [') >= 0
+    && adminJs.indexOf("['person_name','姓名']") >= 0
+    && adminJs.indexOf("['person_id','身份证号']") >= 0,
+    '网页后台：参团订单与拼车报名列表新增姓名/性别/身份证/手机列');
+check(adminJs.indexOf('function adminParticipants(row)') >= 0
+    && adminJs.indexOf('function expandRosterRows(rows)') >= 0
+    && adminJs.indexOf('repeat: i > 0') >= 0
+    && adminJs.indexOf('viewRows.map(v =>') >= 0,
+    '网页后台：一条报名的 participants_json 展开成每人一行并标记续行');
+check(adminJs.indexOf('↳ 同上') >= 0
+    && adminJs.indexOf('const rowActions = v.repeat') >= 0
+    && adminJs.indexOf("v.repeat ? '' : actions(table, r)") >= 0,
+    '网页后台：金额/人数/支付只在首行显示，收款与删除操作不重复出现');
+check(adminJs.indexOf('function peopleDetailHtml(table, row)') >= 0
+    && adminJs.indexOf('participants_json: true') >= 0
+    && adminJs.indexOf('${peopleDetailHtml(table, row)}') >= 0,
+    '网页后台详情：逐人展示报名人员，隐藏原始 participants_json 串');
+check(read('../deploy-cloud/public/admin/app.js') === adminJs,
+    '网页后台：deploy-cloud 云端副本与 server 后台脚本一致');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);
