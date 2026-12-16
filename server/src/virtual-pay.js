@@ -12,6 +12,8 @@
 //   3. 本模块只负责算签名，下单/发货/查单的业务编排在后续接入时另建路由，不在此处。
 
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const config = require('./config');
 
 const MODE_GOODS = 'short_series_goods';
@@ -80,8 +82,30 @@ function isConfigured() {
     return !!(vp.offerId && vp.appKey && vp.productId && Number(vp.goodsPrice) > 0);
 }
 
+const GOODS_CATALOG_PATH = path.join(__dirname, '..', 'data', 'vpay-goods.json');
+
+// 读取道具清单（一档一道具，按金额分映射 productId）。文件缺失/损坏时返回空清单，不抛错。
+function loadGoodsCatalog() {
+    try {
+        const json = JSON.parse(fs.readFileSync(GOODS_CATALOG_PATH, 'utf8'));
+        return Array.isArray(json.goods) ? json.goods : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+// 按金额（分）找已配置 productId 的道具；未配置 productId 或金额无匹配则返回 null。
+// 报名下单时：金额(元)×100 → 分，据此查道具。没有道具就说明该档位暂不支持在线支付。
+function findGoodsByPriceFen(priceFen) {
+    const yuan = Number(priceFen);
+    if (!Number.isFinite(yuan)) return null;
+    const goods = loadGoodsCatalog().find(g => Number(g.priceFen) === yuan && !!g.productId);
+    return goods || null;
+}
+
 module.exports = {
     MODE_GOODS, ENV_ONLINE, CURRENCY_CNY, URI_CLIENT,
     hmacSha256Hex, buildSignData, calcPaySig, calcSignature,
     calcBPaySig, buildPayData, isConfigured,
+    GOODS_CATALOG_PATH, loadGoodsCatalog, findGoodsByPriceFen,
 };

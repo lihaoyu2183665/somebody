@@ -463,6 +463,15 @@ check(vpPayData.mode === 'short_series_goods' && vpPayData.signData === goldSign
     && vpPayData.signature === '20c9428573a0018c368abe0ac8d3f704d5d5cb82cb3abfff410461c0b29b1f74',
     '虚拟支付：buildPayData 产出完整 payData（mode/signData/paySig/signature）');
 check(vp.isConfigured() === false, '虚拟支付：未配置环境变量时能力视为不可用（不误报已接入）');
+const goodsCatalog = vp.loadGoodsCatalog();
+check(goodsCatalog.length >= 7, `虚拟支付：道具清单含现用 7 档（当前 ${goodsCatalog.length}）`);
+check(goodsCatalog.every(g => Number(g.priceFen) > 0 && g.name && typeof g.productId === 'string'),
+    '虚拟支付：每档道具含名称/价格(分)/productId 占位');
+check(new Set(goodsCatalog.map(g => Number(g.priceFen))).size === goodsCatalog.length,
+    '虚拟支付：道具金额(分)无重复，一档一道具可唯一定位');
+check(goodsCatalog.every(g => g.productId === ''), '虚拟支付：productId 未填时不误判为可用');
+check(vp.findGoodsByPriceFen(128000) === null && vp.findGoodsByPriceFen(999999) === null,
+    '虚拟支付：未配置 productId 时任何金额都查不到可用道具');
 
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);
