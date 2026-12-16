@@ -1,10 +1,20 @@
-// 活动公开信息：报名人数统计（不泄露报名人隐私，无需登录）。
+// 活动公开信息：报名人数统计与报名者头像墙（不泄露报名人隐私，无需登录）。
 const express = require('express');
+const { pool } = require('../db');
 const capacity = require('../capacity');
 
 const router = express.Router();
 const ok = data => ({ data, error: null });
 const fail = message => ({ data: null, error: { message } });
+
+// 昵称脱敏：中文保留首字 + **，英文/数字保留首字符 + ***，空值给通用称呼。
+function maskNickname(name) {
+    const s = String(name || '').trim();
+    if (!s) return '雪友';
+    const zh = s.match(/[\u4e00-\u9fa5]/);
+    if (zh) return `${zh[0]}**`;
+    return `${s.slice(0, 1)}***`;
+}
 
 // GET /api/trips/:id/enrollment —— 报名界面展示「已报名 X / 限 Y 人」。
 router.get('/:id/enrollment', async (req, res) => {
@@ -14,6 +24,39 @@ router.get('/:id/enrollment', async (req, res) => {
         const state = await capacity.enrollment(tripId);
         if (!state) return res.json(fail('活动不存在'));
         return res.json(ok(state));
+    } catch (e) {
+        return res.json(fail(e.message));
+    }
+});
+
+// GET /api/trips/:id/roster —— 报名者头像墙：按报名用户聚合，人数含代报名总人数。
+// 只返回头像与脱敏昵称，绝不返回实名、身份证、手机号、openid。
+router.get('/:id/roster', async (req, res) => {
+    try {
+        const tripId = Number(req.params.id);
+        if (!tripId) return res.json(fail('活动不存在'));
+        const [rows] = await pool.execute(
+            `SELECT o.owner_id,
+                    SUM(o.quantity) AS people,
+                    MIN(o.created_at) AS first_at,
+                    MAX(m.display_name) AS display_name,
+                    MAX(o.owner_name) AS owner_name,
+                    MAX(m.avatar) AS avatar
+             FROM trip_orders o
+             LEFT JOIN members m ON m.owner_id = o.owner_id
+             WHERE o.trip_id = ?
+             GROUP BY o.owner_id
+             ORDER BY first_at ASC
+             LIMIT 60`,
+            [tripId]
+        );
+        const list = rows.map((row, i) => ({
+            key: `r${i}`,
+            nickname: maskNickname(row.display_name || row.owner_name),
+            avatar: row.avatar || '',
+            people: Math.max(1, Number(row.people) || 1),
+        }));
+        return res.json(ok({ list, totalPeople: list.reduce((s, r) => s + r.people, 0) }));
     } catch (e) {
         return res.json(fail(e.message));
     }

@@ -131,3 +131,82 @@
     width: 100%;
     margin: 8rpx 0 4rpx;
 }
+
+/* 已报名人员头像墙 */
+.section-head-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.more-link {
+    font-size: 26rpx;
+    color: #5B7C99;
+    padding: 8rpx 4rpx 8rpx 16rpx;
+}
+
+.roster-wall-card {
+    padding: 24rpx 20rpx 20rpx;
+}
+
+.roster-wall {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+}
+
+.roster-avatar-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    width: 132rpx;
+    margin-right: 24rpx;
+}
+
+.roster-avatar {
+    position: relative;
+    width: 104rpx;
+    height: 104rpx;
+    border-radius: 50%;
+    font-size: 40rpx;
+}
+
+.roster-avatar.avatar-photo,
+.roster-avatar .avatar-photo {
+    width: 104rpx;
+    height: 104rpx;
+    border-radius: 50%;
+}
+
+.roster-count {
+    position: absolute;
+    right: -6rpx;
+    top: -6rpx;
+    min-width: 36rpx;
+    height: 36rpx;
+    line-height: 36rpx;
+    padding: 0 8rpx;
+    border-radius: 18rpx;
+    background: #C0504D;
+    color: #FFFFFF;
+    font-size: 22rpx;
+    text-align: center;
+}
+
+.roster-nickname {
+    margin-top: 14rpx;
+    max-width: 132rpx;
+    font-size: 26rpx;
+    color: #2B3A45;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.roster-people {
+    margin-top: 4rpx;
+    font-size: 22rpx;
+    color: #8899A6;
+}

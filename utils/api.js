@@ -152,6 +152,11 @@ async function tripEnrollment(tripId) {
     return request(`/api/trips/${tripId}/enrollment`);
 }
 
+// 报名者头像墙（公开，匿名）：{list:[{key,nickname,avatar,people}], totalPeople}。
+async function tripRoster(tripId) {
+    return request(`/api/trips/${tripId}/roster`);
+}
+
 async function updateMember(patch) {
     const result = await request('/api/members/me', { method: 'PATCH', data: patch });
     if (!result.error && result.data && getApp()) getApp().globalData.member = result.data;
@@ -257,7 +262,7 @@ module.exports = {
     cloud, database, getSession, ensureMember, updateMember,
     reviewMember, submitForReview, withdrawReview, setMemberRole, deleteMember,
     reviewContent, getPaymentSettings, savePaymentSettings, setOrderPaid,
-    vpayReadiness, vpayOrder, vpayQuery, tripEnrollment,
+    vpayReadiness, vpayOrder, vpayQuery, tripEnrollment, tripRoster,
     list, get, create, update, remove,
     signInWithWechat, signOut, uploadImages, uploadAvatar, removeImage, signedUrls, signedUrlsWithThumb,
 };

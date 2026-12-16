@@ -1602,6 +1602,23 @@ assert.deepStrictEqual(
         && detailViewNow.indexOf('名额已满') >= 0,
         'trip detail shows enrolled count and disables signup when full');
 
+    // 已报名人员头像墙：公开脱敏、横向头像 + 人数、查看更多展开名单。
+    check(apiSrc.indexOf('function tripRoster') >= 0
+        && apiSrc.indexOf('/api/trips/${tripId}/roster') >= 0,
+        'api exposes public trip roster wall');
+    check(detailLogicNow.indexOf('api.tripRoster(id)') >= 0
+        && detailLogicNow.indexOf('buildRosterAvatars') >= 0
+        && detailLogicNow.indexOf('rosterAvatars,') >= 0,
+        'trip detail loads and resolves roster avatars');
+    check(detailLogicNow.indexOf('onToggleRoster()') >= 0
+        && detailLogicNow.indexOf('rosterExpanded: !this.data.rosterExpanded') >= 0,
+        'trip detail toggles full roster expansion');
+    check(detailViewNow.indexOf('已报名人员') >= 0
+        && detailViewNow.indexOf('roster-wall') >= 0
+        && detailViewNow.indexOf('bindtap="onToggleRoster"') >= 0
+        && detailViewNow.indexOf('{{item.peopleText}}') >= 0,
+        'trip detail shows avatar wall with more toggle');
+
     // 多人报名（一条订单多人，整单一次付）：解析、名单按人展开、前端/后端接线。
     const multiRow = {
         id: 99, trip_id: 8, owner_id: 'u1', owner_name: '代报名',

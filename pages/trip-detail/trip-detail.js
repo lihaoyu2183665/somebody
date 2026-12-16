@@ -6,6 +6,7 @@ const profile = require('../../utils/profile');
 const roster = require('../../utils/roster');
 const exporter = require('../../utils/export-file');
 const person = require('../../utils/person');
+const avatarUtil = require('../../utils/avatar');
 
 // 订单卡片同时带收款展示字段与名单字段：管理员在活动详情里即可查看报名人员资料并导出名单。
 function decorateOrder(row, trip, member) {
@@ -23,6 +24,25 @@ function decorateOrder(row, trip, member) {
             participantGender: profile.genderLabel(row.participant_gender),
         }
     );
+}
+
+// 报名者头像墙：把公开匿名名单解析成可直接渲染的头像字段。
+// 会员头像走云端签名地址；无头像者用昵称首字卡通头像。
+async function buildRosterAvatars(list) {
+    const rows = Array.isArray(list) ? list : [];
+    return Promise.all(rows.map(async (row) => {
+        const info = await avatarUtil.resolve(row.avatar || '', row.nickname || '雪友');
+        return {
+            key: row.key,
+            nickname: row.nickname || '雪友',
+            people: row.people || 1,
+            peopleText: `已报 ${row.people || 1} 人`,
+            photoUrl: info.photoUrl || '',
+            avatarClass: info.className || '',
+            glyph: info.glyph || '雪',
+            isPhoto: !!info.isPhoto,
+        };
+    }));
 }
 
 // 活动发布人（拼团人）完整档案：仅管理员可在名单里点开查看。
@@ -169,6 +189,8 @@ Page({
         enrollment: null,
         enrolledText: '',
         capacityFull: false,
+        rosterAvatars: [],
+        rosterExpanded: false,
         participants: [],
         extraParticipants: [],
         riskVisible: false,
@@ -197,7 +219,7 @@ Page({
         const isAdmin = access.isAdmin;
         // 先读取活动本身：青少年儿童（kids）活动是开放页面，未注册访客也可浏览详情与价格，
         // 但报名、收款与名单信息一律不下发，报名入口保持门禁。其余活动仍沿用详情门禁。
-        const [tripResult, optionResult, orderResult, settingsResult, memberResult, vpayResult, enrollmentResult] = await Promise.all([
+        const [tripResult, optionResult, orderResult, settingsResult, memberResult, vpayResult, enrollmentResult, rosterResult] = await Promise.all([
             api.get('trip_activities', id),
             api.list('trip_price_options', { filters: [{ column: 'trip_id', value: id }], order: 'sort_order', ascending: true, limit: 50 }),
             api.list('trip_orders', { filters: [{ column: 'trip_id', value: id }], order: 'created_at', ascending: true, limit: 100 }),
@@ -205,9 +227,12 @@ Page({
             isAdmin ? api.list('members', { limit: 200 }) : Promise.resolve({ data: [], error: null }),
             api.vpayReadiness(),
             api.tripEnrollment(id),
+            api.tripRoster(id),
         ]);
         const vpayReady = !vpayResult.error && !!(vpayResult.data && vpayResult.data.ready);
         const enrollment = (!enrollmentResult.error && enrollmentResult.data) ? enrollmentResult.data : null;
+        const rosterAvatars = (!rosterResult.error && rosterResult.data)
+            ? await buildRosterAvatars(rosterResult.data.list) : [];
         if (tripResult.error || !tripResult.data) {
             this.setData({ loading: false, error: tripResult.error ? tripResult.error.message : '活动已不存在' });
             return;
@@ -282,6 +307,7 @@ Page({
             enrollment,
             enrolledText,
             capacityFull: !!(enrollment && enrollment.full),
+            rosterAvatars,
             detailPerson: null,
             myOrders: decorated.filter(row => row.owner_id === userId),
             selectedId: selected,
@@ -474,6 +500,11 @@ Page({
             return;
         }
         wx.switchTab({ url: '/pages/mine/mine' });
+    },
+
+    // 「已报名人员」头像墙：点「查看更多」展开/收起完整名单（管理员看实名卡片，会员看匿名列表）。
+    onToggleRoster() {
+        this.setData({ rosterExpanded: !this.data.rosterExpanded });
     },
 
     // 信息详情不再直接展开：点报名人 / 拼团人姓名后以弹层展示完整资料。

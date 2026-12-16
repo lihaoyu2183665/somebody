@@ -66,6 +66,73 @@
             </view>
         </view>
 
+        <!-- 已报名人员头像墙：所有人可见，头像 + 匿名昵称 + 报名人数，横向可滑动。 -->
+        <view class="section">
+            <view class="section-head-between">
+                <text class="section-title"><text class="section-mark"></text>已报名人员</text>
+                <text class="more-link" bindtap="onToggleRoster">{{rosterExpanded ? '收起' : '查看更多'}} ›</text>
+            </view>
+        </view>
+        <view class="card roster-wall-card">
+            <view class="roster-wall" wx:if="{{rosterAvatars.length > 0}}">
+                <view class="roster-avatar-item" wx:for="{{rosterAvatars}}" wx:key="key">
+                    <view class="avatar roster-avatar {{item.avatarClass}}">
+                        <image wx:if="{{item.photoUrl}}" class="avatar-photo" src="{{item.photoUrl}}" mode="aspectFill" />
+                        <text wx:else>{{item.glyph}}</text>
+                        <text class="roster-count" wx:if="{{item.people > 1}}">{{item.people}}</text>
+                    </view>
+                    <text class="roster-nickname">{{item.nickname}}</text>
+                    <text class="roster-people">{{item.peopleText}}</text>
+                </view>
+            </view>
+            <view class="muted" wx:else>还没有人报名，快来抢占第一个名额</view>
+        </view>
+
+        <!-- 展开区：管理员看实名名单 + 导出；会员看匿名报名列表。 -->
+        <block wx:if="{{rosterExpanded}}">
+            <block wx:if="{{isAdmin}}">
+                <!-- 管理员实名名单与导出。 -->
+                <view class="section">
+                    <text class="section-title"><text class="section-mark"></text>本活动报名名单与导出（{{rosterCounts.orders}} 单 · {{rosterCounts.people}} 人）</text>
+                </view>
+                <view class="card">
+                    <text class="card-desc">点击报名人或拼团人姓名可查看完整资料，不再直接展开。导出的 Excel 只含本活动，含「参团人员名单」「活动汇总」「导出说明」三个工作表，身份证号完整显示，可直接用于保险名单；正式会员看不到其他报名人的信息。</text>
+                    <view class="chip-row">
+                        <text class="chip chip-ok">已支付 {{rosterCounts.paid}} 单</text>
+                        <text class="chip chip-muted">订单金额 ¥{{rosterCounts.totalAmount}}</text>
+                    </view>
+                    <view class="btn-row btn-row-wrap">
+                        <button class="btn btn-primary btn-sm" loading="{{exporting}}" disabled="{{exporting}}" bindtap="onExportRoster">导出本活动名单</button>
+                        <button class="btn btn-ghost btn-sm" disabled="{{exporting}}" bindtap="onShareRoster">发送名单到微信</button>
+                        <button class="btn btn-plain btn-sm" bindtap="onCopyRoster">复制名单</button>
+                    </view>
+                </view>
+                <view class="card" wx:if="{{orders.length === 0}}">
+                    <text class="muted">本活动暂时还没有人报名</text>
+                </view>
+                <view class="card" wx:for="{{people}}" wx:key="key">
+                    <view class="person-row">
+                        <view class="person-row-main">
+                            <text class="person-name" data-key="{{item.key}}" bindtap="onOpenPerson">{{item.name}}</text>
+                            <text class="person-row-sub">{{item.roleKindText}}<block wx:if="{{item.subText}}"> · {{item.subText}}</block></text>
+                        </view>
+                        <text class="chip {{item.statusTone}}">{{item.statusText}}</text>
+                    </view>
+                </view>
+            </block>
+            <block wx:else>
+                <!-- 会员匿名名单：头像 + 昵称 + 人数，不含实名与联系方式。 -->
+                <view class="card" wx:for="{{rosterAvatars}}" wx:key="key">
+                    <view class="person-row">
+                        <view class="person-row-main">
+                            <text class="person-name">{{item.nickname}}</text>
+                            <text class="person-row-sub">{{item.peopleText}}</text>
+                        </view>
+                    </view>
+                </view>
+            </block>
+        </block>
+
         <block wx:if="{{isAdmin}}">
             <view class="section">
                 <text class="section-title"><text class="section-mark"></text>活动管理（管理员）</text>
@@ -81,34 +148,6 @@
                 </view>
             </view>
 
-            <view class="section">
-                <text class="section-title"><text class="section-mark"></text>本活动报名名单与导出（{{rosterCounts.orders}} 单 · {{rosterCounts.people}} 人）</text>
-            </view>
-            <view class="card">
-                <text class="card-desc">点击报名人或拼团人姓名可查看完整资料，不再直接展开。导出的 Excel 只含本活动，含「参团人员名单」「活动汇总」「导出说明」三个工作表，身份证号完整显示，可直接用于保险名单；正式会员看不到其他报名人的信息。</text>
-                <view class="chip-row">
-                    <text class="chip chip-ok">已支付 {{rosterCounts.paid}} 单</text>
-                    <text class="chip chip-muted">订单金额 ¥{{rosterCounts.totalAmount}}</text>
-                </view>
-                <view class="btn-row btn-row-wrap">
-                    <button class="btn btn-primary btn-sm" loading="{{exporting}}" disabled="{{exporting}}" bindtap="onExportRoster">导出本活动名单</button>
-                    <button class="btn btn-ghost btn-sm" disabled="{{exporting}}" bindtap="onShareRoster">发送名单到微信</button>
-                    <button class="btn btn-plain btn-sm" bindtap="onCopyRoster">复制名单</button>
-                </view>
-            </view>
-
-            <view class="card" wx:if="{{orders.length === 0}}">
-                <text class="muted">本活动暂时还没有人报名</text>
-            </view>
-            <view class="card" wx:for="{{people}}" wx:key="key">
-                <view class="person-row">
-                    <view class="person-row-main">
-                        <text class="person-name" data-key="{{item.key}}" bindtap="onOpenPerson">{{item.name}}</text>
-                        <text class="person-row-sub">{{item.roleKindText}}<block wx:if="{{item.subText}}"> · {{item.subText}}</block></text>
-                    </view>
-                    <text class="chip {{item.statusTone}}">{{item.statusText}}</text>
-                </view>
-            </view>
         </block>
 
         <view class="card notice-card" wx:if="{{!canAct}}">

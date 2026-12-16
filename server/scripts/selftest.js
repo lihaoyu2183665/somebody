@@ -568,6 +568,16 @@ check(tripsRouteSrc.indexOf("/:id/enrollment") >= 0
 check(vpRoute.indexOf('capacity.checkCapacity(tripId, quantity)') >= 0
     && vpRoute.indexOf('if (!cap.ok) return res.json(fail(cap.reason))') >= 0,
     '人数限制：在线下单建单前校验名额，超员不建单不拉起支付');
+check(tripsRouteSrc.indexOf('/:id/roster') >= 0
+    && tripsRouteSrc.indexOf('SUM(o.quantity) AS people') >= 0
+    && tripsRouteSrc.indexOf('GROUP BY o.owner_id') >= 0,
+    '报名者头像墙：按报名用户聚合人数（含代报名），公开只读');
+check(tripsRouteSrc.indexOf('function maskNickname') >= 0
+    && tripsRouteSrc.indexOf('nickname: maskNickname') >= 0
+    && tripsRouteSrc.indexOf('real_name') < 0
+    && tripsRouteSrc.indexOf('id_card') < 0
+    && tripsRouteSrc.indexOf('phone') < 0,
+    '报名者头像墙：昵称脱敏，不返回实名/身份证/手机号');
 
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);
