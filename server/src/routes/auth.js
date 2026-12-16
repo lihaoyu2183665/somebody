@@ -1,6 +1,7 @@
 const express = require('express');
-const { signToken, codeToOpenid, openidFromRequest, loadAccess } = require('../auth');
+const { signToken, codeToOpenid, codeToSession, openidFromRequest, loadAccess } = require('../auth');
 const adminPassword = require('../admin-password');
+const { pool } = require('../db');
 
 const router = express.Router();
 const ok = data => ({ data, error: null });
@@ -17,8 +18,20 @@ router.post('/wechat-login', async (req, res) => {
         return res.json(fail(message));
     }
     try {
-        const openid = await codeToOpenid(body.code);
+        const { openid, sessionKey } = await codeToSession(body.code);
         console.log('[wechat-login] openid=' + openid);
+        // 保存 session_key 供虚拟支付用户态签名使用；失败不影响登录主流程。
+        if (sessionKey) {
+            try {
+                await pool.execute(
+                    `INSERT INTO wx_sessions (owner_id, session_key, updated_at) VALUES (?, ?, NOW(6))
+                     ON DUPLICATE KEY UPDATE session_key = VALUES(session_key), updated_at = NOW(6)`,
+                    [openid, sessionKey]
+                );
+            } catch (e) {
+                console.log('[wechat-login] session_key 保存失败（不影响登录）: ' + e.message);
+            }
+        }
         const token = signToken(openid);
         return res.json(ok({ token, user: { id: openid, name: '' } }));
     } catch (e) {

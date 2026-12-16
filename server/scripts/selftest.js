@@ -474,5 +474,36 @@ check(vp.findGoodsByPriceFen(128000) && vp.findGoodsByPriceFen(128000).productId
     '虚拟支付：已建道具按金额(分)可查到对应 productId');
 check(vp.findGoodsByPriceFen(999999) === null, '虚拟支付：清单外金额查不到道具，不误判为可用');
 
+// 虚拟支付下单/发货/查单链路：纯函数黄金值 + 路由结构断言。
+check(vp.calcPushSignature('AAAAA', '1714036504', '1514711492') === 'f464b24fc39322e44b38aa78f5edd27bd1441696',
+    '虚拟支付：消息推送验签 = SHA1(字典序 token+timestamp+nonce)，对齐官方测试向量');
+const outNo = vp.buildOutTradeNo('T2001');
+check(/^SKI[A-Z0-9]{6,}$/.test(outNo) && outNo.length <= 32 && vp.buildOutTradeNo('x') !== outNo,
+    '虚拟支付：outTradeNo 合规（SKI 前缀/字母数字/≤32/每次不同）');
+check(vp.parsePushBody('{"Event":"xpay_goods_deliver_notify","OutTradeNo":"N1"}').Event === 'xpay_goods_deliver_notify',
+    '虚拟支付：解析 JSON 发货推送');
+check((vp.parsePushBody('<xml><Event><![CDATA[xpay_goods_deliver_notify]]></Event><OutTradeNo>N2</OutTradeNo></xml>') || {}).OutTradeNo === 'N2',
+    '虚拟支付：零依赖解析 XML 发货推送（含 CDATA）');
+check(JSON.parse(vp.buildQueryBody('oX', 'N3', 0)).order_id === 'N3', '虚拟支付：query_order 请求体字段正确');
+check(vp.calcBPaySig('/xpay/query_order', '{"openid":"oX","env":0,"order_id":"N3"}', 'test_app_key')
+    === '94c285c85553ad0b1d664f047d0df44d3b8483942658cebd96affb6fe639bb62',
+    '虚拟支付：query_order 用 B 端 pay_sig 签名（uri + & + body）');
+const vpRoute = read('src/routes/virtualpay.js');
+check(vpRoute.indexOf("router.post('/order'") >= 0 && vpRoute.indexOf("router.post('/notify'") >= 0
+    && vpRoute.indexOf("router.get('/notify'") >= 0 && vpRoute.indexOf("router.post('/query'") >= 0,
+    '虚拟支付：路由含下单/发货GET+POST/查单四接口');
+check(vpRoute.indexOf('findGoodsByPriceFen(unitFen)') >= 0 && vpRoute.indexOf('goodsPrice: unitFen') >= 0
+    && vpRoute.indexOf('buyQuantity: quantity') >= 0,
+    '虚拟支付：按服务端单价查道具，份数走 buyQuantity，金额不信任前端');
+check(vpRoute.indexOf('calcPushSignature') >= 0 && vpRoute.indexOf("payment_status === 'paid'") >= 0,
+    '虚拟支付：发货推送先验签再幂等，已支付订单不重复发货');
+check(read('src/index.js').indexOf("routes/virtualpay") >= 0, '虚拟支付：下单路由已挂载到 /api');
+check(read('scripts/migrate-vpay.js').indexOf('CREATE TABLE IF NOT EXISTS wx_sessions') >= 0
+    && read('scripts/migrate-vpay.js').indexOf('wx_order_id') >= 0,
+    '虚拟支付：幂等迁移脚本含 wx_sessions 表与 wx_order_id 列');
+check(read('src/routes/auth.js').indexOf('codeToSession') >= 0
+    && read('src/routes/auth.js').indexOf('INSERT INTO wx_sessions') >= 0,
+    '虚拟支付：登录链路保存 session_key 到 wx_sessions');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

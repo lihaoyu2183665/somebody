@@ -261,6 +261,7 @@ CREATE TABLE IF NOT EXISTS trip_orders (
   payment_note        TEXT         NULL,
   paid_at             DATETIME(6)  NULL,
   paid_by             VARCHAR(255) NULL,
+  wx_order_id         VARCHAR(128) NULL,
   participant_name    VARCHAR(128) NULL,
   participant_id_card VARCHAR(64)  NULL,
   participant_phone   VARCHAR(64)  NULL,
@@ -287,6 +288,17 @@ CREATE TABLE IF NOT EXISTS club_payment_settings (
 -- 雪场图：各大雪场的雪道图（公开资料，仅管理员在网页后台录入维护）
 -- 图片以文件名数组存入 images（JSON 文本），与二手交易图片复用同一存储/签名机制。
 -- ---------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------
+-- 虚拟支付会话：保存 code2session 返回的 session_key，按 openid 覆盖。
+-- session_key 是「用户态签名 signature」的密钥，只在服务端留存，不下发前端、不进日志。
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS wx_sessions (
+  owner_id      VARCHAR(255) NOT NULL,
+  session_key   VARCHAR(255) NOT NULL,
+  updated_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (owner_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS ski_resorts (
   id           BIGINT       NOT NULL AUTO_INCREMENT,
   name         VARCHAR(255) NOT NULL,

@@ -27,5 +27,9 @@ module.exports = {
         productId: process.env.VPAY_PRODUCT_ID || '',
         goodsPrice: Number(process.env.VPAY_GOODS_PRICE || 0),
         env: process.env.VPAY_ENV === 'sandbox' ? 1 : 0,
+        // 消息推送验签 Token（MP 后台「开发管理 → 消息推送」里自填，与发货回调 URL 配套）。
+        pushToken: process.env.VPAY_PUSH_TOKEN || '',
+        // 发货回调对外地址（仅用于返回给前端展示/日志，不参与签名）。
+        notifyUrl: process.env.VPAY_NOTIFY_URL || '',
     },
 };

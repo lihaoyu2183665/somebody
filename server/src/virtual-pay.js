@@ -77,9 +77,12 @@ function buildPayData(input, sessionKey, appKey) {
 }
 
 // 服务端配置是否齐备（仅参数层面；sessionKey 与发货回调另算）。
+// 一档一道具模式下，道具从 vpay-goods.json 按单价查，不再依赖单值 productId/goodsPrice；
+// 只要求 OfferID + AppKey + 至少有一个已配 productId 的道具。
 function isConfigured() {
     const vp = config.virtualPay || {};
-    return !!(vp.offerId && vp.appKey && vp.productId && Number(vp.goodsPrice) > 0);
+    if (!vp.offerId || !vp.appKey) return false;
+    return loadGoodsCatalog().some(g => Number(g.priceFen) > 0 && !!g.productId);
 }
 
 const GOODS_CATALOG_PATH = path.join(__dirname, '..', 'data', 'vpay-goods.json');
@@ -103,9 +106,62 @@ function findGoodsByPriceFen(priceFen) {
     return goods || null;
 }
 
+const URI_QUERY_ORDER = '/xpay/query_order';
+
+// 生成业务单号 outTradeNo：8~32 位，仅字母数字与 _ - | * @，不能以下划线开头，全局唯一。
+// 下单在服务端生成，绝不信任前端传来的单号。
+function buildOutTradeNo(seed) {
+    const stamp = Date.now().toString(36).toUpperCase();
+    const rand = crypto.randomBytes(4).toString('hex').toUpperCase();
+    const extra = String(seed || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 6).toUpperCase();
+    return `SKI${stamp}${rand}${extra}`.slice(0, 32);
+}
+
+// 微信消息推送验签：将 token、timestamp、nonce 字典序排序后拼接，做 SHA1。
+// 官方测试向量：token=AAAAA,timestamp=1714036504,nonce=1514711492 → f464b24fc39322e44b38aa78f5edd27bd1441696
+function calcPushSignature(token, timestamp, nonce) {
+    const arr = [String(token == null ? '' : token), String(timestamp == null ? '' : timestamp), String(nonce == null ? '' : nonce)];
+    arr.sort();
+    return crypto.createHash('sha1').update(arr.join(''), 'utf8').digest('hex');
+}
+
+// 解析微信推送体：优先 JSON；XML 用零依赖正则解析（字段是扁平/简单嵌套，标签名唯一）。
+// 返回普通对象；无法解析返回 null。
+function parsePushBody(raw) {
+    if (raw == null) return null;
+    if (typeof raw === 'object') return raw;
+    const text = String(raw).trim();
+    if (!text) return null;
+    if (text[0] === '{') {
+        try { return JSON.parse(text); } catch (e) { return null; }
+    }
+    if (text[0] === '<') {
+        const out = {};
+        // 逐字段精确匹配叶子节点：值不允许再含 '<'，避免外层容器（如 <xml>）吞并内层。
+        const re = /<([A-Za-z_][\w.]*)>(?:<!\[CDATA\[([^<]*?)\]\]>|([^<]*))<\/\1>/g;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+            if (m[1] === 'xml') continue;
+            out[m[1]] = m[2] != null ? m[2] : (m[3] || '');
+        }
+        return Object.keys(out).length ? out : null;
+    }
+    return null;
+}
+
+// 构造 query_order 的 B 端请求体（原始字符串，签名必须用它，不能重新格式化）。
+function buildQueryBody(openid, orderId, env) {
+    return JSON.stringify({
+        openid: String(openid || ''),
+        env: env != null ? Number(env) : ENV_ONLINE,
+        order_id: String(orderId || ''),
+    });
+}
+
 module.exports = {
-    MODE_GOODS, ENV_ONLINE, CURRENCY_CNY, URI_CLIENT,
+    MODE_GOODS, ENV_ONLINE, CURRENCY_CNY, URI_CLIENT, URI_QUERY_ORDER,
     hmacSha256Hex, buildSignData, calcPaySig, calcSignature,
     calcBPaySig, buildPayData, isConfigured,
     GOODS_CATALOG_PATH, loadGoodsCatalog, findGoodsByPriceFen,
+    buildOutTradeNo, calcPushSignature, parsePushBody, buildQueryBody,
 };

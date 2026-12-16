@@ -27,21 +27,30 @@ function openidFromRequest(req) {
     return verifyToken(match[1].trim());
 }
 
-// code → openid。
+// code → { openid, sessionKey }。
 // - 生产：配置 WX_APPID / WX_SECRET 后走微信官方 code2session。
+//   session_key 是虚拟支付「用户态签名 signature」的密钥，登录时必须留存，下单时按 openid 取回。
 // - 兼容：未配置密钥时，code 以 wx: 开头则原样作为 openid（迁移后老用户凭此恢复身份）；
-//   否则用 code 的稳定哈希生成 openid（开发者工具 / 本地联调）。
-async function codeToOpenid(code) {
+//   否则用 code 的稳定哈希生成 openid（开发者工具 / 本地联调），并给一个稳定的伪 sessionKey，
+//   便于本地联调签名链路；真实下单仍以服务端配置的 AppKey 环境为准。
+async function codeToSession(code) {
     if (!code || typeof code !== 'string') throw new Error('缺少登录 code');
     if (WX_APPID && WX_SECRET) {
         const url = `https://api.weixin.qq.com/sns/jscode2session?appid=${encodeURIComponent(WX_APPID)}&secret=${encodeURIComponent(WX_SECRET)}&js_code=${encodeURIComponent(code)}&grant_type=authorization_code`;
         const resp = await fetch(url);
         const data = await resp.json();
         if (!data.openid) throw new Error(data.errmsg || '微信登录失败');
-        return `wx:${data.openid}`;
+        return { openid: `wx:${data.openid}`, sessionKey: data.session_key || '' };
     }
-    if (code.startsWith('wx:')) return code;
-    return `wx:dev_${crypto.createHash('sha256').update(code).digest('hex').slice(0, 24)}`;
+    if (code.startsWith('wx:')) return { openid: code, sessionKey: '' };
+    const hash = crypto.createHash('sha256').update(code).digest('hex').slice(0, 24);
+    return { openid: `wx:dev_${hash}`, sessionKey: `dev_session_${hash}` };
+}
+
+// 兼容旧调用：只要 openid 的地方仍走这里，行为与改造前一致。
+async function codeToOpenid(code) {
+    const session = await codeToSession(code);
+    return session.openid;
 }
 
 // 读取会员档案并计算访问状态，形状对齐小程序 utils/guard.js 的 access()。
@@ -104,6 +113,6 @@ function requireAdmin(req, res, next) {
 }
 
 module.exports = {
-    signToken, verifyToken, openidFromRequest, codeToOpenid,
+    signToken, verifyToken, openidFromRequest, codeToOpenid, codeToSession,
     loadAccess, attachAccess, requireLogin, requireActive, requireAdmin,
 };
