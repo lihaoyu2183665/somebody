@@ -18,6 +18,7 @@ app.use('/api/members', require('./routes/members'));
 app.use('/api/data', require('./routes/data'));
 app.use('/api/payment', require('./routes/payment'));
 app.use('/api/virtualpay', require('./routes/virtualpay'));
+app.use('/api/trips', require('./routes/trips'));
 app.use('/api/storage', require('./routes/storage'));
 app.use('/api/stats', require('./routes/stats'));
 

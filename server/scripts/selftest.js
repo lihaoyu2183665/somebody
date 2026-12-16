@@ -552,5 +552,22 @@ check(adminJs.indexOf('function peopleDetailHtml(table, row)') >= 0
 check(read('../deploy-cloud/public/admin/app.js') === adminJs,
     '网页后台：deploy-cloud 云端副本与 server 后台脚本一致');
 
+// 活动人数限制：公开人数统计接口 + 服务端下单名额校验（防超卖）。
+const capacitySrc = read('src/capacity.js');
+const tripsRouteSrc = read('src/routes/trips.js');
+check(capacitySrc.indexOf('COALESCE(SUM(quantity),0)') >= 0
+    && capacitySrc.indexOf('full:') >= 0
+    && capacitySrc.indexOf('capacity <= 0') >= 0,
+    '人数限制：按订单 quantity 求和统计已报名人数，capacity<=0 视为不限');
+check(capacitySrc.indexOf('enrolled + add > state.capacity') >= 0
+    && capacitySrc.indexOf('checkCapacity') >= 0,
+    '人数限制：checkCapacity 在新增人数超出名额时拒绝');
+check(tripsRouteSrc.indexOf("/:id/enrollment") >= 0
+    && read('src/index.js').indexOf("routes/trips") >= 0,
+    '人数限制：公开报名人数接口 /api/trips/:id/enrollment 已挂载');
+check(vpRoute.indexOf('capacity.checkCapacity(tripId, quantity)') >= 0
+    && vpRoute.indexOf('if (!cap.ok) return res.json(fail(cap.reason))') >= 0,
+    '人数限制：在线下单建单前校验名额，超员不建单不拉起支付');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

@@ -166,6 +166,9 @@ Page({
         guest: false,
         actHint: '',
         isKids: false,
+        enrollment: null,
+        enrolledText: '',
+        capacityFull: false,
         participants: [],
         extraParticipants: [],
         riskVisible: false,
@@ -194,15 +197,17 @@ Page({
         const isAdmin = access.isAdmin;
         // 先读取活动本身：青少年儿童（kids）活动是开放页面，未注册访客也可浏览详情与价格，
         // 但报名、收款与名单信息一律不下发，报名入口保持门禁。其余活动仍沿用详情门禁。
-        const [tripResult, optionResult, orderResult, settingsResult, memberResult, vpayResult] = await Promise.all([
+        const [tripResult, optionResult, orderResult, settingsResult, memberResult, vpayResult, enrollmentResult] = await Promise.all([
             api.get('trip_activities', id),
             api.list('trip_price_options', { filters: [{ column: 'trip_id', value: id }], order: 'sort_order', ascending: true, limit: 50 }),
             api.list('trip_orders', { filters: [{ column: 'trip_id', value: id }], order: 'created_at', ascending: true, limit: 100 }),
             isAdmin ? api.getPaymentSettings() : Promise.resolve({ data: {}, error: null }),
             isAdmin ? api.list('members', { limit: 200 }) : Promise.resolve({ data: [], error: null }),
             api.vpayReadiness(),
+            api.tripEnrollment(id),
         ]);
         const vpayReady = !vpayResult.error && !!(vpayResult.data && vpayResult.data.ready);
+        const enrollment = (!enrollmentResult.error && enrollmentResult.data) ? enrollmentResult.data : null;
         if (tripResult.error || !tripResult.data) {
             this.setData({ loading: false, error: tripResult.error ? tripResult.error.message : '活动已不存在' });
             return;
@@ -262,6 +267,11 @@ Page({
             paid: orders.filter(row => row.isPaid).length,
             totalAmount: ui.money(orders.reduce((sum, row) => sum + Number(row.amount || 0), 0)),
         };
+        const enrolledText = enrollment
+            ? (enrollment.unlimited
+                ? `已报名 ${enrollment.enrolled} 人 · 名额不限`
+                : `已报名 ${enrollment.enrolled} / 限 ${enrollment.capacity} 人`)
+            : '';
         const patch = {
             loading: false,
             trip,
@@ -269,6 +279,9 @@ Page({
             orders,
             people,
             rosterCounts,
+            enrollment,
+            enrolledText,
+            capacityFull: !!(enrollment && enrollment.full),
             detailPerson: null,
             myOrders: decorated.filter(row => row.owner_id === userId),
             selectedId: selected,
@@ -597,6 +610,17 @@ Page({
         if (invalid) {
             ui.toast(invalid);
             return;
+        }
+        // 名额校验：建单即占位，报名人数不得超出剩余名额（服务端下单也会再校验一次防超卖）。
+        const enrollment = this.data.enrollment;
+        if (enrollment && !enrollment.unlimited) {
+            const count = this.signupCount();
+            if (enrollment.full || count > enrollment.remaining) {
+                ui.toast(enrollment.remaining > 0
+                    ? `剩余名额仅 ${enrollment.remaining} 人，本次报名 ${count} 人超出上限`
+                    : '本活动名额已满');
+                return;
+            }
         }
         // 表单校验通过后才弹风险告知书；真正的落库由确认按钮 onAgreeRisk 完成。
         this.setData({ riskVisible: true, riskAgreed: false });

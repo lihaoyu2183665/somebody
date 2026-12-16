@@ -19,6 +19,7 @@
                 <text class="tag-official" wx:if="{{trip.is_official}}">俱乐部官方</text>
                 <text class="chip" wx:else>俱乐部活动</text>
                 <text class="chip chip-muted">限 {{trip.capacity}} 人</text>
+                <text class="chip {{capacityFull ? 'chip-warn' : 'chip-ok'}}" wx:if="{{enrolledText}}">{{enrolledText}}{{capacityFull ? ' · 已满' : ''}}</text>
             </view>
             <view class="divider"></view>
             <view class="info-row">
@@ -244,6 +245,7 @@
 
     <view class="footer-bar" wx:if="{{!loading && !error}}">
         <button class="btn btn-primary" wx:if="{{!canAct}}" bindtap="onLogin">{{guest ? '登录 / 注册后报名' : '审核通过后可报名'}}</button>
+        <button class="btn btn-neutral" wx:elif="{{capacityFull}}" disabled>名额已满</button>
         <button class="btn btn-primary" wx:elif="{{trip.isOpen}}" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">{{isKids ? '为儿童报名并提交' : '提交报名并生成订单'}}</button>
         <button class="btn btn-neutral" wx:else>报名已结束</button>
     </view>

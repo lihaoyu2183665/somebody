@@ -1585,6 +1585,23 @@ assert.deepStrictEqual(
     check(detailLogicNow.indexOf("result.data.payment_status === 'paid'") >= 0,
         'front-end confirms paid via backend order status, not pay success callback');
 
+    // 活动人数限制：报名界面展示已报名人数、满员禁用报名、提交前拦截。
+    const detailViewNow = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.wxml'), 'utf8');
+    check(apiSrc.indexOf('function tripEnrollment') >= 0
+        && apiSrc.indexOf('/api/trips/${tripId}/enrollment') >= 0,
+        'api exposes public trip enrollment query');
+    check(detailLogicNow.indexOf('api.tripEnrollment(id)') >= 0
+        && detailLogicNow.indexOf('capacityFull: !!(enrollment && enrollment.full)') >= 0
+        && detailLogicNow.indexOf('enrolledText') >= 0,
+        'trip detail loads enrollment and derives full state');
+    check(detailLogicNow.indexOf('enrollment.full || count > enrollment.remaining') >= 0
+        && detailLogicNow.indexOf('本次报名 ${count} 人超出上限') >= 0,
+        'trip detail blocks signup when capacity exceeded');
+    check(detailViewNow.indexOf('{{enrolledText}}') >= 0
+        && detailViewNow.indexOf('wx:elif="{{capacityFull}}"') >= 0
+        && detailViewNow.indexOf('名额已满') >= 0,
+        'trip detail shows enrolled count and disables signup when full');
+
     // 多人报名（一条订单多人，整单一次付）：解析、名单按人展开、前端/后端接线。
     const multiRow = {
         id: 99, trip_id: 8, owner_id: 'u1', owner_name: '代报名',

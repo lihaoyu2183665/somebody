@@ -14,6 +14,7 @@ const config = require('../config');
 const { pool, normalizeRow } = require('../db');
 const { requireActive, requireAdmin } = require('../auth');
 const vp = require('../virtual-pay');
+const capacity = require('../capacity');
 
 const router = express.Router();
 const ok = data => ({ data, error: null });
@@ -96,6 +97,10 @@ router.post('/order', requireActive, async (req, res) => {
         // 人数以服务端解析出的报名人明细为准，不信任前端单独传的 quantity（防篡改少付）。
         const quantity = participants.length ? participants.length : Math.max(1, Math.floor(Number(body.quantity) || 1));
         if (!tripId || !optionId) return res.json(fail('缺少活动或价格档位'));
+
+        // 名额校验：建单即占位，超出总名额直接拒绝，不建单也不拉起支付（防超卖）。
+        const cap = await capacity.checkCapacity(tripId, quantity);
+        if (!cap.ok) return res.json(fail(cap.reason));
 
         // 服务端读档位真实单价，杜绝前端篡改金额。
         const [options] = await pool.execute(

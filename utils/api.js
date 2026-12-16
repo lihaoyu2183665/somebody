@@ -147,6 +147,11 @@ async function vpayQuery(orderId) {
     return request('/api/virtualpay/query', { method: 'POST', data: { order_id: orderId } });
 }
 
+// 活动报名人数（公开，不含任何个人信息）：{capacity, enrolled, remaining, full, unlimited}。
+async function tripEnrollment(tripId) {
+    return request(`/api/trips/${tripId}/enrollment`);
+}
+
 async function updateMember(patch) {
     const result = await request('/api/members/me', { method: 'PATCH', data: patch });
     if (!result.error && result.data && getApp()) getApp().globalData.member = result.data;
@@ -252,7 +257,7 @@ module.exports = {
     cloud, database, getSession, ensureMember, updateMember,
     reviewMember, submitForReview, withdrawReview, setMemberRole, deleteMember,
     reviewContent, getPaymentSettings, savePaymentSettings, setOrderPaid,
-    vpayReadiness, vpayOrder, vpayQuery,
+    vpayReadiness, vpayOrder, vpayQuery, tripEnrollment,
     list, get, create, update, remove,
     signInWithWechat, signOut, uploadImages, uploadAvatar, removeImage, signedUrls, signedUrlsWithThumb,
 };
