@@ -239,10 +239,13 @@ check(adminJs.indexOf("localStorage.setItem('ski_admin_token'") < 0
 // 登录页密码框「显示/隐藏」切换：按钮切换 type，仍为手动登录、不涉及凭证存储。
 check(adminHtml.indexOf('id="pwdToggle"') >= 0
     && adminHtml.indexOf('id="loginPass" type="password"') >= 0
+    && adminHtml.indexOf('class="eye-icon eye-open"') >= 0
+    && adminHtml.indexOf('class="eye-icon eye-closed"') >= 0
     && adminJs.indexOf('function toggleLoginPassword') >= 0
     && adminJs.indexOf("input.type = show ? 'text' : 'password'") >= 0
-    && read('public/admin/style.css').indexOf('.pwd-toggle') >= 0,
-    '后台登录密码框提供显示/隐藏切换按钮');
+    && adminJs.indexOf("btn.classList.toggle('is-visible', show)") >= 0
+    && read('public/admin/style.css').indexOf('.pwd-toggle.is-visible .eye-open') >= 0,
+    '后台登录密码框提供眼睛图标显示/隐藏切换按钮');
 // 修改后台登录密码：仅超管，模块共用，哈希持久化。
 const adminPwdMod = read('src/admin-password.js');
 check(adminPwdMod.indexOf('scryptSync') >= 0 && adminPwdMod.indexOf('timingSafeEqual') >= 0
