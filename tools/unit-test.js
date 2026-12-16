@@ -128,14 +128,15 @@ const root = path.join(__dirname, '..');
 ['pages', 'utils', 'components'].forEach(dir => collect(path.join(root, dir)));
 sourceFiles.push(path.join(root, 'app.js'));
 // 密钥/签名算法属于服务端机密，前端任何文件都不得出现（防泄露）。
-const secretLeak = /paySig|pay_sig|offerId|appKey|session_key|sessionKey|createHmac|HMAC-SHA256|VPAY_APP_KEY/;
+// paySig 用单词边界排除 paySign（后者是 wx.requestPayment 必传字段，非密钥）。
+const secretLeak = /paySig\b|pay_sig|offerId|appKey|session_key|sessionKey|createHmac|HMAC-SHA256|VPAY_APP_KEY|apiV3Key|WPAY_API_KEY/;
 const leakOffenders = sourceFiles.filter(file => secretLeak.test(fs.readFileSync(file, 'utf8')));
 eq(leakOffenders.length, 0, 'no payment secret in frontend: ' + leakOffenders.join(','));
 // 支付 SDK 调用只允许集中在 utils/payment.js 的集中封装里，页面不得直接调用。
-const sdkCall = /requestVirtualPayment/;
+const sdkCall = /requestVirtualPayment|wx\.requestPayment/;
 const sdkOffenders = sourceFiles.filter(file => sdkCall.test(fs.readFileSync(file, 'utf8'))
     && path.basename(file) !== 'payment.js');
-eq(sdkOffenders.length, 0, 'virtual payment SDK centralized in utils/payment.js only: ' + sdkOffenders.join(','));
+eq(sdkOffenders.length, 0, 'payment SDK centralized in utils/payment.js only: ' + sdkOffenders.join(','));
 const genderOptionOffenders = sourceFiles.filter(file => /保密|其他 \/ 保密/.test(fs.readFileSync(file, 'utf8')));
 eq(genderOptionOffenders.length, 0, 'no confidential gender option: ' + genderOptionOffenders.join(','));
 const maskOffenders = sourceFiles.filter(file => /maskIdCard|脱敏/.test(fs.readFileSync(file, 'utf8')));
@@ -1575,13 +1576,18 @@ assert.deepStrictEqual(
     eq(payment.compareVersion('8.0.68', '8.0.68'), 0, 'version compare equal');
     const detailLogicNow = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.js'), 'utf8');
     check(detailLogicNow.indexOf('api.vpayReadiness()') >= 0
-        && detailLogicNow.indexOf('vpayReady') >= 0
-        && detailLogicNow.indexOf('const onlineEnabled = raw.payment_method === \'online\' && vpayReady') >= 0,
-        'trip detail gates online pay by server readiness');
-    check(detailLogicNow.indexOf('api.vpayOrder(payload)') >= 0
-        && detailLogicNow.indexOf('payment.requestVirtualPay(orderResult.data.payData)') >= 0
+        && detailLogicNow.indexOf('api.wxpayReadiness()') >= 0
+        && detailLogicNow.indexOf('const payChannel = wxpayReady') >= 0
+        && detailLogicNow.indexOf('const onlineEnabled = raw.payment_method === \'online\' && !!payChannel') >= 0,
+        'trip detail gates online pay by either payment channel readiness');
+    check(detailLogicNow.indexOf('api.wxpayOrder(payload)') >= 0
+        && detailLogicNow.indexOf('payment.requestWxPay(payCredential)') >= 0
+        && detailLogicNow.indexOf('api.wxpayQuery(orderId)') >= 0
         && detailLogicNow.indexOf('waitOrderPaid') >= 0,
-        'trip detail places order then launches pay and polls status');
+        'trip detail places wxpay order, launches cashier and polls status');
+    check(detailLogicNow.indexOf('api.vpayOrder(payload)') >= 0
+        && detailLogicNow.indexOf('payment.requestVirtualPay(payCredential)') >= 0,
+        'trip detail keeps virtual pay fallback');
     check(detailLogicNow.indexOf("result.data.payment_status === 'paid'") >= 0,
         'front-end confirms paid via backend order status, not pay success callback');
 

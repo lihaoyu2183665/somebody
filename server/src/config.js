@@ -32,4 +32,15 @@ module.exports = {
         // 发货回调对外地址（仅用于返回给前端展示/日志，不参与签名）。
         notifyUrl: process.env.VPAY_NOTIFY_URL || '',
     },
+    // 普通微信支付（JSAPI）——线下实体服务收款，iOS 也走普通收银台，不受苹果 IAP 限制。
+    // 支持 v3（RSA，需 APIv3 密钥 + 商户证书序列号 + 商户私钥文件）与 v2（MD5/HMAC，仅需 32 位 API 密钥）。
+    // 两者都配置时优先 v3；敏感值只走环境变量与服务器私钥文件，不入库不进 Git。
+    wxPay: {
+        mchId: process.env.WPAY_MCH_ID || '',
+        apiKey: process.env.WPAY_API_KEY || '',        // v2：商户平台设置的 32 位 API 密钥
+        apiV3Key: process.env.WPAY_API_V3_KEY || '',   // v3：APIv3 密钥（32 位）
+        certSerial: process.env.WPAY_CERT_SERIAL || '',// v3：商户证书序列号
+        privateKeyPath: process.env.WPAY_PRIVATE_KEY_PATH || '', // v3：商户私钥 apiclient_key.pem 绝对路径
+        notifyUrl: process.env.WPAY_NOTIFY_URL || '',
+    },
 };

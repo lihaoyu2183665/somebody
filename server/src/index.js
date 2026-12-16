@@ -7,7 +7,12 @@ const { attachAccess } = require('./auth');
 
 const app = express();
 
-app.use(express.json({ limit: '2mb' }));
+// 支付回调需用原始报文体验签：在 json 解析前先以纯文本捕获（v2 XML / v3 JSON 通吃）。
+app.use('/api/wxpay/notify', express.text({ type: '*/*', limit: '1mb' }), (req, res, next) => {
+    req.rawBody = typeof req.body === 'string' ? req.body : '';
+    next();
+});
+app.use(express.json({ limit: '2mb', verify: (req, res, buf) => { req.rawBody = buf.toString('utf8'); } }));
 app.use(express.urlencoded({ extended: true }));
 
 // 所有 /api 请求都先解析登录态与会员档案（替代 RLS 的身份上下文）。
@@ -18,6 +23,7 @@ app.use('/api/members', require('./routes/members'));
 app.use('/api/data', require('./routes/data'));
 app.use('/api/payment', require('./routes/payment'));
 app.use('/api/virtualpay', require('./routes/virtualpay'));
+app.use('/api/wxpay', require('./routes/wxpay'));
 app.use('/api/trips', require('./routes/trips'));
 app.use('/api/storage', require('./routes/storage'));
 app.use('/api/stats', require('./routes/stats'));

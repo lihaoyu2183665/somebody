@@ -147,6 +147,19 @@ async function vpayQuery(orderId) {
     return request('/api/virtualpay/query', { method: 'POST', data: { order_id: orderId } });
 }
 
+// 普通微信支付（JSAPI）：能力就绪、下单（返回 payParams）、兜底查单。
+async function wxpayReadiness() {
+    return request('/api/wxpay/readiness');
+}
+
+async function wxpayOrder(payload) {
+    return request('/api/wxpay/order', { method: 'POST', data: payload });
+}
+
+async function wxpayQuery(orderId) {
+    return request('/api/wxpay/query', { method: 'POST', data: { order_id: orderId } });
+}
+
 // 活动报名人数（公开，不含任何个人信息）：{capacity, enrolled, remaining, full, unlimited}。
 async function tripEnrollment(tripId) {
     return request(`/api/trips/${tripId}/enrollment`);
@@ -262,7 +275,7 @@ module.exports = {
     cloud, database, getSession, ensureMember, updateMember,
     reviewMember, submitForReview, withdrawReview, setMemberRole, deleteMember,
     reviewContent, getPaymentSettings, savePaymentSettings, setOrderPaid,
-    vpayReadiness, vpayOrder, vpayQuery, tripEnrollment, tripRoster,
+    vpayReadiness, vpayOrder, vpayQuery, wxpayReadiness, wxpayOrder, wxpayQuery, tripEnrollment, tripRoster,
     list, get, create, update, remove,
     signInWithWechat, signOut, uploadImages, uploadAvatar, removeImage, signedUrls, signedUrlsWithThumb,
 };

@@ -221,17 +221,21 @@ Page({
         const isAdmin = access.isAdmin;
         // 先读取活动本身：青少年儿童（kids）活动是开放页面，未注册访客也可浏览详情与价格，
         // 但报名、收款与名单信息一律不下发，报名入口保持门禁。其余活动仍沿用详情门禁。
-        const [tripResult, optionResult, orderResult, settingsResult, memberResult, vpayResult, enrollmentResult, rosterResult] = await Promise.all([
+        const [tripResult, optionResult, orderResult, settingsResult, memberResult, vpayResult, wxpayResult, enrollmentResult, rosterResult] = await Promise.all([
             api.get('trip_activities', id),
             api.list('trip_price_options', { filters: [{ column: 'trip_id', value: id }], order: 'sort_order', ascending: true, limit: 50 }),
             api.list('trip_orders', { filters: [{ column: 'trip_id', value: id }], order: 'created_at', ascending: true, limit: 100 }),
             isAdmin ? api.getPaymentSettings() : Promise.resolve({ data: {}, error: null }),
             isAdmin ? api.list('members', { limit: 200 }) : Promise.resolve({ data: [], error: null }),
             api.vpayReadiness(),
+            api.wxpayReadiness(),
             api.tripEnrollment(id),
             api.tripRoster(id),
         ]);
         const vpayReady = !vpayResult.error && !!(vpayResult.data && vpayResult.data.ready);
+        // 优先普通微信支付（线下服务，iOS 也走收银台）；未就绪时回退虚拟支付。
+        const wxpayReady = !wxpayResult.error && !!(wxpayResult.data && wxpayResult.data.ready);
+        const payChannel = wxpayReady ? 'wxpay' : (vpayReady ? 'vpay' : '');
         const enrollment = (!enrollmentResult.error && enrollmentResult.data) ? enrollmentResult.data : null;
         const rosterAvatars = (!rosterResult.error && rosterResult.data)
             ? await buildRosterAvatars(rosterResult.data.list) : [];
@@ -259,9 +263,9 @@ Page({
         this.setData({ gate: null, canAct, isKids, guest, actHint });
         const settings = (!settingsResult.error && settingsResult.data) ? settingsResult.data : {};
         const readiness = payment.readiness();
-        // 在线支付是否真正可用：活动标记 online 且服务端能力就绪（vpayReady）。
-        const onlineEnabled = raw.payment_method === 'online' && vpayReady;
-        const degraded = raw.payment_method === 'online' && !vpayReady;
+        // 在线支付是否真正可用：活动标记 online 且任一支付通道就绪（优先普通支付）。
+        const onlineEnabled = raw.payment_method === 'online' && !!payChannel;
+        const degraded = raw.payment_method === 'online' && !payChannel;
         const trip = Object.assign({}, raw, {
             statusText: ui.statusLabel(raw.status),
             isOpen: raw.status === 'open',
@@ -317,6 +321,8 @@ Page({
             selectedId: selected,
             userId,
             vpayReady,
+            wxpayReady,
+            payChannel,
             onlineEnabled,
             isAdmin,
             adminName: (access.member && access.member.display_name) || '俱乐部管理员',
@@ -769,13 +775,18 @@ Page({
                 participant_gender: gender,
                 note: this.data.note.trim(),
             };
-            const orderResult = await api.vpayOrder(payload);
-            if (orderResult.error || !orderResult.data || !orderResult.data.payData) {
+            // 优先普通微信支付（线下服务，iOS 无需苹果 IAP）；未就绪回退虚拟支付。
+            const useWxpay = this.data.payChannel === 'wxpay';
+            const orderResult = useWxpay ? await api.wxpayOrder(payload) : await api.vpayOrder(payload);
+            const payCredential = useWxpay ? (orderResult.data && orderResult.data.payParams) : (orderResult.data && orderResult.data.payData);
+            if (orderResult.error || !orderResult.data || !payCredential) {
                 this.setData({ submitting: false });
                 ui.toast((orderResult.error && orderResult.error.message) || '下单失败，请稍后再试');
                 return;
             }
-            const payResult = await payment.requestVirtualPay(orderResult.data.payData);
+            const payResult = useWxpay
+                ? await payment.requestWxPay(payCredential)
+                : await payment.requestVirtualPay(payCredential);
             this.setData({ submitting: false });
             if (!payResult.ok) {
                 ui.toast(payResult.reason || '支付未完成，订单已保留，可联系管理员处理');
@@ -783,8 +794,9 @@ Page({
                 this.load();
                 return;
             }
-            // 前端 success 不作为发货依据；轮询后端订单状态确认（推送可能稍晚到达）。
+            // 前端 success 不作为发货依据；普通支付先让服务端主动查单兜底（回调可能延迟），再轮询订单状态。
             const orderId = orderResult.data.order && orderResult.data.order.id;
+            if (useWxpay && orderId) await api.wxpayQuery(orderId);
             const paid = await this.waitOrderPaid(orderId);
             ui.success(paid ? `支付成功，${quantity} 人报名生效` : '已发起支付，到账状态请稍后在报名列表中查看');
             this.setData({ note: '', riskAgreed: false, extraParticipants: [] });

@@ -579,5 +579,38 @@ check(tripsRouteSrc.indexOf('function maskNickname') >= 0
     && tripsRouteSrc.indexOf('phone') < 0,
     '报名者头像墙：昵称脱敏，不返回实名/身份证/手机号');
 
+// 普通微信支付（JSAPI）——线下实体服务收款，iOS 无需苹果 IAP。
+const wxpaySrc = read('src/wxpay.js');
+const wxpayRouteSrc = read('src/routes/wxpay.js');
+const wxpay = require('../src/wxpay');
+check(read('src/index.js').indexOf("routes/wxpay") >= 0
+    && wxpayRouteSrc.indexOf("router.post('/order'") >= 0
+    && wxpayRouteSrc.indexOf("router.post('/notify'") >= 0
+    && wxpayRouteSrc.indexOf("router.post('/query'") >= 0
+    && wxpayRouteSrc.indexOf("router.get('/readiness'") >= 0,
+    '普通支付：/api/wxpay 下单、回调、查单、就绪接口已挂载');
+check(wxpaySrc.indexOf('WECHATPAY2-SHA256-RSA2048') >= 0
+    && wxpaySrc.indexOf("crypto.createSign('RSA-SHA256')") >= 0
+    && wxpaySrc.indexOf('aes-256-gcm') >= 0
+    && wxpaySrc.indexOf('v3Auth') >= 0
+    && wxpaySrc.indexOf('v2Sign') >= 0,
+    '普通支付：v3 RSA 签名+回调解密与 v2 MD5 签名双模式');
+check(wxpayRouteSrc.indexOf('capacity.checkCapacity(tripId, quantity)') >= 0
+    && wxpayRouteSrc.indexOf('verifyNotify') >= 0
+    && wxpayRouteSrc.indexOf("payment_status='paid'") >= 0,
+    '普通支付：下单校验名额、回调验签后幂等发货');
+// v2 签名与 XML 解析纯函数（固定向量，不依赖真实密钥）。
+const sample = { appid: 'wx123', mch_id: '123', total_fee: '100', nonce_str: 'abc' };
+const signed = wxpay._v2Sign(sample, 'testkey');
+check(typeof signed === 'string' && /^[0-9A-F]{32}$/.test(signed)
+    && wxpay._v2Sign(sample, 'testkey') === signed
+    && wxpay._v2Sign(sample, 'otherkey') !== signed,
+    '普通支付：v2 MD5 签名稳定且随密钥变化');
+check(wxpay._parseXml('<xml><return_code><![CDATA[SUCCESS]]></return_code><total_fee>100</total_fee></xml>').return_code === 'SUCCESS'
+    && wxpay._parseXml('<xml><total_fee>100</total_fee></xml>').total_fee === '100',
+    '普通支付：XML 回调解析（CDATA 与纯文本）');
+check(wxpay.mode() === null,
+    '普通支付：未配置商户号时 mode 为 null，前端走线下/回退不误拉起');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

@@ -232,6 +232,24 @@ function decorateOrder(row) {
     });
 }
 
+// 拉起普通微信支付收银台（JSAPI）——线下实体服务收款，iOS 也走普通支付，不受苹果 IAP 限制。
+// payParams 由服务端 JSAPI 下单返回；返回 Promise：resolve({ok:true}) / resolve({ok:false,reason})。
+function requestWxPay(payParams) {
+    return new Promise(resolve => {
+        if (!payParams || !payParams.paySign) return resolve({ ok: false, reason: '缺少支付参数' });
+        wx.requestPayment(Object.assign({}, payParams, {
+            success() { resolve({ ok: true }); },
+            fail(err) {
+                const code = err && err.errCode;
+                const map = {
+                    [-2]: '已取消支付', [-1]: '支付失败',
+                };
+                resolve({ ok: false, reason: map[code] || ((err && err.errMsg) || '支付未完成') });
+            },
+        }));
+    });
+}
+
 module.exports = {
     GATEWAY,
     CHECKLIST,
@@ -245,6 +263,6 @@ module.exports = {
     paymentTone,
     paymentHint,
     buildOutTradeNo,
-    compareVersion, checkPayEnvironment, requestVirtualPay,
+    compareVersion, checkPayEnvironment, requestVirtualPay, requestWxPay,
     decorateOrder,
 };
