@@ -66,15 +66,19 @@
             </view>
         </view>
 
-        <!-- 已报名人员头像墙：所有人可见，头像 + 匿名昵称 + 报名人数，横向可滑动。 -->
+        <!-- 已报名人员头像墙：所有人可见，可点标题收起折叠，避免横向头像一直滑动。 -->
         <view class="section">
             <view class="section-head-between">
-                <text class="section-title"><text class="section-mark"></text>已报名人员</text>
-                <text class="more-link" bindtap="onToggleRoster">{{rosterExpanded ? '收起' : '查看更多'}} ›</text>
+                <text class="section-title" bindtap="onToggleWall"><text class="section-mark"></text>已报名人员<text class="wall-arrow">{{wallCollapsed ? '▸' : '▾'}}</text></text>
+                <text class="more-link" wx:if="{{!wallCollapsed}}" bindtap="onToggleRoster">{{rosterExpanded ? '收起' : '查看更多'}} ›</text>
             </view>
         </view>
         <view class="card roster-wall-card">
-            <view class="roster-wall" wx:if="{{rosterAvatars.length > 0}}">
+            <view class="roster-collapsed" wx:if="{{wallCollapsed}}" bindtap="onToggleWall">
+                <text>已报名 {{rosterTotalPeople}} 人 · {{rosterAvatars.length}} 位雪友</text>
+                <text class="more-link">展开 ›</text>
+            </view>
+            <view class="roster-wall" wx:elif="{{rosterAvatars.length > 0}}">
                 <view class="roster-avatar-item" wx:for="{{rosterAvatars}}" wx:key="key">
                     <view class="avatar roster-avatar {{item.avatarClass}}">
                         <image wx:if="{{item.photoUrl}}" class="avatar-photo" src="{{item.photoUrl}}" mode="aspectFill" />
@@ -88,8 +92,8 @@
             <view class="muted" wx:else>还没有人报名，快来抢占第一个名额</view>
         </view>
 
-        <!-- 展开区：管理员看实名名单 + 导出；会员看匿名报名列表。 -->
-        <block wx:if="{{rosterExpanded}}">
+        <!-- 展开区：管理员看实名名单 + 导出；会员看匿名报名列表。头像墙折叠时一并收起。 -->
+        <block wx:if="{{rosterExpanded && !wallCollapsed}}">
             <block wx:if="{{isAdmin}}">
                 <!-- 管理员实名名单与导出。 -->
                 <view class="section">

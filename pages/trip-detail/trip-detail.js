@@ -190,7 +190,9 @@ Page({
         enrolledText: '',
         capacityFull: false,
         rosterAvatars: [],
+        rosterTotalPeople: 0,
         rosterExpanded: false,
+        wallCollapsed: false,
         participants: [],
         extraParticipants: [],
         riskVisible: false,
@@ -233,6 +235,7 @@ Page({
         const enrollment = (!enrollmentResult.error && enrollmentResult.data) ? enrollmentResult.data : null;
         const rosterAvatars = (!rosterResult.error && rosterResult.data)
             ? await buildRosterAvatars(rosterResult.data.list) : [];
+        const rosterTotalPeople = (!rosterResult.error && rosterResult.data && rosterResult.data.totalPeople) || 0;
         if (tripResult.error || !tripResult.data) {
             this.setData({ loading: false, error: tripResult.error ? tripResult.error.message : '活动已不存在' });
             return;
@@ -308,6 +311,7 @@ Page({
             enrolledText,
             capacityFull: !!(enrollment && enrollment.full),
             rosterAvatars,
+            rosterTotalPeople,
             detailPerson: null,
             myOrders: decorated.filter(row => row.owner_id === userId),
             selectedId: selected,
@@ -500,6 +504,12 @@ Page({
             return;
         }
         wx.switchTab({ url: '/pages/mine/mine' });
+    },
+
+    // 「已报名人员」头像墙：点标题收起/展开头像墙，折叠时同步收起名单展开区，避免横向头像一直滑动。
+    onToggleWall() {
+        const wallCollapsed = !this.data.wallCollapsed;
+        this.setData({ wallCollapsed, rosterExpanded: wallCollapsed ? false : this.data.rosterExpanded });
     },
 
     // 「已报名人员」头像墙：点「查看更多」展开/收起完整名单（管理员看实名卡片，会员看匿名列表）。

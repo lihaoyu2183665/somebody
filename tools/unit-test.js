@@ -1618,6 +1618,16 @@ assert.deepStrictEqual(
         && detailViewNow.indexOf('bindtap="onToggleRoster"') >= 0
         && detailViewNow.indexOf('{{item.peopleText}}') >= 0,
         'trip detail shows avatar wall with more toggle');
+    check(detailLogicNow.indexOf('wallCollapsed: false') >= 0
+        && detailLogicNow.indexOf('onToggleWall()') >= 0
+        && detailLogicNow.indexOf('rosterExpanded: wallCollapsed ? false') >= 0
+        && detailLogicNow.indexOf('rosterTotalPeople = ') >= 0,
+        'trip detail collapses avatar wall and collapses list together');
+    check(detailViewNow.indexOf('bindtap="onToggleWall"') >= 0
+        && detailViewNow.indexOf('class="roster-collapsed"') >= 0
+        && detailViewNow.indexOf('{{rosterTotalPeople}} 人 · {{rosterAvatars.length}} 位雪友') >= 0
+        && detailViewNow.indexOf('rosterExpanded && !wallCollapsed') >= 0,
+        'trip detail shows collapsed summary and hides expanded list when wall collapsed');
 
     // 多人报名（一条订单多人，整单一次付）：解析、名单按人展开、前端/后端接线。
     const multiRow = {

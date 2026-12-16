@@ -210,3 +210,20 @@
     font-size: 22rpx;
     color: #8899A6;
 }
+
+/* 已报名人员头像墙：标题折叠箭头 + 收起态摘要行 */
+.wall-arrow {
+    margin-left: 10rpx;
+    font-size: 24rpx;
+    color: #8899A6;
+}
+
+.roster-collapsed {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6rpx 0;
+    font-size: 28rpx;
+    color: #2B3A45;
+}
