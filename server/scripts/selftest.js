@@ -500,6 +500,12 @@ check(vpRoute.indexOf("vpCfg.env !== 0") >= 0 && vpRoute.indexOf("未配置发�
 check(vpRoute.indexOf('findGoodsByPriceFen(unitFen)') >= 0 && vpRoute.indexOf('goodsPrice: unitFen') >= 0
     && vpRoute.indexOf('buyQuantity: quantity') >= 0,
     '虚拟支付：按服务端单价查道具，份数走 buyQuantity，金额不信任前端');
+// 防回归：下单接口 SELECT trip_price_options 的字段必须都是真实存在的列（曾误写 status 导致线上报错）。
+const optSelectMatch = vpRoute.match(/SELECT ([\w, ]+) FROM trip_price_options/);
+const optBlock = (sql.match(/CREATE TABLE IF NOT EXISTS trip_price_options \(([\s\S]*?)\n\)/) || [])[1] || '';
+check(!!optSelectMatch && optSelectMatch[1].split(',').map(s => s.trim()).every(col =>
+    new RegExp('\\b' + col + '\\b').test(optBlock)),
+    '虚拟支付：下单查询 trip_price_options 的字段均在 init.sql 表结构中存在');
 check(vpRoute.indexOf('calcPushSignature') >= 0 && vpRoute.indexOf("payment_status === 'paid'") >= 0,
     '虚拟支付：发货推送先验签再幂等，已支付订单不重复发货');
 check(read('src/index.js').indexOf("routes/virtualpay") >= 0, '虚拟支付：下单路由已挂载到 /api');

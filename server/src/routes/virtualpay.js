@@ -85,7 +85,7 @@ router.post('/order', requireActive, async (req, res) => {
 
         // 服务端读档位真实单价，杜绝前端篡改金额。
         const [options] = await pool.execute(
-            'SELECT id, trip_id, name, price, status FROM trip_price_options WHERE id = ? LIMIT 1',
+            'SELECT id, trip_id, name, price FROM trip_price_options WHERE id = ? LIMIT 1',
             [optionId]
         );
         if (!options.length || Number(options[0].trip_id) !== tripId) return res.json(fail('价格档位不存在或不属于该活动'));
