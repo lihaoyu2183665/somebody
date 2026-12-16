@@ -469,9 +469,10 @@ check(goodsCatalog.every(g => Number(g.priceFen) > 0 && g.name && typeof g.produ
     '虚拟支付：每档道具含名称/价格(分)/productId 占位');
 check(new Set(goodsCatalog.map(g => Number(g.priceFen))).size === goodsCatalog.length,
     '虚拟支付：道具金额(分)无重复，一档一道具可唯一定位');
-check(goodsCatalog.every(g => g.productId === ''), '虚拟支付：productId 未填时不误判为可用');
-check(vp.findGoodsByPriceFen(128000) === null && vp.findGoodsByPriceFen(999999) === null,
-    '虚拟支付：未配置 productId 时任何金额都查不到可用道具');
+check(goodsCatalog.every(g => !!g.productId), '虚拟支付：全部档位 productId 已填（道具已建好发布）');
+check(vp.findGoodsByPriceFen(128000) && vp.findGoodsByPriceFen(128000).productId === '100',
+    '虚拟支付：已建道具按金额(分)可查到对应 productId');
+check(vp.findGoodsByPriceFen(999999) === null, '虚拟支付：清单外金额查不到道具，不误判为可用');
 
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

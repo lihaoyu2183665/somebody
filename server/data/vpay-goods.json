@@ -1,13 +1,14 @@
 {
-  "_note": "虚拟支付道具清单。按档位单价（分）映射 productId，一档一道具。名称与价格已按现用活动档位填好；productId 需在 MP 后台建好道具后取得并填入，留空表示该档位暂不支持在线支付。",
+  "_note": "虚拟支付道具清单。按档位单价（分）映射 productId，一档一道具。productId 即 MP 后台『虚拟支付 → 道具管理』中的道具ID，2026-12-16 已建好并发布后填入。",
   "_priceUnit": "goodsPrice 单位是分；MP 后台建道具时按其界面要求填写（通常填元），三者须与下单传值完全一致。",
   "goods": [
-    { "priceFen": 50000,  "name": "滑雪报名-500元",  "productId": "", "ref": "活动32 / 成人价" },
-    { "priceFen": 78000,  "name": "滑雪报名-780元",  "productId": "", "ref": "青少年冬令营 / 兄妹同行营" },
-    { "priceFen": 88000,  "name": "滑雪报名-880元",  "productId": "", "ref": "青少年冬令营 / 儿童单人营" },
-    { "priceFen": 98000,  "name": "滑雪报名-980元",  "productId": "", "ref": "雪野穿越 / 双人同行价" },
-    { "priceFen": 108000, "name": "滑雪报名-1080元", "productId": "", "ref": "崇礼开板团 / 早鸟优惠价" },
-    { "priceFen": 118000, "name": "滑雪报名-1180元", "productId": "", "ref": "雪野穿越 / 成人标准价" },
-    { "priceFen": 128000, "name": "滑雪报名-1280元", "productId": "", "ref": "崇礼开板团 / 成人标准价" }
+    { "priceFen": 50000,  "name": "滑雪报名-500元",  "productId": "1",    "ref": "活动32 / 成人价" },
+    { "priceFen": 78000,  "name": "滑雪报名-780元",  "productId": "2",    "ref": "青少年冬令营 / 兄妹同行营" },
+    { "priceFen": 88000,  "name": "滑雪报名-880元",  "productId": "5",    "ref": "青少年冬令营 / 儿童单人营" },
+    { "priceFen": 98000,  "name": "滑雪报名-980元",  "productId": "10",   "ref": "雪野穿越 / 双人同行价" },
+    { "priceFen": 100000, "name": "1000元",          "productId": "1000", "ref": "额外建的备用/通用金额道具，非现用档位" },
+    { "priceFen": 108000, "name": "滑雪报名-1080元", "productId": "20",   "ref": "崇礼开板团 / 早鸟优惠价" },
+    { "priceFen": 118000, "name": "滑雪报名-1180元", "productId": "50",   "ref": "雪野穿越 / 成人标准价" },
+    { "priceFen": 128000, "name": "滑雪报名-1280元", "productId": "100",  "ref": "崇礼开板团 / 成人标准价" }
   ]
 }
