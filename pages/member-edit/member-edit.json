@@ -1,4 +1,6 @@
 {
   "navigationBarTitleText": "会员资料",
-  "usingComponents": {}
+  "usingComponents": {
+    "avatar-cropper": "../../components/avatar-cropper/avatar-cropper"
+  }
 }

@@ -44,7 +44,7 @@
 
     <view class="form-card">
         <text class="form-title">我的头像</text>
-        <text class="form-hint">在这里选用内置卡通头像，也可以上传一张照片作为自己的头像。设置后立即保存在云端，重新打开小程序依然生效。</text>
+        <text class="form-hint">在这里选用内置卡通头像，也可以上传一张照片并缩放、框选出头像区域。设置后立即保存在云端，重新打开小程序依然生效。</text>
         <view class="avatar-current">
             <view class="avatar avatar-lg {{avatarClass}}">
                 <image wx:if="{{avatarPhotoUrl}}" class="avatar-photo" src="{{avatarPhotoUrl}}" mode="aspectFill" />
@@ -138,3 +138,5 @@
         </view>
     </view>
 </view>
+
+<avatar-cropper show="{{cropShow}}" src="{{cropSrc}}" title="框选头像" bind:crop="onCropConfirm" bind:cancel="onCropCancel" />

@@ -1,0 +1,35 @@
+<view class="ac-mask" wx:if="{{show}}" bindtap="onClose">
+    <view class="ac-panel" catchtap="onNoop">
+        <view class="ac-head">
+            <text class="ac-title">{{title}}</text>
+            <text class="ac-close" bindtap="onClose">取消</text>
+        </view>
+        <text class="ac-hint">双指缩放、拖动照片，让人像填满下方方框，点「确定」后作为头像。</text>
+        <view class="ac-stage">
+            <movable-area class="ac-area" style="width:{{area}}px;height:{{area}}px;">
+                <movable-view
+                    class="ac-view"
+                    direction="all"
+                    out-of-bounds="{{false}}"
+                    scale="{{true}}"
+                    scale-min="{{scaleMin}}"
+                    scale-max="{{scaleMax}}"
+                    x="{{initX}}"
+                    y="{{initY}}"
+                    bindchange="onMove"
+                    bindscale="onScale"
+                    style="width:{{dispW}}px;height:{{dispH}}px;">
+                    <image class="ac-img" src="{{src}}" mode="scaleToFill" style="width:{{dispW}}px;height:{{dispH}}px;" />
+                </movable-view>
+            </movable-area>
+            <!-- 固定取景方框：四角 + 半透明遮罩，明确告诉用户裁哪一块 -->
+            <view class="ac-frame" style="width:{{area}}px;height:{{area}}px;">
+                <view class="ac-corner ac-tl"></view>
+                <view class="ac-corner ac-tr"></view>
+                <view class="ac-corner ac-bl"></view>
+                <view class="ac-corner ac-br"></view>
+            </view>
+        </view>
+        <button class="ac-btn" loading="{{working}}" disabled="{{working}}" bindtap="onConfirm">确定</button>
+    </view>
+</view>

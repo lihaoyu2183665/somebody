@@ -1287,9 +1287,50 @@ assert.deepStrictEqual(
         && avatarPickerLogic.indexOf('api.uploadAvatar(photo)') >= 0,
         'avatar picker compresses picked photo before upload');
     check(memberAvatarLogic.indexOf('utils/image') >= 0
-        && memberAvatarLogic.indexOf('image.compressTo480(temp)') >= 0
+        && memberAvatarLogic.indexOf('image.compressTo480(path)') >= 0
         && memberAvatarLogic.indexOf('api.uploadAvatar(photo)') >= 0,
-        'member editor compresses avatar photo before upload');
+        'member editor compresses cropped avatar photo before upload');
+
+    // 个人主页头像：选图后先进入裁剪弹层，缩放/拖动框选，确认后导出正方形头像再上传。
+    const cropUtil = require('../utils/crop');
+    const memberAvatarView = fs.readFileSync(path.join(root, 'pages/member-edit/member-edit.wxml'), 'utf8');
+    const memberAvatarCfg = fs.readFileSync(path.join(root, 'pages/member-edit/member-edit.json'), 'utf8');
+    const cropperLogic = fs.readFileSync(path.join(root, 'components/avatar-cropper/avatar-cropper.js'), 'utf8');
+    const cropperView = fs.readFileSync(path.join(root, 'components/avatar-cropper/avatar-cropper.wxml'), 'utf8');
+    check(memberAvatarLogic.indexOf('cropShow: true') >= 0
+        && memberAvatarLogic.indexOf('onCropConfirm') >= 0
+        && memberAvatarLogic.indexOf('onCropCancel') >= 0,
+        'member editor opens cropper on pick and handles crop result');
+    check(memberAvatarCfg.indexOf('avatar-cropper') >= 0
+        && memberAvatarView.indexOf('<avatar-cropper') >= 0
+        && memberAvatarView.indexOf('bind:crop="onCropConfirm"') >= 0,
+        'member editor registers and renders avatar cropper component');
+    check(cropperLogic.indexOf('movable') >= 0 || cropperView.indexOf('movable-view') >= 0
+        && cropperView.indexOf('scale="{{true}}"') >= 0
+        && cropperView.indexOf('direction="all"') >= 0,
+        'avatar cropper supports pinch zoom and drag');
+    check(cropperView.indexOf('ac-frame') >= 0 && cropperView.indexOf('bindtap="onConfirm"') >= 0,
+        'avatar cropper renders fixed crop frame and confirm button');
+    check(cropperLogic.indexOf('exportSquare') >= 0
+        && cropperLogic.indexOf('wx.canvasToTempFilePath') >= 0
+        && cropperLogic.indexOf('triggerEvent(\'crop\'') >= 0,
+        'avatar cropper exports square image and emits crop event');
+    // 纯函数：coverFrame 让图片盖满方框；cropRect 在 scale=1 且居中时取正方形中央区域。
+    const frame = cropUtil.coverFrame(400, 300, 200);
+    check(frame && frame.dispW > 200 && frame.dispH >= 200,
+        'coverFrame scales image to cover square frame');
+    eq(frame.dispW, 400 * (200 / 300), 'coverFrame dispW matches cover scale');
+    const centered = cropUtil.cropRect({ W: 400, H: 300, dispW: frame.dispW, dispH: frame.dispH, area: 200 }, { x: frame.x, y: frame.y, scale: 1 });
+    check(centered && centered.side > 0 && centered.side <= 300,
+        'cropRect returns in-bounds square region');
+    check(centered.sx >= 0 && centered.sy >= 0
+        && centered.sx + centered.side <= 400 + 0.001
+        && centered.sy + centered.side <= 300 + 0.001,
+        'cropRect never exceeds natural image bounds');
+    const zoomed = cropUtil.cropRect({ W: 400, H: 300, dispW: frame.dispW, dispH: frame.dispH, area: 200 }, { x: -100, y: -60, scale: 2 });
+    check(zoomed && zoomed.side < centered.side,
+        'cropRect picks smaller image region when zoomed in');
+    eq(cropUtil.cropRect(null, null), null, 'cropRect returns null for missing natural size');
 
     // 初始入口：访客无需登录即可浏览全部模块概览；点开任意详情仍需注册并通过审核。
     const guestIndex = fs.readFileSync(path.join(root, 'pages/index/index.js'), 'utf8');

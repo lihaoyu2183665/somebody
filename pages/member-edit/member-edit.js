@@ -80,6 +80,8 @@ Page({
         avatarHint: '尚未设置头像',
         artPresets: ui.AVATAR_ILLUSTRATIONS,
         uploading: false,
+        cropShow: false,
+        cropSrc: '',
         submitting: false,
         error: '',
         agreementTitle: agreement.TITLE,
@@ -247,15 +249,27 @@ Page({
     },
 
     async onUploadAvatar() {
+        // 选图后先进入裁剪弹层，让用户缩放/拖动框选出头像区域，确定后再上传。
         const temp = await chooseImage();
         if (!temp) return;
+        this.setData({ error: '', cropSrc: temp, cropShow: true });
+    },
+
+    onCropCancel() {
+        this.setData({ cropShow: false, cropSrc: '' });
+    },
+
+    async onCropConfirm(event) {
+        const path = (event && event.detail && event.detail.path) || '';
+        this.setData({ cropShow: false, cropSrc: '' });
+        if (!path) return;
         this.setData({ uploading: true, error: '' });
-        // 头像统一压到 480p；任何压缩异常都回退原图，不阻塞上传。
-        let photo = temp;
+        // 裁剪结果已是正方形；仍走统一压缩口径，任何异常都回退裁剪图，不阻塞上传。
+        let photo = path;
         try {
-            photo = await image.compressTo480(temp);
+            photo = await image.compressTo480(path);
         } catch (e) {
-            photo = temp;
+            photo = path;
         }
         const uploaded = await api.uploadAvatar(photo);
         if (uploaded.error) {
@@ -272,7 +286,7 @@ Page({
             avatarPhotoUrl: urls[0] || '',
             avatarClass: '',
             avatarGlyph: '',
-            avatarHint: '当前使用上传的照片头像',
+            avatarHint: '当前使用裁剪后的照片头像',
         });
         ui.success('头像已更新');
     },
