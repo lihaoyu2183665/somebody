@@ -66,40 +66,6 @@
         </view>
 
         <block wx:if="{{isAdmin}}">
-        <view class="section">
-            <text class="section-title"><text class="section-mark"></text>收款与支付（管理员）</text>
-        </view>
-        <view class="card">
-            <view class="row between">
-                <text class="info-label">收款方式</text>
-                <text class="chip {{payment.degraded ? 'chip-warn' : 'chip-ok'}}">{{payment.methodText}}</text>
-            </view>
-            <view class="info-row">
-                <text class="info-label">收款人</text>
-                <text class="info-value">{{payment.payeeName}}</text>
-            </view>
-            <view class="info-row">
-                <text class="info-label">收款账号</text>
-                <text class="info-value">{{payment.payeeAccount}}</text>
-            </view>
-            <view class="info-row">
-                <text class="info-label">收款联系</text>
-                <text class="info-value">{{payment.contact}}</text>
-            </view>
-            <view class="info-row">
-                <text class="info-label">付款说明</text>
-                <text class="info-value">{{payment.noteText}}</text>
-            </view>
-            <view class="card-desc" wx:if="{{payment.degraded}}">在线支付尚未接入，本活动订单按线下收款登记；管理员确认收款后报名生效。</view>
-            <view class="card-desc" wx:if="{{!payment.degraded && !payment.ready}}">当前为线下收款，管理员确认后订单状态会实时更新。</view>
-            <view class="btn-row">
-                <button class="btn btn-plain btn-sm" bindtap="onCopyAccount">复制收款账号</button>
-                <button class="btn btn-ghost btn-sm" bindtap="onOpenPayment">支付接入说明</button>
-            </view>
-        </view>
-        </block>
-
-        <block wx:if="{{isAdmin}}">
             <view class="section">
                 <text class="section-title"><text class="section-mark"></text>活动管理（管理员）</text>
             </view>

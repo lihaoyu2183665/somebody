@@ -876,8 +876,10 @@ assert.deepStrictEqual(
     check(actListViewNow.indexOf('class="small muted" wx:if="{{isAdmin}}">{{item.paymentText}}') >= 0
         && actListLogicNow.indexOf('if (!this.data.isAdmin) return;') >= 0,
         'activity list hides payment method from members');
-    check(tripDetailViewNow.indexOf('<block wx:if="{{isAdmin}}">\n        <view class="section">\n            <text class="section-title"><text class="section-mark"></text>收款与支付（管理员）</text>') >= 0,
-        'trip detail payment card is wrapped in admin block');
+    check(tripDetailViewNow.indexOf('收款与支付（管理员）') < 0
+        && tripDetailViewNow.indexOf('复制收款账号') < 0
+        && tripDetailViewNow.indexOf('当前为线下收款') < 0,
+        'trip detail admin payee/payment card is hidden');
     check(tripDetailViewNow.indexOf('合计金额<block wx:if="{{isAdmin}}">') >= 0
         && tripDetailViewNow.indexOf('class="chip chip-muted" wx:if="{{isAdmin}}">{{item.paymentChannelText}}') >= 0,
         'trip detail hides payment channel from members');
