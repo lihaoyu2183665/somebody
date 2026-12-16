@@ -472,6 +472,8 @@ check(new Set(goodsCatalog.map(g => Number(g.priceFen))).size === goodsCatalog.l
 check(goodsCatalog.every(g => !!g.productId), '虚拟支付：全部档位 productId 已填（道具已建好发布）');
 check(vp.findGoodsByPriceFen(128000) && vp.findGoodsByPriceFen(128000).productId === '100',
     '虚拟支付：已建道具按金额(分)可查到对应 productId');
+check(vp.findGoodsByPriceFen(10) && vp.findGoodsByPriceFen(10).productId === '3',
+    '虚拟支付：0.1元测试道具(10分→id=3)可按金额查到');
 check(vp.findGoodsByPriceFen(999999) === null, '虚拟支付：清单外金额查不到道具，不误判为可用');
 
 // 虚拟支付下单/发货/查单链路：纯函数黄金值 + 路由结构断言。

@@ -2,6 +2,7 @@
   "_note": "虚拟支付道具清单。按档位单价（分）映射 productId，一档一道具。productId 即 MP 后台『虚拟支付 → 道具管理』中的道具ID，2026-12-16 已建好并发布后填入。",
   "_priceUnit": "goodsPrice 单位是分；MP 后台建道具时按其界面要求填写（通常填元），三者须与下单传值完全一致。",
   "goods": [
+    { "priceFen": 10,     "name": "支付测试-0.1元",  "productId": "3",    "ref": "测试活动2004 / 测试档位3007，测完可删" },
     { "priceFen": 50000,  "name": "滑雪报名-500元",  "productId": "1",    "ref": "活动32 / 成人价" },
     { "priceFen": 78000,  "name": "滑雪报名-780元",  "productId": "2",    "ref": "青少年冬令营 / 兄妹同行营" },
     { "priceFen": 88000,  "name": "滑雪报名-880元",  "productId": "5",    "ref": "青少年冬令营 / 儿童单人营" },
