@@ -50,12 +50,19 @@ router.get('/:id/roster', async (req, res) => {
              LIMIT 60`,
             [tripId]
         );
-        const list = rows.map((row, i) => ({
-            key: `r${i}`,
-            nickname: maskNickname(row.display_name || row.owner_name),
-            avatar: row.avatar || '',
-            people: Math.max(1, Number(row.people) || 1),
-        }));
+        // 是否管理员：仅管理员请求才附带 owner_id，用于点头像查看该报名人名下的实名报名信息。
+        // 普通访客 / 会员仍只拿到匿名头像墙，绝不泄露 owner_id 或任何实名数据。
+        const isAdmin = !!(req.access && req.access.isAdmin);
+        const list = rows.map((row, i) => {
+            const item = {
+                key: `r${i}`,
+                nickname: maskNickname(row.display_name || row.owner_name),
+                avatar: row.avatar || '',
+                people: Math.max(1, Number(row.people) || 1),
+            };
+            if (isAdmin) item.ownerId = row.owner_id || '';
+            return item;
+        });
         return res.json(ok({ list, totalPeople: list.reduce((s, r) => s + r.people, 0) }));
     } catch (e) {
         return res.json(fail(e.message));

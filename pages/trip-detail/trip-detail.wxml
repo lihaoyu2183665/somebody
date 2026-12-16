@@ -79,7 +79,7 @@
                 <text class="more-link">展开 ›</text>
             </view>
             <view class="roster-wall" wx:elif="{{rosterAvatars.length > 0}}">
-                <view class="roster-avatar-item" wx:for="{{rosterAvatars}}" wx:key="key">
+                <view class="roster-avatar-item {{isAdmin ? 'roster-avatar-tappable' : ''}}" wx:for="{{rosterAvatars}}" wx:key="key" data-owner-id="{{item.ownerId}}" bindtap="onOpenRosterAvatar">
                     <view class="avatar roster-avatar {{item.avatarClass}}">
                         <image wx:if="{{item.photoUrl}}" class="avatar-photo" src="{{item.photoUrl}}" mode="aspectFill" />
                         <text wx:else>{{item.glyph}}</text>
@@ -323,10 +323,23 @@
         </view>
         <text class="person-panel-hint">{{detailPerson.hint}}</text>
         <view class="person-panel-body">
-            <view class="detail-line" wx:for="{{detailPerson.lines}}" wx:key="key">
-                <text class="detail-key">{{item.key}}</text>
-                <text class="detail-value" style="color:{{item.color}}">{{item.value}}</text>
-            </view>
+            <!-- 点头像查看：一个报名用户可能代报名多人，按人分段展示。 -->
+            <block wx:if="{{detailPerson.sections}}">
+                <view class="person-section" wx:for="{{detailPerson.sections}}" wx:key="key">
+                    <text class="person-section-title">{{item.title}}</text>
+                    <view class="detail-line" wx:for="{{item.lines}}" wx:for-item="line" wx:key="key">
+                        <text class="detail-key">{{line.key}}</text>
+                        <text class="detail-value" style="color:{{line.color}}">{{line.value}}</text>
+                    </view>
+                </view>
+            </block>
+            <!-- 点姓名查看：单个报名人。 -->
+            <block wx:else>
+                <view class="detail-line" wx:for="{{detailPerson.lines}}" wx:key="key">
+                    <text class="detail-key">{{item.key}}</text>
+                    <text class="detail-value" style="color:{{item.color}}">{{item.value}}</text>
+                </view>
+            </block>
         </view>
         <button class="btn btn-primary" bindtap="onClosePerson">关闭</button>
     </view>

@@ -837,6 +837,15 @@ assert.deepStrictEqual(
         && tripDetailNow.indexOf('onExportRoster') >= 0 && tripDetailNow.indexOf('onShareRoster') >= 0
         && tripDetailNow.indexOf('onCopyRoster') >= 0 && tripDetailNow.indexOf("api.list('members'") >= 0,
         'trip detail exports single-activity roster');
+    // 头像墙点头像查看报名信息：仅管理员可看，ownerId 精确关联实名名单。
+    check(tripDetailNow.indexOf('onOpenRosterAvatar') >= 0
+        && tripDetailNow.indexOf('ownerId: row.ownerId') >= 0
+        && tripDetailNow.indexOf("ui.toast('仅俱乐部管理员可查看报名信息')") >= 0
+        && tripDetailNow.indexOf('if (!this.data.isAdmin)') >= 0,
+        'roster avatar opens real signup info for admins only, guests get no permission toast');
+    check(tripDetailViewNow.indexOf('data-owner-id="{{item.ownerId}}" bindtap="onOpenRosterAvatar"') >= 0
+        && tripDetailViewNow.indexOf('detailPerson.sections') >= 0,
+        'roster avatars are tappable and detail popup supports multi-person sections');
     check(tripDetailViewNow.indexOf('导出本活动名单') >= 0
         && tripDetailViewNow.indexOf('onOpenPerson') >= 0
         && tripDetailViewNow.indexOf('onToggleOrderDetail') < 0

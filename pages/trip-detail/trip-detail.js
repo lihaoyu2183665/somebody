@@ -34,6 +34,9 @@ async function buildRosterAvatars(list) {
         const info = await avatarUtil.resolve(row.avatar || '', row.nickname || '雪友');
         return {
             key: row.key,
+            // ownerId 仅管理员请求的头像墙才有值，供点头像精确关联实名报名信息；
+            // 普通会员头像墙该字段为空，点击不会拿到任何报名数据。
+            ownerId: row.ownerId || '',
             nickname: row.nickname || '雪友',
             people: row.people || 1,
             peopleText: `已报 ${row.people || 1} 人`,
@@ -103,6 +106,8 @@ function orderPeople(row, member) {
         const base = orderPerson(row, member);
         return Object.assign({}, base, {
             key: `order-${row.id}-p${i}`,
+            // ownerId 用于「已报名人员」头像墙点头像时精确关联该报名人名下的实名报名信息。
+            ownerId: row.ownerId || '',
             roleKind: 'signup',
             name: p.name || row.realName,
             roleKindText: list.length > 1 ? `报名人 ${i + 1}/${list.length}` : '报名人',
@@ -282,7 +287,7 @@ Page({
         const memberMap = {};
         ((memberResult.error ? [] : memberResult.data) || []).forEach(row => { memberMap[row.owner_id] = row; });
         const decorated = (orderResult.error ? [] : orderResult.data)
-            .map(row => decorateOrder(row, raw, memberMap[row.owner_id] || {}));
+            .map(row => Object.assign({ ownerId: row.owner_id || '' }, decorateOrder(row, raw, memberMap[row.owner_id] || {})));
         const orders = isAdmin ? decorated : [];
         // 名单只在管理员侧构建；正式会员连姓名都不会下发到页面。
         const publisher = publisherPerson(raw, memberMap[raw.owner_id], trip.title);
@@ -539,6 +544,34 @@ Page({
 
     onClosePerson() {
         this.setData({ detailPerson: null });
+    },
+
+    // 「已报名人员」头像墙：仅管理员点头像可查看该报名人名下的实名报名信息。
+    // 头像墙本身匿名公开；普通会员点击只提示无权限，且前端根本没有实名数据可展示。
+    onOpenRosterAvatar(event) {
+        if (!this.data.isAdmin) {
+            ui.toast('仅俱乐部管理员可查看报名信息');
+            return;
+        }
+        const ownerId = event.currentTarget.dataset.ownerId;
+        if (!ownerId) return;
+        const rows = (this.data.people || []).filter(row => row.roleKind === 'signup' && row.ownerId === ownerId);
+        if (!rows.length) return;
+        const sections = rows.map((row, i) => ({
+            key: row.key,
+            title: person.detailTitle(row.roleKind, row.name) + (rows.length > 1 ? `（${i + 1}/${rows.length}）` : ''),
+            lines: person.detailLines(row.person, true),
+        }));
+        const first = rows[0];
+        this.setData({
+            detailPerson: {
+                title: `报名信息 · ${first.name || '雪友'}`,
+                hint: rows.length > 1
+                    ? `该雪友本次报名 ${rows.length} 人，以下为全部报名人资料`
+                    : '俱乐部管理员可查看完整资料与订单信息',
+                sections,
+            },
+        });
     },
 
     // 单活动名单：只取本活动的订单，三个工作表与全站台账一致，便于直接用于保险名单。

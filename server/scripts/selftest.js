@@ -578,6 +578,9 @@ check(tripsRouteSrc.indexOf('function maskNickname') >= 0
     && tripsRouteSrc.indexOf('id_card') < 0
     && tripsRouteSrc.indexOf('phone') < 0,
     '报名者头像墙：昵称脱敏，不返回实名/身份证/手机号');
+check(tripsRouteSrc.indexOf('req.access.isAdmin') >= 0
+    && tripsRouteSrc.indexOf('if (isAdmin) item.ownerId') >= 0,
+    '报名者头像墙：ownerId 仅管理员请求附带，普通访客拿不到（点头像查报名信息的权限边界）');
 
 // 普通微信支付（JSAPI）——线下实体服务收款，iOS 无需苹果 IAP。
 const wxpaySrc = read('src/wxpay.js');

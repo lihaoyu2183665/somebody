@@ -174,6 +174,30 @@
     font-size: 40rpx;
 }
 
+/* 管理员可点头像查看报名信息：手型光标 + 轻微按压反馈，提示可交互。 */
+.roster-avatar-tappable {
+    cursor: pointer;
+}
+
+.roster-avatar-tappable:active .roster-avatar {
+    opacity: 0.75;
+}
+
+/* 点头像查看：一个报名人名下多人的分段展示。 */
+.person-section + .person-section {
+    margin-top: 28rpx;
+    padding-top: 24rpx;
+    border-top: 1rpx solid #E4EAEF;
+}
+
+.person-section-title {
+    display: block;
+    margin-bottom: 10rpx;
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #2B3A45;
+}
+
 .roster-avatar.avatar-photo,
 .roster-avatar .avatar-photo {
     width: 104rpx;
