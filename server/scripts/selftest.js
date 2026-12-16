@@ -516,5 +516,18 @@ check(read('src/routes/auth.js').indexOf('codeToSession') >= 0
     && read('src/routes/auth.js').indexOf('INSERT INTO wx_sessions') >= 0,
     '虚拟支付：登录链路保存 session_key 到 wx_sessions');
 
+// 多人报名（一条订单多人）：建表列 + 迁移 + 下单接口按人数计费并存明细。
+check(sql.indexOf('participants_json') >= 0
+    && (sql.match(/participants_json/g) || []).length >= 2,
+    '多人报名：init.sql 的 trip_orders 与 carpool_signups 均含 participants_json 列');
+const migrateSql = read('scripts/migrate-vpay.js');
+check(migrateSql.indexOf('trip_orders.participants_json') >= 0
+    && migrateSql.indexOf('carpool_signups.participants_json') >= 0,
+    '多人报名：幂等迁移脚本为两张表补 participants_json');
+check(vpRoute.indexOf('normalizeParticipants') >= 0
+    && vpRoute.indexOf('participants.length ? JSON.stringify(participants)') >= 0
+    && vpRoute.indexOf('const quantity = participants.length ? participants.length') >= 0,
+    '多人报名：下单接口按报名人数计费并存 participants_json，不信任前端 quantity');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

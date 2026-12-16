@@ -78,6 +78,7 @@ CREATE TABLE IF NOT EXISTS carpool_signups (
   note       TEXT        NULL,
   contact    VARCHAR(255) NULL,
   status     VARCHAR(32) NOT NULL DEFAULT 'joined',
+  participants_json TEXT NULL,
   created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id),
   KEY idx_carpool_signup_post (post_id),
@@ -266,6 +267,7 @@ CREATE TABLE IF NOT EXISTS trip_orders (
   participant_id_card VARCHAR(64)  NULL,
   participant_phone   VARCHAR(64)  NULL,
   participant_gender  VARCHAR(16)  NULL,
+  participants_json   TEXT         NULL,
   PRIMARY KEY (id),
   KEY idx_order_trip (trip_id),
   KEY idx_order_owner (owner_id)

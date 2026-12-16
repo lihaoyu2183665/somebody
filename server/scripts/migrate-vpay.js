@@ -35,6 +35,30 @@ async function main() {
         } else {
             log.push('trip_orders.wx_order_id: exists');
         }
+
+        // 3) 多人报名明细：trip_orders 加 participants_json。
+        const [toCols] = await conn.execute(
+            `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'trip_orders' AND COLUMN_NAME = 'participants_json'`
+        );
+        if (toCols.length === 0) {
+            await conn.execute('ALTER TABLE trip_orders ADD COLUMN participants_json TEXT NULL AFTER participant_gender');
+            log.push('trip_orders.participants_json: added');
+        } else {
+            log.push('trip_orders.participants_json: exists');
+        }
+
+        // 4) 多人报名明细：carpool_signups 加 participants_json。
+        const [csCols] = await conn.execute(
+            `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'carpool_signups' AND COLUMN_NAME = 'participants_json'`
+        );
+        if (csCols.length === 0) {
+            await conn.execute('ALTER TABLE carpool_signups ADD COLUMN participants_json TEXT NULL AFTER status');
+            log.push('carpool_signups.participants_json: added');
+        } else {
+            log.push('carpool_signups.participants_json: exists');
+        }
         console.log('迁移完成：\n  ' + log.join('\n  '));
     } finally {
         await conn.end();

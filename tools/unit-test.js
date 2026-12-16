@@ -1575,6 +1575,53 @@ assert.deepStrictEqual(
     check(detailLogicNow.indexOf("result.data.payment_status === 'paid'") >= 0,
         'front-end confirms paid via backend order status, not pay success callback');
 
+    // 多人报名（一条订单多人，整单一次付）：解析、名单按人展开、前端/后端接线。
+    const multiRow = {
+        id: 99, trip_id: 8, owner_id: 'u1', owner_name: '代报名',
+        option_name: '标准档', quantity: 3, amount: 600,
+        participant_name: '本人', participant_id_card: '11010519491231002X',
+        participant_phone: '13800138000', participant_gender: 'male',
+        participants_json: JSON.stringify([
+            { name: '本人', idCardNo: '11010519491231002X', phone: '13800138000', gender: 'male' },
+            { name: '李四', idCardNo: '11010519491231003X', phone: '13900139000', gender: 'female' },
+            { name: '王五', idCardNo: '11010519491231004X', phone: '', gender: 'male' },
+        ]),
+        payment_status: 'paid', payment_method: 'online', out_trade_no: 'SKI99',
+        status: 'pending', note: '', payment_note: '', created_at: '2026-12-16T06:00:00Z',
+    };
+    const parsed = roster.parseParticipants(multiRow);
+    eq(parsed.length, 3, 'parseParticipants reads all three signers');
+    eq(parsed[1].name, '李四', 'parseParticipants keeps second signer name');
+    eq(parsed[2].idCardNo, '11010519491231004X', 'parseParticipants keeps id card');
+    const parsedLegacy = roster.parseParticipants({ participant_name: '张三', participant_id_card: '11010519491231002X', contact_phone: '13800138000' });
+    eq(parsedLegacy.length, 1, 'parseParticipants falls back to one row for old orders');
+    eq(parsedLegacy[0].name, '张三', 'parseParticipants legacy row uses participant name');
+    const multiDecorated = roster.decorateOrder(multiRow, tripFixture, memberFixture);
+    const multiSheet = roster.buildOrderSheets({ rows: [multiDecorated] });
+    const nameRows = multiSheet[0].rows.filter(r => r[0] !== '—');
+    eq(nameRows.length, 3, 'order export expands one multi-person order into three rows');
+    eq(nameRows[1][7], '李四', 'order export row uses each signer name');
+    eq(nameRows[1][6], '', 'order export shows amount only on first signer row');
+    eq(multiSheet[0].rows.every(r => r.length === 21), true, 'expanded export keeps 21 columns');
+    check(detailLogicNow.indexOf('extraParticipants') >= 0
+        && detailLogicNow.indexOf('onAddExtra') >= 0
+        && detailLogicNow.indexOf('allSigners') >= 0
+        && detailLogicNow.indexOf('participants_json') >= 0,
+        'trip detail supports adding extra signers and persists participants_json');
+    check(detailLogicNow.indexOf('participants: signers') >= 0 && detailLogicNow.indexOf('const quantity = signers.length') >= 0,
+        'trip detail online pay sends participants and quantity derived from signer count');
+    const tripWxmlNow = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.wxml'), 'utf8');
+    check(tripWxmlNow.indexOf('onAddExtra') >= 0 && tripWxmlNow.indexOf('报名人员') >= 0,
+        'trip detail WXML renders add-person control');
+    const carpoolLogicNow = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.js'), 'utf8');
+    const carpoolWxmlNow = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.wxml'), 'utf8');
+    check(carpoolLogicNow.indexOf('people_input') >= 0
+        && carpoolLogicNow.indexOf('participants_json: JSON.stringify(participants)') >= 0
+        && carpoolLogicNow.indexOf('const seats = participants.length') >= 0,
+        'carpool signup collects multiple people and stores participants_json');
+    check(carpoolWxmlNow.indexOf('onAddPerson') >= 0 && carpoolWxmlNow.indexOf('出行人') >= 0,
+        'carpool WXML renders add-person control');
+
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像可更换与无名称标签、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、收款与支付管理员专属、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、合规断言`);
 })().catch(error => {
     console.error('FAIL', error.message);

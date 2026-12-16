@@ -74,6 +74,31 @@ function orderPerson(order, member) {
     };
 }
 
+// 一条订单展开成多条名单项（每人一行）。第一人沿用订单实名快照，其余取 participants_json。
+function orderPeople(row, member) {
+    const list = (row.participants && row.participants.length) ? row.participants : [{
+        name: row.realName, idCardNo: row.idCardFull, phone: row.phone, gender: row.genderText,
+    }];
+    return list.map((p, i) => {
+        const base = orderPerson(row, member);
+        return Object.assign({}, base, {
+            key: `order-${row.id}-p${i}`,
+            roleKind: 'signup',
+            name: p.name || row.realName,
+            roleKindText: list.length > 1 ? `报名人 ${i + 1}/${list.length}` : '报名人',
+            subText: `${row.optionText} · ${row.quantity} 人`,
+            statusText: row.paymentStatusText, statusTone: row.paymentTone,
+            orderId: row.id, isPaid: row.isPaid,
+            person: Object.assign({}, base, {
+                name: p.name || row.realName,
+                phone: p.phone || row.phone,
+                genderText: p.gender || row.genderText,
+                idCardText: profile.normalizeIdCard(p.idCardNo || row.idCardFull) || '未填写',
+            }),
+        });
+    });
+}
+
 function safeFileName(value) {
     return String(value || '活动').replace(/[\\/:*?"<>|\s]/g, '_').slice(0, 20);
 }
@@ -142,6 +167,7 @@ Page({
         actHint: '',
         isKids: false,
         participants: [],
+        extraParticipants: [],
         riskVisible: false,
         riskAgreed: false,
         riskLines: RISK_LINES,
@@ -228,14 +254,7 @@ Page({
             roleKindText: '拼团人 · 活动发布人', subText: '', statusText: '发布人',
             statusTone: 'chip-muted', orderId: null, isPaid: false,
             person: publisher,
-        }].concat(orders.map(row => ({
-            key: `order-${row.id}`, roleKind: 'signup',
-            name: row.realName, roleKindText: '报名人',
-            subText: `${row.optionText} · ${row.quantity} 份`,
-            statusText: row.paymentStatusText, statusTone: row.paymentTone,
-            orderId: row.id, isPaid: row.isPaid,
-            person: orderPerson(row, memberMap[row.owner_id]),
-        }))) : [];
+        }].concat(...orders.map(row => orderPeople(row, memberMap[row.owner_id]))) : [];
         const selected = options.length > 0 ? options[0].id : null;
         const rosterCounts = {
             orders: orders.length,
@@ -301,14 +320,17 @@ Page({
         return { name: '', idCardNo: '', phone: '', genderIndex: -1 };
     },
 
+    // 报名人数：儿童活动=孩子数；其余=本人 1 + 额外报名人数。金额一律按人数算。
+    signupCount() {
+        if (this.data.isKids) return (this.data.participants || []).length;
+        return 1 + (this.data.extraParticipants || []).length;
+    },
+
     updateTotal() {
         const option = this.data.options.find(row => row.id === this.data.selectedId);
-        // 青少年儿童活动按报名孩子人数计费；其余活动按报名份数计费。
-        const count = this.data.isKids
-            ? this.data.participants.length
-            : (Number(this.data.quantity) || 0);
+        const count = this.signupCount();
         const unit = option ? Number(option.price || 0) : 0;
-        this.setData({ totalText: ui.money(unit * count) });
+        this.setData({ totalText: ui.money(unit * count), quantity: count });
     },
 
     onSelectOption(event) {
@@ -356,6 +378,58 @@ Page({
         const participants = this.data.participants.filter((row, i) => i !== index);
         this.setData({ participants });
         this.updateTotal();
+    },
+
+    // ---- 普通活动：为未使用小程序的人增加报名人员（一条订单多人，整单一次付）----
+    onExtraInput(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        const field = event.currentTarget.dataset.field;
+        const extraParticipants = this.data.extraParticipants.map((row, i) =>
+            i === index ? Object.assign({}, row, { [field]: event.detail.value }) : row);
+        this.setData({ extraParticipants });
+    },
+
+    onExtraGender(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        const extraParticipants = this.data.extraParticipants.map((row, i) =>
+            i === index ? Object.assign({}, row, { genderIndex: Number(event.detail.value) }) : row);
+        this.setData({ extraParticipants });
+    },
+
+    onAddExtra() {
+        const extraParticipants = this.data.extraParticipants.concat([this.blankParticipant()]);
+        if (extraParticipants.length >= 49) {
+            ui.toast('单条报名最多 50 人');
+            return;
+        }
+        this.setData({ extraParticipants });
+        this.updateTotal();
+    },
+
+    onRemoveExtra(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        const extraParticipants = this.data.extraParticipants.filter((row, i) => i !== index);
+        this.setData({ extraParticipants });
+        this.updateTotal();
+    },
+
+    // 汇总全部报名人（本人 + 额外人员），每项 {name, idCardNo, phone, gender}。
+    allSigners() {
+        const signers = [{
+            name: (this.data.realName || '').trim(),
+            idCardNo: profile.normalizeIdCard(this.data.idCardNo),
+            phone: (this.data.phone || '').trim(),
+            gender: (profile.GENDERS[this.data.genderIndex] || {}).value || '',
+        }];
+        (this.data.extraParticipants || []).forEach(row => {
+            signers.push({
+                name: (row.name || '').trim(),
+                idCardNo: profile.normalizeIdCard(row.idCardNo),
+                phone: (row.phone || '').trim(),
+                gender: (profile.GENDERS[row.genderIndex] || {}).value || '',
+            });
+        });
+        return signers;
     },
 
     // 一键调用会员档案里的姓名 / 证件号 / 手机号 / 性别，省去重复填写。
@@ -498,8 +572,16 @@ Page({
                 if (childInvalid) return `第 ${i + 1} 名儿童：${childInvalid}`;
             }
         } else {
-            const quantity = Number(this.data.quantity);
-            if (!Number.isFinite(quantity) || quantity < 1) return '请填写正确的报名份数';
+            const extras = this.data.extraParticipants || [];
+            for (let i = 0; i < extras.length; i++) {
+                const row = extras[i];
+                const exGender = (profile.GENDERS[row.genderIndex] || {}).value || '';
+                const exInvalid = !exGender ? `请选择第 ${i + 2} 位报名人员的性别`
+                    : profile.validateRealName((row.name || '').trim())
+                        || profile.validateIdCard(profile.normalizeIdCard(row.idCardNo))
+                        || (row.phone ? profile.validatePhone((row.phone || '').trim()) : '');
+                if (exInvalid) return `第 ${i + 2} 位报名人员：${exInvalid}`;
+            }
         }
         return '';
     },
@@ -529,8 +611,10 @@ Page({
     },
 
     // 组装一条订单快照：contact 为家长（联系人），participant 为实际报名人（孩子）。
-    buildOrder(option, participant, contact, quantity) {
+    buildOrder(option, participant, contact, quantity, signers) {
         const count = Number(quantity) || 1;
+        const people = Array.isArray(signers) && signers.length ? signers
+            : [{ name: participant.name, idCardNo: participant.idCardNo, phone: participant.phone, gender: participant.gender }];
         return {
             trip_id: this.data.id,
             option_id: option.id,
@@ -544,6 +628,7 @@ Page({
             participant_id_card: participant.idCardNo || null,
             participant_phone: participant.phone || contact.phone,
             participant_gender: participant.gender,
+            participants_json: JSON.stringify(people),
             note: this.data.note.trim(),
             status: 'pending',
             payment_method: payment.effectiveMethod(this.data.trip.payment_method),
@@ -598,10 +683,11 @@ Page({
             this.load();
             return;
         }
-        // 普通活动沿用单人报名：参团人信息随订单落库为快照，按份数计费。
+        // 普通活动：本人 + 额外报名人共用一条订单，整单按人数计费一次付清。
         const idCardNo = profile.normalizeIdCard(this.data.idCardNo);
         const gender = (profile.GENDERS[this.data.genderIndex] || {}).value || '';
-        const quantity = Number(this.data.quantity);
+        const signers = this.allSigners();
+        const quantity = signers.length;
 
         // 在线支付：服务端定价建单 + 拉起收银台；能力未就绪或 kids 活动仍走原线下流程。
         if (this.data.onlineEnabled && !this.data.isKids) {
@@ -609,6 +695,7 @@ Page({
                 trip_id: this.data.id,
                 option_id: option.id,
                 quantity,
+                participants: signers,
                 contact_name: contact.name,
                 contact_phone: contact.phone,
                 participant_name: realName,
@@ -634,22 +721,22 @@ Page({
             // 前端 success 不作为发货依据；轮询后端订单状态确认（推送可能稍晚到达）。
             const orderId = orderResult.data.order && orderResult.data.order.id;
             const paid = await this.waitOrderPaid(orderId);
-            ui.success(paid ? '支付成功，报名生效' : '已发起支付，到账状态请稍后在报名列表中查看');
-            this.setData({ note: '', riskAgreed: false });
+            ui.success(paid ? `支付成功，${quantity} 人报名生效` : '已发起支付，到账状态请稍后在报名列表中查看');
+            this.setData({ note: '', riskAgreed: false, extraParticipants: [] });
             this.load();
             return;
         }
 
         const result = await api.create('trip_orders', this.buildOrder(option, {
             name: realName, idCardNo, phone, gender,
-        }, contact, quantity));
+        }, contact, quantity, signers));
         this.setData({ submitting: false });
         if (result.error) {
             ui.toast(result.error.message);
             return;
         }
-        ui.success('报名成功，请联系俱乐部管理员完成付款确认');
-        this.setData({ note: '', riskAgreed: false });
+        ui.success(`报名成功（${quantity} 人），请联系俱乐部管理员完成付款确认`);
+        this.setData({ note: '', riskAgreed: false, extraParticipants: [] });
         this.load();
     },
 

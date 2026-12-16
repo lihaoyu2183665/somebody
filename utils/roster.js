@@ -66,6 +66,34 @@ function fileStamp() {
     return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
 }
 
+// 解析一条报名记录里的多人明细。兼容三种来源：participants_json(JSON 字符串/数组)、
+// 旧版单数字段、空。始终返回数组；无明细时用单数字段兜底造一项，保证名单至少一行。
+function parseParticipants(row) {
+    const source = row || {};
+    let list = source.participants_json;
+    if (typeof list === 'string') {
+        try { list = JSON.parse(list); } catch (e) { list = null; }
+    }
+    if (Array.isArray(list) && list.length) {
+        return list.map(item => ({
+            name: String((item && item.name) || '').trim(),
+            idCardNo: String((item && (item.idCardNo || item.id_card_no)) || '').trim(),
+            phone: String((item && item.phone) || '').trim(),
+            gender: String((item && item.gender) || '').trim(),
+        }));
+    }
+    // 兜底：旧订单没有 participants_json，用单数字段造一项。
+    if (source.participant_name || source.contact_name) {
+        return [{
+            name: String(source.participant_name || source.contact_name || '').trim(),
+            idCardNo: String(source.participant_id_card || '').trim(),
+            phone: String(source.participant_phone || source.contact_phone || '').trim(),
+            gender: String(source.participant_gender || '').trim(),
+        }];
+    }
+    return [];
+}
+
 // 参团订单 → 名单行：订单里的实名快照优先，缺失时回落会员档案。
 function decorateOrder(row, trip, member) {
     const source = row || {};
@@ -106,6 +134,7 @@ function decorateOrder(row, trip, member) {
         note: source.note || '无',
         createdText: timeText(source.created_at) || '未记录',
         isPaid,
+        participants: parseParticipants(source),
     };
 }
 
@@ -143,6 +172,7 @@ function decorateSignup(row, post, member) {
         note: source.note || '无',
         createdText: timeText(source.created_at) || '未记录',
         hasProfile: !!person.owner_id,
+        participants: parseParticipants(source),
     };
 }
 
@@ -154,26 +184,43 @@ function emptyRow(columns, text) {
 }
 
 function orderSheet(rows, emptyText) {
-    const data = (rows || []).map((row, index) => [
-        index + 1, row.tripTitle, row.departTime, row.returnTime, row.optionText,
-        row.quantity, row.amount, row.realName, row.genderText,
-        row.idCardFull,
-        row.phone, row.nickname, row.roleText, row.level,
-        row.orderStatusText, row.paymentStatusText, row.paymentChannelText,
-        row.outTradeNo, row.paymentNote, row.note, row.createdText,
-    ]);
+    const data = [];
+    (rows || []).forEach(row => {
+        // 一条订单多人：展开成多行，每人一行；金额整单只写首行，避免重复计收款。
+        const people = (row.participants && row.participants.length) ? row.participants : [{
+            name: row.realName, gender: row.genderText, idCardNo: row.idCardFull, phone: row.phone,
+        }];
+        people.forEach((p, i) => {
+            data.push([
+                data.length + 1, row.tripTitle, row.departTime, row.returnTime, row.optionText,
+                row.quantity, i === 0 ? row.amount : '', p.name, p.gender || row.genderText,
+                profile.normalizeIdCard(p.idCardNo || row.idCardFull),
+                p.phone || row.phone, row.nickname, row.roleText, row.level,
+                row.orderStatusText, row.paymentStatusText, row.paymentChannelText,
+                row.outTradeNo, row.paymentNote, row.note, row.createdText,
+            ]);
+        });
+    });
     if (data.length === 0) data.push(emptyRow(ORDER_COLUMNS, emptyText || '当前筛选条件下暂无报名记录'));
     return { name: '参团人员名单', columns: ORDER_COLUMNS, rows: data };
 }
 
 function carpoolSheet(rows, emptyText) {
-    const data = (rows || []).map((row, index) => [
-        index + 1, row.kindText, row.postTitle, row.departTime, row.returnTime,
-        row.resort, row.hostText, row.seats, row.realName, row.genderText,
-        row.idCardFull,
-        row.phone, row.nickname, row.roleText, row.level,
-        row.statusText, row.contactText, row.note, row.createdText,
-    ]);
+    const data = [];
+    (rows || []).forEach(row => {
+        const people = (row.participants && row.participants.length) ? row.participants : [{
+            name: row.realName, gender: row.genderText, idCardNo: row.idCardFull, phone: row.phone,
+        }];
+        people.forEach(p => {
+            data.push([
+                data.length + 1, row.kindText, row.postTitle, row.departTime, row.returnTime,
+                row.resort, row.hostText, row.seats, p.name, p.gender || row.genderText,
+                profile.normalizeIdCard(p.idCardNo || row.idCardFull),
+                p.phone || row.phone, row.nickname, row.roleText, row.level,
+                row.statusText, row.contactText, row.note, row.createdText,
+            ]);
+        });
+    });
     if (data.length === 0) data.push(emptyRow(CARPOOL_COLUMNS, emptyText || '当前筛选条件下暂无报名记录'));
     return { name: '拼车拼搭子报名名单', columns: CARPOOL_COLUMNS, rows: data };
 }
@@ -296,6 +343,7 @@ module.exports = {
     fileStamp,
     decorateOrder,
     decorateSignup,
+    parseParticipants,
     orderSheet,
     carpoolSheet,
     orderSummarySheet,

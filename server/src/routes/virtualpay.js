@@ -29,6 +29,18 @@ function yuanToFen(yuan) {
     return Number.isFinite(n) ? Math.round(n * 100) : 0;
 }
 
+// 规范化前端传来的报名人明细：只保留四个实名字段，最多 50 人，防止超大 JSON。
+// 返回 [{name, idCardNo, phone, gender}, ...]；空数组表示未提供（兼容旧版单人下单）。
+function normalizeParticipants(list) {
+    if (!Array.isArray(list)) return [];
+    return list.slice(0, 50).map(row => ({
+        name: String((row && row.name) || '').slice(0, 64),
+        idCardNo: row && row.idCardNo ? String(row.idCardNo).slice(0, 32) : '',
+        phone: row && row.phone ? String(row.phone).slice(0, 20) : '',
+        gender: row && row.gender ? String(row.gender).slice(0, 8) : '',
+    })).filter(row => !!row.name);
+}
+
 // 从 wx_sessions 取 session_key；缺失时下单不可用（用户态签名无法生成）。
 async function loadSessionKey(openid) {
     const [rows] = await pool.execute('SELECT session_key FROM wx_sessions WHERE owner_id = ? LIMIT 1', [openid]);
@@ -80,7 +92,9 @@ router.post('/order', requireActive, async (req, res) => {
         const body = req.body || {};
         const tripId = Number(body.trip_id);
         const optionId = Number(body.option_id);
-        const quantity = Math.max(1, Math.floor(Number(body.quantity) || 1));
+        const participants = normalizeParticipants(body.participants);
+        // 人数以服务端解析出的报名人明细为准，不信任前端单独传的 quantity（防篡改少付）。
+        const quantity = participants.length ? participants.length : Math.max(1, Math.floor(Number(body.quantity) || 1));
         if (!tripId || !optionId) return res.json(fail('缺少活动或价格档位'));
 
         // 服务端读档位真实单价，杜绝前端篡改金额。
@@ -115,22 +129,29 @@ router.post('/order', requireActive, async (req, res) => {
         const payData = vp.buildPayData(payInput, sessionKey);
 
         // 建单落库：状态待支付，线上渠道。
+        // 第一人写回 participant_* 兼容字段（名单/详情旧逻辑可读），全量明细写 participants_json。
         const amount = (unitFen * quantity) / 100;
+        const first = participants[0] || {
+            name: String(body.participant_name || ''), idCardNo: String(body.participant_id_card || ''),
+            phone: String(body.participant_phone || body.contact_phone || ''), gender: String(body.participant_gender || ''),
+        };
         await pool.execute(
             `INSERT INTO trip_orders
              (owner_id, owner_name, trip_id, option_id, option_name, unit_price, quantity, amount,
               contact_name, contact_phone, participant_name, participant_id_card, participant_phone,
-              participant_gender, note, status, payment_method, payment_status, out_trade_no, created_at)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending','online','unpaid',?,NOW(6))`,
+              participant_gender, participants_json, status, payment_method, payment_status, note, out_trade_no, created_at)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(6))`,
             [
                 req.openid, (req.access.member && req.access.member.display_name) || '',
                 tripId, optionId, option.name || '', Number(option.price), quantity, amount,
                 String(body.contact_name || '').slice(0, 128),
                 String(body.contact_phone || '').slice(0, 64),
-                String(body.participant_name || '').slice(0, 128),
-                body.participant_id_card ? String(body.participant_id_card).slice(0, 64) : null,
-                String(body.participant_phone || body.contact_phone || '').slice(0, 64),
-                body.participant_gender ? String(body.participant_gender).slice(0, 16) : null,
+                first.name.slice(0, 128) || null,
+                first.idCardNo ? first.idCardNo.slice(0, 64) : null,
+                (first.phone || String(body.contact_phone || '')).slice(0, 64),
+                first.gender ? first.gender.slice(0, 16) : null,
+                participants.length ? JSON.stringify(participants) : null,
+                'pending', 'online', 'unpaid',
                 String(body.note || '').slice(0, 2000),
                 outTradeNo,
             ]

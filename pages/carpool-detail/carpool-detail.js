@@ -3,6 +3,7 @@ const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const roster = require('../../utils/roster');
 const person = require('../../utils/person');
+const profile = require('../../utils/profile');
 
 function createdText(value) {
     if (!value) return '';
@@ -51,6 +52,8 @@ Page({
         isAdmin: false,
         userId: '',
         seats: '1',
+        people_input: [{ name: '', idCardNo: '', phone: '', genderIndex: -1 }],
+        genderLabels: profile.GENDERS.map(item => item.label),
         note: '',
         submitting: false,
         gate: null,
@@ -132,17 +135,30 @@ Page({
             });
             rows.forEach(row => {
                 const decorated = roster.decorateSignup(row, raw, memberMap[row.owner_id] || {});
-                people.push({
-                    key: `signup-${row.id}`, roleKind: 'signup', name: decorated.realName,
-                    roleKindText: '报名人', seatsText: `${decorated.seats} 人`,
-                    statusText: decorated.statusText,
-                    person: adminPerson(decorated, [
+                const members = (decorated.participants && decorated.participants.length)
+                    ? decorated.participants
+                    : [{ name: decorated.realName, gender: decorated.genderText, idCardNo: decorated.idCardFull, phone: decorated.phone }];
+                members.forEach((m, i) => {
+                    const personBase = adminPerson(Object.assign({}, decorated, {
+                        realName: m.name || decorated.realName,
+                        phone: m.phone || decorated.phone,
+                        genderText: m.gender || decorated.genderText,
+                        idCardText: profile.normalizeIdCard(m.idCardNo || decorated.idCardFull) || '未填写',
+                    }), [
                         person.line('报名人数', `${decorated.seats} 人`),
                         person.line('报名联系方式', decorated.contactText),
                         person.line('备注', decorated.note),
                         person.line('报名状态', decorated.statusText),
                         person.line('报名时间', decorated.createdText),
-                    ]),
+                    ]);
+                    people.push({
+                        key: `signup-${row.id}-p${i}`, roleKind: 'signup',
+                        name: m.name || decorated.realName,
+                        roleKindText: members.length > 1 ? `报名人 ${i + 1}/${members.length}` : '报名人',
+                        seatsText: `${decorated.seats} 人`,
+                        statusText: decorated.statusText,
+                        person: personBase,
+                    });
                 });
             });
         } else {
@@ -192,21 +208,77 @@ Page({
         this.setData({ seats: event.detail.value });
     },
 
+    onPersonInput(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        const field = event.currentTarget.dataset.field;
+        const people_input = this.data.people_input.map((row, i) =>
+            i === index ? Object.assign({}, row, { [field]: event.detail.value }) : row);
+        this.setData({ people_input });
+    },
+
+    onPersonGender(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        const people_input = this.data.people_input.map((row, i) =>
+            i === index ? Object.assign({}, row, { genderIndex: Number(event.detail.value) }) : row);
+        this.setData({ people_input });
+    },
+
+    onAddPerson() {
+        const people_input = this.data.people_input.concat([
+            { name: '', idCardNo: '', phone: '', genderIndex: -1 },
+        ]);
+        if (people_input.length >= 50) {
+            ui.toast('单次报名最多 50 人');
+            return;
+        }
+        this.setData({ people_input });
+    },
+
+    onRemovePerson(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        if (this.data.people_input.length <= 1) {
+            ui.toast('至少保留一名出行人');
+            return;
+        }
+        this.setData({ people_input: this.data.people_input.filter((row, i) => i !== index) });
+    },
+
     onNoteInput(event) {
         this.setData({ note: event.detail.value });
     },
 
     async onSignup() {
         if (!(await guard.requireAction())) return;
-        const seats = Number(this.data.seats);
-        if (!Number.isFinite(seats) || seats < 1) {
-            ui.toast('请填写正确的报名人数');
+        const rows = this.data.people_input || [];
+        if (!rows.length) {
+            ui.toast('请至少填写一名出行人');
             return;
         }
+        const participants = [];
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            const gender = (profile.GENDERS[row.genderIndex] || {}).value || '';
+            const invalid = !gender ? `请选择第 ${i + 1} 位出行人的性别`
+                : profile.validateRealName((row.name || '').trim())
+                    || profile.validateIdCard(profile.normalizeIdCard(row.idCardNo))
+                    || (row.phone ? profile.validatePhone((row.phone || '').trim()) : '');
+            if (invalid) {
+                ui.toast(`第 ${i + 1} 位出行人：${invalid}`);
+                return;
+            }
+            participants.push({
+                name: (row.name || '').trim(),
+                idCardNo: profile.normalizeIdCard(row.idCardNo),
+                phone: (row.phone || '').trim(),
+                gender,
+            });
+        }
+        const seats = participants.length;
         this.setData({ submitting: true });
         const result = await api.create('carpool_signups', {
             post_id: this.data.id,
             seats,
+            participants_json: JSON.stringify(participants),
             note: this.data.note.trim(),
             status: 'joined',
         });
@@ -216,8 +288,8 @@ Page({
             ui.toast(text.indexOf('duplicate') >= 0 || text.indexOf('23505') >= 0 ? '你已经报名过了' : result.error.message);
             return;
         }
-        ui.success('报名成功');
-        this.setData({ note: '' });
+        ui.success(`报名成功（${seats} 人）`);
+        this.setData({ note: '', people_input: [{ name: '', idCardNo: '', phone: '', genderIndex: -1 }] });
         this.load();
     },
 
