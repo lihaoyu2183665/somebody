@@ -19,4 +19,13 @@ module.exports = {
     publicBaseUrl: process.env.PUBLIC_BASE_URL || '',
     uploadDir: process.env.UPLOAD_DIR || path.join(__dirname, '..', 'uploads'),
     maxUploadBytes: Number(process.env.MAX_UPLOAD_BYTES || 5 * 1024 * 1024),
+    // 微信小程序虚拟支付（道具直购）。全部来自环境变量，敏感值不入库、不写死在代码里。
+    // 道具价格单位「分」，需与 MP 后台道具价格一致；未配置时支付能力视为不可用。
+    virtualPay: {
+        offerId: process.env.VPAY_OFFER_ID || '',
+        appKey: process.env.VPAY_APP_KEY || '',
+        productId: process.env.VPAY_PRODUCT_ID || '',
+        goodsPrice: Number(process.env.VPAY_GOODS_PRICE || 0),
+        env: process.env.VPAY_ENV === 'sandbox' ? 1 : 0,
+    },
 };

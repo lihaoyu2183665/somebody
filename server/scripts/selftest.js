@@ -444,5 +444,25 @@ check(setupHttps.indexOf('certonly') >= 0
     && setupHttps.indexOf('nginx -s reload') >= 0,
     '一键 HTTPS 脚本按域名申请证书、生成配置并重载');
 
+// 虚拟支付签名核心：用官方 HMAC-SHA256 算法黄金值验证实现正确（不依赖真实密钥/网络）。
+// 黄金值由标准 HMAC-SHA256 对固定输入计算得到；任何字段顺序或拼接方式改动都会导致失配。
+const vp = require('../src/virtual-pay');
+const goldInput = {
+    offerId: '1450773154', buyQuantity: 1, env: 0, currencyType: 'CNY',
+    productId: 'TEST_PRODUCT', goodsPrice: 1, outTradeNo: 'SKITEST0001', attach: 'order-1',
+};
+const goldSignData = '{"offerId":"1450773154","buyQuantity":1,"env":0,"currencyType":"CNY","productId":"TEST_PRODUCT","goodsPrice":1,"outTradeNo":"SKITEST0001","attach":"order-1"}';
+check(vp.buildSignData(goldInput) === goldSignData, '虚拟支付：signData 字段顺序与转义符合官方约定');
+check(vp.calcPaySig(goldSignData, 'test_app_key') === '43b99de39807775ae7b3a2a857d4fb9b95625eb5c28129e68a09388f79df57c8', '虚拟支付：paySig = HMAC-SHA256(appKey, requestVirtualPayment&signData)');
+check(vp.calcSignature(goldSignData, 'test_session_key') === '20c9428573a0018c368abe0ac8d3f704d5d5cb82cb3abfff410461c0b29b1f74', '虚拟支付：signature = HMAC-SHA256(sessionKey, signData)');
+const goldBody = '{"openid":"oX","env":0,"order_id":"SKITEST0001"}';
+check(vp.calcBPaySig('/xpay/query_order', goldBody, 'test_app_key') === '8bd723e0e18db0b422b5f6a33ac46a2afc37f12b521f54a5fd7f1b40ca8ef8a3', '虚拟支付：B 端 pay_sig = HMAC-SHA256(appKey, uri&body)');
+const vpPayData = vp.buildPayData(goldInput, 'test_session_key', 'test_app_key');
+check(vpPayData.mode === 'short_series_goods' && vpPayData.signData === goldSignData
+    && vpPayData.paySig === '43b99de39807775ae7b3a2a857d4fb9b95625eb5c28129e68a09388f79df57c8'
+    && vpPayData.signature === '20c9428573a0018c368abe0ac8d3f704d5d5cb82cb3abfff410461c0b29b1f74',
+    '虚拟支付：buildPayData 产出完整 payData（mode/signData/paySig/signature）');
+check(vp.isConfigured() === false, '虚拟支付：未配置环境变量时能力视为不可用（不误报已接入）');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);
