@@ -27,6 +27,7 @@ app.use('/api/wxpay', require('./routes/wxpay'));
 app.use('/api/trips', require('./routes/trips'));
 app.use('/api/storage', require('./routes/storage'));
 app.use('/api/stats', require('./routes/stats'));
+app.use('/api/seccheck', require('./routes/seccheck'));
 
 app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date().toISOString() }));
 

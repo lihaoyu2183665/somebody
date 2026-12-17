@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const config = require('../config');
 const { requireLogin } = require('../auth');
+const seccheck = require('../seccheck');
 
 // sharp 可选依赖：用于生成缩略图，避免后台详情/预览直接加载超大原图导致卡顿。
 // 未安装或生成失败时静默降级为原图，绝不影响上传主流程。
@@ -70,6 +71,19 @@ function publicUrl(filename) {
 // 上传成功后异步生成缩略图（失败不影响上传结果）。
 router.post('/upload', requireLogin, pickUpload, async (req, res) => {
     if (!req.file) return res.json(fail('图片上传失败或类型不支持'));
+    // 内容安全：对上传图片做违法违规检测。明确 risky 才拒绝并删除已落盘文件；
+    // 接口异常/未配置一律放行（seccheck.fail-open），不破坏上传主流程。
+    const target = path.join(config.uploadDir, req.file.filename);
+    try {
+        const buffer = fs.readFileSync(target);
+        const result = await seccheck.checkImage(buffer, req.file.mimetype);
+        if (result.checked && !result.pass) {
+            try { fs.unlinkSync(target); } catch (e) { /* ignore */ }
+            return res.json(fail('图片包含不符合规范的内容，请更换后重试'));
+        }
+    } catch (e) {
+        console.warn('[storage] seccheck skip: ' + e.message);
+    }
     await ensureThumb(req.file.filename);
     return res.json(ok(req.file.filename));
 });

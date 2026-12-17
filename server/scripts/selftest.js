@@ -645,5 +645,38 @@ check(wxpaySrc.indexOf('const paySignParams = { appId: appid') >= 0
 check(wxpay.mode() === null,
     '普通支付：未配置商户号时 mode 为 null，前端走线下/回退不误拉起');
 
+// UGC 内容安全：后端统一接入微信内容安全 API（msgSecCheck / imgSecCheck / mediaCheckAsync）。
+const seccheckSrc = read('src/seccheck.js');
+const dataRouteSrc = read('src/routes/data.js');
+const storageRouteSrc = read('src/routes/storage.js');
+const seccheckRouteSrc = read('src/routes/seccheck.js');
+const indexSrc = read('src/index.js');
+check(seccheckSrc.indexOf('WX_APPID') >= 0 && seccheckSrc.indexOf('WX_SECRET') >= 0
+    && seccheckSrc.indexOf('access_token') >= 0,
+    '内容安全：密钥只来自环境变量，access_token 进程内缓存');
+check(seccheckSrc.indexOf('/wxa/msg_sec_check') >= 0
+    && seccheckSrc.indexOf('version: 2') >= 0
+    && seccheckSrc.indexOf('suggest') >= 0,
+    '内容安全：文本走 msgSecCheck v2，按 result.suggest 判定');
+check(seccheckSrc.indexOf('/wxa/img_sec_check') >= 0
+    && seccheckSrc.indexOf("form.append('media'") >= 0,
+    '内容安全：图片走 imgSecCheck（multipart media）');
+check(seccheckSrc.indexOf('/wxa/media_check_async') >= 0,
+    '内容安全：异步媒体走 mediaCheckAsync');
+check(seccheckSrc.indexOf('87014') >= 0
+    && seccheckSrc.indexOf('pass: true, reason') >= 0,
+    '内容安全：违规码 87014 拦截，接口异常 fail-open 不阻断业务');
+check(dataRouteSrc.indexOf('UGC_TEXT_FIELDS') >= 0
+    && dataRouteSrc.indexOf('scanTextFields(table, payload, req.openid)') >= 0
+    && dataRouteSrc.indexOf('scanTextFields(table, patch, req.openid)') >= 0,
+    '内容安全：通用数据路由新建与更新前均扫描 UGC 文本字段');
+check(storageRouteSrc.indexOf('seccheck.checkImage') >= 0
+    && storageRouteSrc.indexOf('fs.unlinkSync(target)') >= 0,
+    '内容安全：图片上传后检测，命中违规删除文件并拒绝');
+check(indexSrc.indexOf("app.use('/api/seccheck'") >= 0
+    && seccheckRouteSrc.indexOf('/self-test') >= 0
+    && seccheckRouteSrc.indexOf('selfTest') >= 0,
+    '内容安全：自检举证接口已挂载，返回真实调用结果不含密钥');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

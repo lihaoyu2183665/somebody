@@ -2,8 +2,37 @@ const express = require('express');
 const { pool, normalizeRows, normalizeRow, toDbDatetime, DATETIME_COLUMNS } = require('../db');
 const policy = require('../policy');
 const { requireActive } = require('../auth');
+const seccheck = require('../seccheck');
 
 const router = express.Router();
+
+// 各表需要内容安全检测的用户生成文本字段（只检测用户可自由输入的展示型内容）。
+// 不含：owner_name/联系人/身份证/电话等实名隐私字段（这些是结构化信息且需入库留档，
+// 交给审核流程而非内容安全；对它们做微信检测没有意义且可能误伤真实姓名）。
+const UGC_TEXT_FIELDS = {
+    members: ['display_name'],
+    carpool_posts: ['title', 'itinerary', 'fee_rule', 'resort', 'depart_place', 'return_place', 'contact'],
+    carpool_signups: ['note', 'contact'],
+    coaches: ['name', 'title', 'bio', 'specialties', 'certificates', 'resort', 'contact'],
+    gear_items: ['title', 'description', 'trade_place', 'contact'],
+    trip_activities: ['title', 'resort', 'depart_place', 'note'],
+    trip_orders: ['note'],
+};
+
+// 对待写入的 payload 做文本安全检测。返回 null 表示通过；返回错误文案表示命中违规需拦截。
+// 逐字段检测，只拦截明确 risky 的字段；接口异常一律放行（见 seccheck.fail-open）。
+async function scanTextFields(table, payload, openid) {
+    const fields = UGC_TEXT_FIELDS[table] || [];
+    for (const key of fields) {
+        const value = payload[key];
+        if (typeof value !== 'string' || !value.trim()) continue;
+        const result = await seccheck.checkText(value, openid, 2);
+        if (result.checked && !result.pass) {
+            return `「${key}」包含不符合规范的内容，请修改后重试`;
+        }
+    }
+    return null;
+}
 
 // 允许通过通用接口访问的表白名单（防止任意表读写）。
 const ALLOWED_TABLES = [
@@ -91,6 +120,8 @@ router.post('/:table', requireActive, async (req, res) => {
 
         const keys = Object.keys(payload).filter(k => SAFE_COLUMNS.test(k));
         if (keys.length === 0) return res.json(fail('没有可保存的字段'));
+        const unsafe = await scanTextFields(table, payload, req.openid);
+        if (unsafe) return res.json(fail(unsafe));
         const sql = `INSERT INTO \`${table}\` (${keys.map(k => `\`${k}\``).join(',')}) VALUES (${keys.map(() => '?').join(',')})`;
         const [result] = await pool.execute(sql, keys.map(k => payload[k]));
         const [rows] = await pool.execute(`SELECT * FROM \`${table}\` WHERE id = ?`, [result.insertId]);
@@ -119,6 +150,8 @@ router.put('/:table/:id', requireActive, async (req, res) => {
         if (keys.length === 0) return res.json(ok(existing));
         // ISO 8601 写入 MySQL DATETIME 会报错，时间列先归一化。
         keys.forEach(k => { if (DATETIME_COLUMNS.has(k)) patch[k] = toDbDatetime(patch[k]); });
+        const unsafe = await scanTextFields(table, patch, req.openid);
+        if (unsafe) return res.json(fail(unsafe));
         const sql = `UPDATE \`${table}\` SET ${keys.map(k => `\`${k}\` = ?`).join(',')} WHERE id = ?`;
         await pool.execute(sql, keys.map(k => patch[k]).concat([req.params.id]));
         const [after] = await pool.execute(`SELECT * FROM \`${table}\` WHERE id = ?`, [req.params.id]);
