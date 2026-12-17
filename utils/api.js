@@ -121,15 +121,6 @@ async function reviewContent(table, id, status, note) {
     return update(table, id, { review_status: status, review_note: note || null });
 }
 
-// 俱乐部收款配置：全站单行，仅管理员可读可保存（后端 /api/payment 已做管理员校验）。
-async function getPaymentSettings() {
-    return request('/api/payment/settings');
-}
-
-async function savePaymentSettings(patch) {
-    return request('/api/payment/settings', { method: 'PUT', data: patch });
-}
-
 async function setOrderPaid(id, paid) {
     return request(`/api/payment/order/${id}/paid`, { method: 'POST', data: { paid } });
 }
@@ -274,7 +265,7 @@ async function signedUrlsWithThumb(paths) {
 module.exports = {
     cloud, database, getSession, ensureMember, updateMember,
     reviewMember, submitForReview, withdrawReview, setMemberRole, deleteMember,
-    reviewContent, getPaymentSettings, savePaymentSettings, setOrderPaid,
+    reviewContent, setOrderPaid,
     vpayReadiness, vpayOrder, vpayQuery, wxpayReadiness, wxpayOrder, wxpayQuery, tripEnrollment, tripRoster,
     list, get, create, update, remove,
     signInWithWechat, signOut, uploadImages, uploadAvatar, removeImage, signedUrls, signedUrlsWithThumb,

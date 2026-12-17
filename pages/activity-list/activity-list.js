@@ -16,7 +16,6 @@ Page({
         all: [],
         gate: null,
         isAdmin: false,
-        gatewayReady: false,
         canAct: false,
         canView: false,
         guest: false,
@@ -42,9 +41,8 @@ Page({
         const access = await guard.access();
         const visitor = guard.visitorState(access);
         const canAct = access.canView;
-        const ready = payment.readiness().ready;
         this.setData({
-            gate: null, isAdmin: access.isAdmin, gatewayReady: ready,
+            gate: null, isAdmin: access.isAdmin,
             canAct, canView: visitor.canView, guest: visitor.guest, actHint: visitor.actHint,
         });
         const [activityResult, optionResult] = await Promise.all([
@@ -66,7 +64,7 @@ Page({
                 .map(option => Number(option.price || 0))
                 .filter(value => Number.isFinite(value));
             const lowest = prices.length > 0 ? Math.min.apply(null, prices) : null;
-            const degraded = row.payment_method === 'online' && !ready;
+            const degraded = false;
             return Object.assign({}, row, {
                 statusText: ui.statusLabel(row.status),
                 isOpen: row.status === 'open',
@@ -91,11 +89,6 @@ Page({
 
     onPublish() {
         guard.requireAdminPublish('/pages/trip-edit/trip-edit');
-    },
-
-    onPayment() {
-        if (!this.data.isAdmin) return;
-        wx.navigateTo({ url: '/pages/payment/payment' });
     },
 
     async onRefresh() {

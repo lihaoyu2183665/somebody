@@ -222,15 +222,14 @@ Page({
         this.setData({ loading: true, error: '' });
         const access = await guard.access();
         const userId = access.session ? access.session.user.id : '';
-        // 与云端 is_admin() 保持一致：必须是 active 的管理员才能读取收款配置与管理报名。
+        // 与云端 is_admin() 保持一致：必须是 active 的管理员才能管理报名与名单。
         const isAdmin = access.isAdmin;
         // 先读取活动本身：青少年儿童（kids）活动是开放页面，未注册访客也可浏览详情与价格，
         // 但报名、收款与名单信息一律不下发，报名入口保持门禁。其余活动仍沿用详情门禁。
-        const [tripResult, optionResult, orderResult, settingsResult, memberResult, vpayResult, wxpayResult, enrollmentResult, rosterResult] = await Promise.all([
+        const [tripResult, optionResult, orderResult, memberResult, vpayResult, wxpayResult, enrollmentResult, rosterResult] = await Promise.all([
             api.get('trip_activities', id),
             api.list('trip_price_options', { filters: [{ column: 'trip_id', value: id }], order: 'sort_order', ascending: true, limit: 50 }),
             api.list('trip_orders', { filters: [{ column: 'trip_id', value: id }], order: 'created_at', ascending: true, limit: 100 }),
-            isAdmin ? api.getPaymentSettings() : Promise.resolve({ data: {}, error: null }),
             isAdmin ? api.list('members', { limit: 200 }) : Promise.resolve({ data: [], error: null }),
             api.vpayReadiness(),
             api.wxpayReadiness(),
@@ -266,8 +265,6 @@ Page({
             ? '登录并注册会员、经管理员审核通过后即可选择价格类别并提交报名。'
             : '管理员审核通过后即可提交报名，并查看其他版块内容。';
         this.setData({ gate: null, canAct, isKids, guest, actHint });
-        const settings = (!settingsResult.error && settingsResult.data) ? settingsResult.data : {};
-        const readiness = payment.readiness();
         // 在线支付是否真正可用：活动标记 online 且任一支付通道就绪（优先普通支付）。
         const onlineEnabled = raw.payment_method === 'online' && !!payChannel;
         const degraded = raw.payment_method === 'online' && !payChannel;
@@ -333,22 +330,12 @@ Page({
             adminName: (access.member && access.member.display_name) || '俱乐部管理员',
             isHost: !!userId && raw.owner_id === userId,
             canManage: isAdmin,
-            payment: Object.assign({
+            payment: {
                 methodText: payment.methodLabel(raw.payment_method, degraded),
                 channelText: payment.channelLabel(payment.effectiveMethod(raw.payment_method)),
                 degraded,
                 requestedOnline: raw.payment_method === 'online',
-                ready: readiness.ready,
-                gatewayText: readiness.statusText,
-                gatewaySummary: readiness.summary,
-                onlineEnabled: false,
-            }, isAdmin ? {
-                noteText: raw.payment_note || settings.offline_note || '请联系俱乐部管理员确认付款方式与付款时限。',
-                payeeName: settings.payee_name || '俱乐部管理员',
-                payeeAccount: settings.payee_account || '待管理员填写',
-                contact: settings.contact || '待管理员填写',
-                onlineEnabled: !!settings.online_enabled,
-            } : {}),
+            },
         };
         // 报名表单自动带入本人云端实名资料；用户已经手动输入的内容不被覆盖。
         if (access.member) {
@@ -632,16 +619,6 @@ Page({
         ui.toast('本活动名单已复制，可直接粘贴到 Excel');
     },
 
-    onOpenPayment() {
-        if (!this.data.isAdmin) return;
-        wx.navigateTo({ url: '/pages/payment/payment' });
-    },
-
-    onCopyAccount() {
-        if (!this.data.isAdmin || !this.data.payment || !this.data.payment.payeeAccount) return;
-        wx.setClipboardData({ data: this.data.payment.payeeAccount });
-    },
-
     // 联系人（家长）与报名人（孩子）校验，返回错误文案或空串。
     validateForm() {
         const realName = this.data.realName.trim();
@@ -875,32 +852,6 @@ Page({
             return;
         }
         ui.success('付款信息已提交');
-        this.load();
-    },
-
-    async onConfirmPaid(event) {
-        const id = Number(event.currentTarget.dataset.id);
-        const agreed = await ui.confirm('确认已收到这笔款项？确认后会员将无法自行取消订单。', '确认收款');
-        if (!agreed) return;
-        const result = await api.setOrderPaid(id, true);
-        if (result.error) {
-            ui.toast(result.error.message);
-            return;
-        }
-        ui.success('已确认收款');
-        this.load();
-    },
-
-    async onRevokePaid(event) {
-        const id = Number(event.currentTarget.dataset.id);
-        const agreed = await ui.confirm('撤销后订单回到待支付状态，请谨慎操作。', '撤销收款确认');
-        if (!agreed) return;
-        const result = await api.setOrderPaid(id, false);
-        if (result.error) {
-            ui.toast(result.error.message);
-            return;
-        }
-        ui.success('已撤销');
         this.load();
     },
 

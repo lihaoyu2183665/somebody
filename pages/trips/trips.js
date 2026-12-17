@@ -1,6 +1,5 @@
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
-const payment = require('../../utils/payment');
 const ACTIVITY_CATEGORIES = ui.ACTIVITY_CATEGORIES;
 
 // 活动入口页：三个图片按钮分类，点击跳转到 activity-list 查看该分类活动。
@@ -10,7 +9,6 @@ Page({
         categories: ACTIVITY_CATEGORIES,
         gate: null,
         isAdmin: false,
-        gatewayReady: false,
         canAct: false,
         canView: false,
         guest: false,
@@ -28,7 +26,6 @@ Page({
         const canAct = access.canView;
         this.setData({
             gate: null, isAdmin: access.isAdmin,
-            gatewayReady: payment.readiness().ready,
             canAct, canView: visitor.canView, guest: visitor.guest, actHint: visitor.actHint,
         });
     },
@@ -38,11 +35,6 @@ Page({
         wx.navigateTo({
             url: `/pages/activity-list/activity-list?category=${value}`,
         });
-    },
-
-    onPayment() {
-        if (!this.data.isAdmin) return;
-        wx.navigateTo({ url: '/pages/payment/payment' });
     },
 
     async onRefresh() {

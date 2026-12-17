@@ -22,7 +22,7 @@ const GATEWAY = {
 //   blocking 平台侧未完成 / unknown 需到微信 MP 后台确认 / todo 接入后操作
 //   done 已由本地真实配置确认完成 / registered 俱乐部已登记、待平台侧生效
 // 说明：绑定状态、权限集 157、微信认证、ICP 备案属于平台侧数据，本地服务器无法探测，
-// 这类项只能保持 unknown，由创建人到平台核实；本地能确认的只有俱乐部自己的收款配置。
+// 这类项只能保持 unknown，由创建人到平台核实；此清单仅保留给支付状态机兼容，不再在页面展示。
 const CHECKLIST = [
     {
         key: 'binding',

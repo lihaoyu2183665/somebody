@@ -547,19 +547,6 @@
       "participant_gender": "male"
     }
   ],
-  "club_payment_settings": [
-    {
-      "id": 1,
-      "payee_name": "演示收款人",
-      "payee_account": "DEMO-ACCOUNT",
-      "contact": "演示联系",
-      "offline_note": "***",
-      "gateway_note": "***",
-      "online_enabled": true,
-      "updated_at": "2026-11-09T22:00:02.192+08:00",
-      "updated_by": null
-    }
-  ],
   "ski_resorts": [
     {
       "id": 1,

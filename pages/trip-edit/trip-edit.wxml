@@ -114,15 +114,10 @@
             <picker mode="selector" range="{{methodLabels}}" value="{{methodIndex}}" bindchange="onMethodChange">
                 <view class="form-picker">{{methodText}}<text class="muted">›</text></view>
             </picker>
-            <text class="form-hint" wx:if="{{!gatewayReady}}">在线支付当前为「{{gatewayText}}」，选择后订单会先按线下收款登记，接入完成后自动切换。</text>
         </view>
         <view class="form-item">
             <text class="form-label">本活动收款说明</text>
             <textarea class="form-textarea" value="{{paymentNote}}" bindinput="onPaymentNoteInput" placeholder="付款账户、付款时限、备注格式等" />
-        </view>
-        <view class="form-item" bindtap="onGoPaymentSettings">
-            <text class="form-label">俱乐部收款配置与支付接入</text>
-            <view class="form-picker">查看接入状态与维护收款信息<text class="muted">›</text></view>
         </view>
     </view>
 

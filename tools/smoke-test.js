@@ -19,7 +19,6 @@ const TABLES = [
     'carpool_posts', 'carpool_signups',
     'gear_items', 'trip_activities', 'trip_price_options', 'trip_orders',
     'coaches', 'coach_slots', 'coach_bookings', 'members',
-    'club_payment_settings',
 ];
 
 (async () => {

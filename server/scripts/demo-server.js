@@ -75,11 +75,11 @@ function requestBaseUrl(req) {
 const TABLES = [
   'members', 'carpool_posts', 'carpool_signups', 'coach_bookings',
   'coach_slots', 'coaches', 'gear_items', 'trip_activities',
-  'trip_price_options', 'trip_orders', 'club_payment_settings', 'ski_resorts',
+  'trip_price_options', 'trip_orders', 'ski_resorts',
 ];
 const db = {};
 TABLES.forEach(t => { db[t] = JSON.parse(JSON.stringify(snapshot[t] || [])); });
-const ALLOWED = TABLES.filter(t => t !== 'club_payment_settings').concat(['carpool_signup_contacts']);
+const ALLOWED = TABLES.concat(['carpool_signup_contacts']);
 
 const ok = (res, data) => res.json({ data, error: null });
 const fail = (res, message, status = 400) => res.status(status).json({ data: null, error: { message } });
@@ -343,7 +343,6 @@ function readVisible(table, access) {
       return rows.filter(r => r.owner_id === uid);
     case 'trip_price_options': return rows;
     case 'ski_resorts': return rows; // 雪场图：公共资料，访客可读
-    case 'club_payment_settings': return admin ? rows : [];
     default: return null;
   }
 }
@@ -352,7 +351,6 @@ function rowVisible(table, row, access) {
   const uid = access.openid || '';
   if (table === 'carpool_signup_contacts') return true;
   if (table === 'trip_price_options') return true;
-  if (table === 'club_payment_settings') return !!access.isAdmin;
   if (access.isAdmin && table === 'members' && access.isSuperAdmin) return true;
   return readVisible(table, access).some(r => String(r.id) === String(row.id));
 }
@@ -403,7 +401,7 @@ app.post('/api/data/:table', (req, res) => {
   delete payload.id; delete payload.super_admin_key;
   if (policy.forceOwner(t)) payload.owner_id = req.openid;
   const row = Object.assign({ id: nextId(t), created_at: now() }, payload);
-  if (t === 'members' || t === 'club_payment_settings') return fail(res, '该表不支持直接新增');
+  if (t === 'members') return fail(res, '该表不支持直接新增');
   db[t].push(row);
   return ok(res, row);
 });
@@ -434,13 +432,6 @@ app.delete('/api/data/:table/:id', (req, res) => {
 });
 
 // ---------- 收款 ----------
-app.get('/api/payment/settings', (req, res) => ok(res, db.club_payment_settings[0] || {}));
-app.put('/api/payment/settings', (req, res) => {
-  if (!req.access.isAdmin) return fail(res, '仅管理员可用', 403);
-  if (!db.club_payment_settings[0]) db.club_payment_settings.push({ id: 1 });
-  Object.assign(db.club_payment_settings[0], req.body || {}, { updated_at: now() });
-  return ok(res, db.club_payment_settings[0]);
-});
 app.post('/api/payment/order/:id/paid', (req, res) => {
   if (!req.access.isAdmin) return fail(res, '仅管理员可用', 403);
   const o = db.trip_orders.find(r => String(r.id) === String(req.params.id));

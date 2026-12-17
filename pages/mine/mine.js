@@ -192,16 +192,6 @@ Page({
         this.requireLogin(() => wx.navigateTo({ url: '/pages/admin/admin' }));
     },
 
-    onPayment() {
-        this.requireLogin(() => {
-            if (!this.data.isAdmin) {
-                ui.toast('仅管理员可查看收款与支付说明');
-                return;
-            }
-            wx.navigateTo({ url: '/pages/payment/payment' });
-        });
-    },
-
     async onLogout() {
         const agreed = await ui.confirm('退出后需要重新登录才能发布与报名。', '退出登录');
         if (!agreed) return;

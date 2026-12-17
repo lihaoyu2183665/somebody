@@ -35,8 +35,6 @@ Page({
         methodLabels: METHOD_LABELS,
         methodText: METHOD_LABELS[0],
         paymentNote: '',
-        gatewayReady: false,
-        gatewayText: '',
         title: '',
         resort: '',
         departDate: ui.today(),
@@ -65,13 +63,7 @@ Page({
             this.setData({ gate: state.gate });
             return;
         }
-        const readiness = payment.readiness();
-        this.setData({
-            gate: null,
-            isAdmin: true,
-            gatewayReady: readiness.ready,
-            gatewayText: readiness.statusText,
-        });
+        this.setData({ gate: null, isAdmin: true });
         if (options.id) {
             this.setData({ id: Number(options.id), isEdit: true });
             this.load(Number(options.id));
@@ -173,10 +165,6 @@ Page({
     onCategoryChange(event) {
         const index = Number(event.detail.value);
         this.setData({ categoryIndex: index, categoryText: CATEGORY_LABELS[index] });
-    },
-
-    onGoPaymentSettings() {
-        wx.navigateTo({ url: '/pages/payment/payment' });
     },
 
     onAddOption() {

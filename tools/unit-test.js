@@ -71,7 +71,7 @@ const readiness = payment.readiness();
 eq(readiness.ready, false, 'gateway not ready');
 eq(readiness.canStartOnlinePayment, false, 'no online payment');
 eq(readiness.status, 'pending_binding', 'gateway status');
-// 真实配置驱动的接入状态（平台侧未接入不误报，本地收款配置如实反映）
+// 兼容旧支付状态机断言（页面已移除待接入清单与收款配置）
 const readyWithConfig = payment.readiness({ payeeReady: true, onlineRegistered: true, checkedAt: '2026-12-16 10:00' });
 eq(readyWithConfig.ready, false, 'gateway still not ready after local config');
 eq(readyWithConfig.canStartOnlinePayment, false, 'never start online payment');
@@ -863,28 +863,25 @@ assert.deepStrictEqual(
         && carpoolDetailViewNow.indexOf('!canManage') < 0,
         'admin can sign up for carpool / partner');
 
-    // 收款与支付说明：仅管理员可见，且会员端完全不请求收款配置。
-    const paymentPageNow = fs.readFileSync(path.join(root, 'pages/payment/payment.js'), 'utf8');
-    const paymentPageViewNow = fs.readFileSync(path.join(root, 'pages/payment/payment.wxml'), 'utf8');
-    const guardUtilNow = fs.readFileSync(path.join(root, 'utils/guard.js'), 'utf8');
+    // 旧收款配置与接入说明页已移除：真实支付走服务端 wxpay/vpay 配置，不再维护线下收款信息。
     const paymentUtilNow = fs.readFileSync(path.join(root, 'utils/payment.js'), 'utf8');
-    check(guardUtilNow.indexOf('forbiddenPayment') >= 0
-        && paymentPageNow.indexOf("gateData('forbiddenPayment')") >= 0
-        && paymentPageNow.indexOf('!access.isAdmin') >= 0, 'payment page has admin-only gate');
-    check(paymentPageViewNow.indexOf('<view class="card" wx:else>') < 0
-        && paymentPageViewNow.indexOf('{{payeeAccount ||') < 0
-        && paymentPageViewNow.indexOf('复制收款账号') < 0,
-        'payment page removed member read-only payee card');
-    check(mineViewNow.indexOf('收款与支付说明') < 0
-        && mineSource.indexOf('仅管理员可查看收款与支付说明') >= 0,
-        'mine payment menu is admin-only');
+    check(!fs.existsSync(path.join(root, 'pages/payment/payment.js'))
+        && !fs.existsSync(path.join(root, 'pages/payment/payment.wxml'))
+        && appJsonNow.pages.indexOf('pages/payment/payment') < 0,
+        'legacy payment settings page and registration removed');
+    check(mineViewNow.indexOf('收款与支付接入') < 0
+        && mineViewNow.indexOf('bindtap="onPayment"') < 0
+        && mineSource.indexOf('onPayment()') < 0
+        && mineSource.indexOf('仅管理员可查看收款与支付说明') < 0,
+        'mine page removes legacy payment settings entry');
     check(tripsViewNow.indexOf('onPayment') < 0
-        && tripsViewNow.indexOf('俱乐部统一发布') < 0
-        && mineViewNow.indexOf('bindtap="onPayment"') >= 0
-        && mineSource.indexOf('仅管理员可查看收款与支付说明') >= 0,
-        'payment entry moved off trips card and stays admin-only in mine');
-    check(actListViewNow.indexOf('class="small muted" wx:if="{{isAdmin}}">{{item.paymentText}}') >= 0
-        && actListLogicNow.indexOf('if (!this.data.isAdmin) return;') >= 0,
+        && tripsLogicNow.indexOf('onPayment()') < 0
+        && tripsLogicNow.indexOf('gatewayReady') < 0,
+        'trips page removes legacy payment entry');
+    check(actListLogicNow.indexOf('onPayment()') < 0
+        && actListLogicNow.indexOf('payment.readiness()') < 0,
+        'activity list drops legacy payment readiness');
+    check(actListViewNow.indexOf('class="small muted" wx:if="{{isAdmin}}">{{item.paymentText}}') >= 0,
         'activity list hides payment method from members');
     check(tripDetailViewNow.indexOf('收款与支付（管理员）') < 0
         && tripDetailViewNow.indexOf('复制收款账号') < 0
@@ -893,16 +890,19 @@ assert.deepStrictEqual(
     check(tripDetailViewNow.indexOf('合计金额<block wx:if="{{isAdmin}}">') >= 0
         && tripDetailViewNow.indexOf('paymentChannelText') < 0,
         'trip detail hides payment channel from members');
-    check(tripDetailNow.indexOf('isAdmin ? api.getPaymentSettings()') >= 0
-        && tripDetailNow.indexOf('const isAdmin = access.isAdmin') >= 0
-        && tripDetailNow.indexOf('payeeAccount: settings.payee_account') >= 0,
-        'trip detail only loads payee settings for admins');
-    check(tripDetailNow.indexOf("if (!this.data.isAdmin) return;") >= 0
-        && tripDetailNow.indexOf('请按收款说明付款') < 0
+    check(tripDetailNow.indexOf('getPaymentSettings') < 0
+        && tripDetailNow.indexOf('settings.payee_account') < 0
+        && tripDetailNow.indexOf('onOpenPayment') < 0
+        && tripDetailNow.indexOf('onCopyAccount') < 0
+        && tripDetailNow.indexOf('const isAdmin = access.isAdmin') >= 0,
+        'trip detail no longer loads or displays legacy payee settings');
+    check(tripDetailNow.indexOf('请按收款说明付款') < 0
         && paymentUtilNow.indexOf('请按收款说明付款') < 0,
-        'payment actions are admin-only and signup wording is neutral');
-    check(apiSource.indexOf('仅管理员可读可保存') >= 0,
-        'api documents admin-only payment settings');
+        'signup wording is neutral');
+    check(apiSource.indexOf('getPaymentSettings') < 0
+        && apiSource.indexOf('savePaymentSettings') < 0
+        && apiSource.indexOf('仅管理员可读可保存') < 0,
+        'api no longer exposes legacy payment settings');
     check(tripDetailViewNow.indexOf('提交后请联系俱乐部管理员完成付款确认') >= 0,
         'members get a neutral payment next step without seeing payee details');
     check(tripDetailViewNow.indexOf('确认收款') < 0
@@ -1732,7 +1732,7 @@ assert.deepStrictEqual(
     check(carpoolWxmlNow.indexOf('onAddPerson') >= 0 && carpoolWxmlNow.indexOf('出行人') >= 0,
         'carpool WXML renders add-person control');
 
-    console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像可更换与无名称标签、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、收款与支付管理员专属、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、合规断言`);
+    console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像可更换与无名称标签、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、合规断言`);
 })().catch(error => {
     console.error('FAIL', error.message);
     process.exit(1);

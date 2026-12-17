@@ -52,16 +52,6 @@ function client() {
             'reopen-persist', again.error ? again.error.message : `rows=${(again.data || []).length}`);
     }
 
-    // 收款配置仅管理员可读：匿名会话不应读到任何配置行（云端 RLS 已收紧为 is_admin()）。
-    const settings = await fresh.database
-        .from('club_payment_settings')
-        .select('id,payee_name,online_enabled')
-        .eq('id', 1)
-        .limit(2);
-    const settingsHidden = !!settings.error || !settings.data || settings.data.length === 0;
-    check(settingsHidden, 'payment-settings-admin-only',
-        settings.error ? settings.error.message : `rows=${(settings.data || []).length}`);
-
     // 订单是私有数据：匿名会话不应读到他人订单。
     const orders = await fresh.database.from('trip_orders').select('id').limit(3);
     check(!orders.error && (!orders.data || orders.data.length === 0),
@@ -81,15 +71,6 @@ function client() {
     if (!tripBlocked) {
         await fresh.database.from('trip_activities').delete().eq('title', 'ANON-TRIP-CHECK');
     }
-
-    // 收款配置只有管理员可改：匿名 update 应影响 0 行。
-    const configWrite = await fresh.database
-        .from('club_payment_settings')
-        .update({ payee_name: 'ANON-TAMPER' })
-        .eq('id', 1)
-        .select();
-    const configBlocked = !!configWrite.error || !configWrite.data || configWrite.data.length === 0;
-    check(configBlocked, 'anon-payment-settings-denied');
 
     // 原有发布表仍需正式会员身份，匿名写入被拒。
     const write = await fresh.database.from('carpool_posts').insert({

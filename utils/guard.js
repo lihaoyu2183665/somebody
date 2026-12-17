@@ -75,14 +75,6 @@ const GATES = {
         primaryText: '返回我的',
         showHome: true,
     },
-    forbiddenPayment: {
-        title: '仅管理员可用',
-        subtitle: '收款与支付说明不对会员开放',
-        desc: '收款配置、付款说明与在线支付接入清单仅供俱乐部管理员查看。报名参团不受影响，如需确认付款请联系管理员。',
-        steps: [],
-        primaryText: '返回我的',
-        showHome: true,
-    },
     forbiddenCoach: {
         title: '仅认证教练可用',
         subtitle: '教练权限尚未开通',

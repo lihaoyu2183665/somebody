@@ -16,7 +16,7 @@ console.log('== 滑雪俱乐部后端自检 ==');
 // 1. 迁移数据完整性
 const data = JSON.parse(read('data/cloud-export.json'));
 const expectedTables = ['members','carpool_posts','carpool_signups','coaches','coach_slots',
-    'coach_bookings','gear_items','trip_activities','trip_price_options','trip_orders','club_payment_settings','ski_resorts'];
+    'coach_bookings','gear_items','trip_activities','trip_price_options','trip_orders','ski_resorts'];
 expectedTables.forEach(t => check(Array.isArray(data[t]), `导出含表 ${t}`));
 // 数据条数按运维操作变化（曾清库只留 ID44），只校验结构合法与唯一超管，不写死历史条数。
 check(data.members.length >= 1, `会员至少 1 条（当前 ${data.members.length}）`);
@@ -94,9 +94,9 @@ check(membersRoute.indexOf('UTC_TIMESTAMP') < 0
     && membersRoute.indexOf("'beginner', ?, ?, NOW(6))") >= 0
     && membersRoute.indexOf('reviewed_at = NOW(6)') >= 0,
     '会员注册/审核时间改用 NOW(6) 本地挂钟写入，修复后台注册时间早 8 小时');
-check(read('src/routes/payment.js').indexOf('updated_at = NOW(6)') >= 0
-    && read('src/routes/payment.js').indexOf('UTC_TIMESTAMP') < 0,
-    '收款配置修改时间改用 NOW(6) 本地挂钟，避免后台显示偏差');
+check(read('src/routes/payment.js').indexOf('/settings') < 0
+    && read('src/routes/payment.js').indexOf('club_payment_settings') < 0,
+    '旧的收款配置接口与 club_payment_settings 表已移除');
 check(read('scripts/migrate.js').indexOf('d.toISOString().slice(0, 23)') < 0
     && read('scripts/migrate.js').indexOf('d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}') >= 0,
     '种子导入时间改按本地挂钟写入，避免导入数据的注册时间早 8 小时');
@@ -141,7 +141,7 @@ check(apiJs.indexOf('/api/data/') >= 0, 'api.js 数据走自建后端');
 check(apiJs.indexOf('/api/members/me') >= 0, 'api.js 会员走自建后端');
 check(apiJs.indexOf('/api/storage/upload') >= 0 || cloudJs.indexOf('/api/storage/upload') >= 0, '图片上传走自建后端');
 ['getSession','ensureMember','updateMember','reviewMember','submitForReview','withdrawReview',
- 'setMemberRole','deleteMember','reviewContent','getPaymentSettings','savePaymentSettings',
+ 'setMemberRole','deleteMember','reviewContent',
  'setOrderPaid','list','get','create','update','remove','signInWithWechat','signOut',
  'uploadImages','uploadAvatar','removeImage','signedUrls','signedUrlsWithThumb'].forEach(fn => {
     check(apiJs.indexOf(`function ${fn}`) >= 0 || apiJs.indexOf(`async function ${fn}`) >= 0, `api.js 保留接口 ${fn}`);
@@ -179,7 +179,7 @@ check(demoServerJs.indexOf("path.join(publicDir, 'admin', 'index.html')") >= 0
     '演示服务与云端副本：根路径首页 + /admin/ 后台结构已同步');
 const adminHtml = read('public/admin/index.html');
 const adminJs = read('public/admin/app.js');
-['数据总览','会员管理','收款配置','参团订单'].forEach(t => check(adminHtml.indexOf(t) >= 0, `后台页面含 ${t}`));
+['数据总览','会员管理','参团订单'].forEach(t => check(adminHtml.indexOf(t) >= 0, `后台页面含 ${t}`));
 check(adminJs.indexOf('/api/stats/overview') >= 0, '后台调用总览接口');
 check(adminJs.indexOf('/api/members/review/') >= 0, '后台可审核会员');
 check(adminJs.indexOf('/api/payment/order/') >= 0, '后台可确认收款');
@@ -290,7 +290,8 @@ check(policy.indexOf("const PUBLIC_TABLES = ['ski_resorts']") >= 0
     && policy.indexOf('雪场图仅管理员可录入') >= 0
     && policy.indexOf('仅管理员可修改雪场图') >= 0
     && policy.indexOf('仅管理员可删除雪场图') >= 0, '策略：雪场图公开可读且仅管理员可写');
-check(dataRoute.indexOf("'club_payment_settings', 'ski_resorts'") >= 0, '数据路由白名单含雪场图');
+check(dataRoute.indexOf("'trip_orders', 'ski_resorts'") >= 0
+    && dataRoute.indexOf('club_payment_settings') < 0, '数据路由白名单含雪场图且不含旧收款配置表');
 check(demoServer.indexOf('ski_resorts') >= 0 && demoServer.indexOf('雪场图：公共资料') >= 0, '演示服务支持雪场图公开读');
 check(read('scripts/migrate.js').indexOf('ski_resorts:') >= 0
     && read('scripts/migrate.js').indexOf("'address','indoor','images'") >= 0, '迁移脚本含雪场图字段映射（含 indoor）');

@@ -130,11 +130,10 @@ function setActiveSubCategory(category) {
 
 async function loadView(view) {
   CURRENT_VIEW = view; CURRENT_TABLE = '';
-  $('viewTitle').textContent = ({ overview: '数据总览', members: '会员管理', settings: '收款配置', password: '修改密码' })[view] || view;
+  $('viewTitle').textContent = ({ overview: '数据总览', members: '会员管理', password: '修改密码' })[view] || view;
   $('topInfo').textContent = '';
   if (view === 'overview') return renderOverview();
   if (view === 'members') return loadTable('members');
-  if (view === 'settings') return renderSettings();
   if (view === 'password') return renderPassword();
 }
 
@@ -866,33 +865,7 @@ async function setPaid(id, paid) {
   toast(paid ? '已确认收款' : '已撤销收款'); loadTable('trip_orders');
 }
 
-async function renderSettings() {
-  const res = await api('/api/payment/settings');
-  if (res.error) return toast(res.error.message);
-  const d = res.data || {};
-  $('content').innerHTML = `
-    <div class="panel" style="max-width:640px"><h3>收款配置</h3>
-      <div class="field"><label>收款人名称</label><input id="s_payee_name" value="${esc(d.payee_name)}"></div>
-      <div class="field"><label>收款账号</label><input id="s_payee_account" value="${esc(d.payee_account)}"></div>
-      <div class="field"><label>联系方式</label><input id="s_contact" value="${esc(d.contact)}"></div>
-      <div class="field"><label>线下付款说明</label><textarea id="s_offline_note">${esc(d.offline_note)}</textarea></div>
-      <div class="field"><label>支付接入说明</label><textarea id="s_gateway_note">${esc(d.gateway_note)}</textarea></div>
-      <div class="field"><label><input type="checkbox" id="s_online" ${d.online_enabled?'checked':''} style="width:auto"> 开启线上收款</label></div>
-      <button class="btn primary" onclick="saveSettings()">保存配置</button>
-    </div>`;
-}
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
-async function saveSettings() {
-  const body = {
-    payee_name: $('s_payee_name').value, payee_account: $('s_payee_account').value,
-    contact: $('s_contact').value, offline_note: $('s_offline_note').value,
-    gateway_note: $('s_gateway_note').value, online_enabled: $('s_online').checked,
-  };
-  const res = await api('/api/payment/settings', { method: 'PUT', body });
-  if (res.error) return toast(res.error.message);
-  toast('配置已保存');
-}
-
 function closeModal() {
   $('modal').classList.add('hidden');
   $('modalSave').classList.remove('hidden');

@@ -273,19 +273,6 @@ CREATE TABLE IF NOT EXISTS trip_orders (
   KEY idx_order_owner (owner_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS club_payment_settings (
-  id            INT          NOT NULL DEFAULT 1,
-  payee_name    VARCHAR(128) NULL,
-  payee_account VARCHAR(255) NULL,
-  contact       VARCHAR(255) NULL,
-  offline_note  TEXT         NULL,
-  gateway_note  TEXT         NULL,
-  online_enabled TINYINT(1)  NOT NULL DEFAULT 0,
-  updated_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  updated_by    VARCHAR(255) NULL,
-  PRIMARY KEY (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 -- ---------------------------------------------------------------------------
 -- 雪场图：各大雪场的雪道图（公开资料，仅管理员在网页后台录入维护）
 -- 图片以文件名数组存入 images（JSON 文本），与二手交易图片复用同一存储/签名机制。

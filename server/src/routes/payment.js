@@ -6,31 +6,7 @@ const router = express.Router();
 const ok = data => ({ data, error: null });
 const fail = message => ({ data: null, error: { message } });
 
-// 收款配置（仅管理员）。
-router.get('/settings', requireAdmin, async (req, res) => {
-    const [rows] = await pool.execute('SELECT * FROM club_payment_settings WHERE id = 1 LIMIT 1');
-    return res.json(ok(rows.length ? normalizeRow(rows[0]) : {}));
-});
-
-router.put('/settings', requireAdmin, async (req, res) => {
-    try {
-        const allow = ['payee_name', 'payee_account', 'contact', 'offline_note', 'gateway_note', 'online_enabled'];
-        const patch = {};
-        allow.forEach(k => { if (Object.prototype.hasOwnProperty.call(req.body || {}, k)) patch[k] = req.body[k]; });
-        patch.updated_by = req.openid;
-        const keys = Object.keys(patch);
-        await pool.execute(
-            `UPDATE club_payment_settings SET ${keys.map(k => `\`${k}\` = ?`).join(',')}, updated_at = NOW(6) WHERE id = 1`,
-            keys.map(k => patch[k])
-        );
-        const [rows] = await pool.execute('SELECT * FROM club_payment_settings WHERE id = 1');
-        return res.json(ok(normalizeRow(rows[0])));
-    } catch (e) {
-        return res.json(fail(e.message));
-    }
-});
-
-// 管理员确认 / 撤销收款。
+// 管理员确认 / 撤销收款（线上支付回调失败时的兜底操作）。
 router.post('/order/:id/paid', requireAdmin, async (req, res) => {
     try {
         const paid = !!(req.body || {}).paid;
