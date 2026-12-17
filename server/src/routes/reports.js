@@ -30,7 +30,16 @@ router.post('/', requireActive, async (req, res) => {
         if (!REASONS.has(reason)) return res.json(fail('请选择举报原因'));
 
         // 目标必须真实存在（且不暴露被举报人隐私）。
-        const [targets] = await pool.execute(`SELECT id, owner_id, title, name FROM \`${targetTable}\` WHERE id = ? LIMIT 1`, [targetId]);
+        // 各目标表列名不一（coaches 用 name，members 用 display_name，其余用 title），
+        // 只取共有列 id/owner_id，标题单独按表安全读取，缺失列不影响举报主流程。
+        let title = '';
+        try {
+            const titleCol = targetTable === 'coaches' ? 'name'
+                : (targetTable === 'members' ? 'display_name' : 'title');
+            const [tRows] = await pool.execute(`SELECT \`${titleCol}\` AS t FROM \`${targetTable}\` WHERE id = ? LIMIT 1`, [targetId]);
+            title = tRows.length ? String(tRows[0].t || '') : '';
+        } catch (e) { title = ''; }
+        const [targets] = await pool.execute(`SELECT id, owner_id FROM \`${targetTable}\` WHERE id = ? LIMIT 1`, [targetId]);
         if (!targets.length) return res.json(fail('举报对象不存在或已被删除'));
         const target = targets[0];
 
@@ -55,7 +64,7 @@ router.post('/', requireActive, async (req, res) => {
              (reporter_id, target_table, target_id, target_owner, target_title, reason, detail, status, created_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', NOW(6))`,
             [req.openid, targetTable, targetId, target.owner_id || null,
-             String(target.title || target.name || '').slice(0, 255) || null,
+             title.slice(0, 255) || null,
              reason, detail || null]
         );
         const [rows] = await pool.execute('SELECT * FROM content_reports WHERE id = ?', [result.insertId]);

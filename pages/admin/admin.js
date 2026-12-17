@@ -90,6 +90,23 @@ function confirmReject() {
     });
 }
 
+// 违规处置原因输入：用于停用账号、举报成立等场景。
+function promptReason(title, placeholder) {
+    return new Promise(resolve => {
+        wx.showModal({
+            title: title || '填写原因',
+            content: '',
+            editable: true,
+            placeholderText: placeholder || '填写原因（选填）',
+            confirmText: '下一步',
+            cancelText: '取消',
+            confirmColor: '#3D78A8',
+            success: result => resolve(result.confirm ? (result.content || '').trim() : null),
+            fail: () => resolve(null),
+        });
+    });
+}
+
 Page({
     data: {
         gate: null,
@@ -439,7 +456,7 @@ Page({
     // 违规账户处置：停用（软停用，保留数据留档，可恢复）。
     async onDeactivate(event) {
         const { id, name } = event.currentTarget.dataset;
-        const reason = await confirmReject();
+        const reason = await promptReason('停用账号', '填写违规处置原因（选填）');
         if (reason === null) return;
         const agreed = await ui.confirm(
             `停用「${name || '该会员'}」？其账号将立即失去全部会员权限，历史报名与发布数据仍保留留档。填写的原因会记入违规处置记录，日后可解封恢复。`,
@@ -486,7 +503,7 @@ Page({
             this.load();
             return;
         }
-        const note = await confirmReject();
+        const note = await promptReason('举报成立', '填写处理说明（选填）');
         if (note === null) return;
         const isContent = !!event.currentTarget.dataset.content;
         const agreed = await ui.confirm(
