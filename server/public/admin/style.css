@@ -37,6 +37,10 @@ body { margin: 0; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", san
 .icp-line a { color: var(--muted); text-decoration: none; }
 .icp-line a:hover { color: var(--brand); text-decoration: underline; }
 .main > .icp-line { margin: 0; padding: 12px 28px; border-top: 1px solid var(--line); background: var(--panel); }
+.icp-line .beian { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.icp-line .beian img { width: 15px; height: auto; display: inline-block; }
+.icp-line .foot-row { margin-top: 4px; }
+.icp-line .copyright { margin-top: 4px; }
 
 /* 布局 */
 .app { display: flex; min-height: 100vh; }
