@@ -663,6 +663,9 @@ check(seccheckSrc.indexOf('/wxa/img_sec_check') >= 0
     '内容安全：图片走 imgSecCheck（multipart media）');
 check(seccheckSrc.indexOf('/wxa/media_check_async') >= 0,
     '内容安全：异步媒体走 mediaCheckAsync');
+check(seccheckSrc.indexOf('const media = await checkMediaAsync') >= 0
+    && seccheckSrc.indexOf("media: { errcode: media.errcode") >= 0,
+    '内容安全：selfTest 一屏返回 text/image/media 三接口结果供审核举证');
 check(seccheckSrc.indexOf('87014') >= 0
     && seccheckSrc.indexOf('pass: true, reason') >= 0,
     '内容安全：违规码 87014 拦截，接口异常 fail-open 不阻断业务');

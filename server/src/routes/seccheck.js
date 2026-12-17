@@ -8,8 +8,8 @@ const router = express.Router();
 const ok = data => ({ data, error: null });
 const fail = message => ({ data: null, error: { message } });
 
-// GET /api/seccheck/self-test —— 真实调用 token + msgSecCheck + imgSecCheck，
-// 返回每个接口的 errcode / suggest / checked，审核时录屏此接口的成功返回即可举证。
+// GET /api/seccheck/self-test —— 真实调用 token + msgSecCheck + imgSecCheck + mediaCheckAsync，
+// 一屏返回每个接口的 errcode / suggest / checked，审核时录屏此接口的成功返回即可举证。
 router.get('/self-test', requireLogin, async (req, res) => {
     try {
         const result = await seccheck.selfTest(req.openid || '');

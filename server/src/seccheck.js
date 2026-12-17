@@ -132,9 +132,11 @@ async function checkMediaAsync(mediaUrl, openid, mediaType) {
     }
 }
 
-// 自检：真实调用内容安全接口并返回可供举证的 errcode/结果（不返回 token/secret）。
-// msgSecCheck v2 需要「近两小时访问过小程序」的真实 openid，故文本检测仅在带登录态 openid 时执行；
-// 图片检测不依赖 openid，作为通道可用的稳定举证依据。
+// 自检：真实调用三大内容安全接口并返回可供举证的 errcode/结果（不返回 token/secret）。
+//   - msgSecCheck v2：需要「近两小时访问过小程序」的真实 openid，故文本检测仅在带登录态 openid 时执行；
+//   - imgSecCheck：不依赖 openid，用 1x1 透明 png 验证通道，作为稳定举证依据；
+//   - mediaCheckAsync：用公网可访问的图片 URL 发起异步检测，errcode=0 即证明接口已接入可用。
+// 一屏即可同时看到三个接口的真实返回，供微信审核举证截图/录屏使用。
 async function selfTest(openid) {
     const tokenOk = !!(await getAccessToken(true));
     const oid = String(openid || '');
@@ -147,10 +149,14 @@ async function selfTest(openid) {
     // 用一张 1x1 透明 png 走图片检测，验证 imgSecCheck 通道（不依赖 openid）。
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64');
     const image = await checkImage(png, 'image/png');
+    // 异步媒体检测：用一张公网可访问的图片 URL 发起，errcode=0 表示接口接入成功。
+    const mediaUrl = process.env.SELFTEST_MEDIA_URL || 'https://www.xueliski.top/logo.png';
+    const media = await checkMediaAsync(mediaUrl, oid, 1);
     return {
         tokenOk,
         text: { checked: text.checked, pass: text.pass, suggest: text.suggest || '', errcode: typeof text.errcode === 'number' ? text.errcode : null },
         image: { checked: image.checked, pass: image.pass, errcode: image.errcode },
+        media: { errcode: media.errcode, errmsg: media.errmsg || '', trace_id: media.trace_id || '' },
         ready: tokenOk && image.checked,
     };
 }
