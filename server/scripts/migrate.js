@@ -40,8 +40,11 @@ function normalize(col, value) {
     if (DATETIME_COLS.has(col)) {
         const d = new Date(value);
         if (isNaN(d.getTime())) return null;
-        // 转为 MySQL DATETIME 可识别的 UTC 字符串。
-        return d.toISOString().slice(0, 23).replace('T', ' ');
+        // 写入「本地挂钟」时间，与 NOW(6)/toDbDatetime 一致：mysql2 按本地时区读回 DATETIME，
+        // normalizeRow 再转 UTC，前端转回本地显示。若这里写 UTC 挂钟，列表会早 8 小时。
+        const pad = (n, len) => String(n).padStart(len || 2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} `
+            + `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
     }
     if (col === 'is_official' || col === 'online_enabled') return value ? 1 : 0;
     return value;

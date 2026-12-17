@@ -28,7 +28,7 @@ router.post('/ensure', requireLogin, async (req, res) => {
         const name = (req.body && req.body.name) || '雪友';
         const [result] = await pool.execute(
             `INSERT INTO members (owner_id, owner_name, display_name, phone, snow_level, role, status, created_at)
-             VALUES (?, ?, ?, '', 'beginner', ?, ?, UTC_TIMESTAMP(6))`,
+             VALUES (?, ?, ?, '', 'beginner', ?, ?, NOW(6))`,
             [uid, name, name, role, status]
         );
         const [rows] = await pool.execute('SELECT * FROM members WHERE id = ?', [result.insertId]);
@@ -87,7 +87,7 @@ router.post('/review/:id', requireAdmin, async (req, res) => {
             return res.json(fail('无权操作高级管理员'));
         }
         await pool.execute(
-            'UPDATE members SET status = ?, review_note = ?, reviewed_at = UTC_TIMESTAMP(6), reviewed_by = ? WHERE id = ?',
+            'UPDATE members SET status = ?, review_note = ?, reviewed_at = NOW(6), reviewed_by = ? WHERE id = ?',
             [status, note || null, req.openid, req.params.id]
         );
         const [after] = await pool.execute('SELECT * FROM members WHERE id = ?', [req.params.id]);

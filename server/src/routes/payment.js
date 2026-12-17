@@ -20,7 +20,7 @@ router.put('/settings', requireAdmin, async (req, res) => {
         patch.updated_by = req.openid;
         const keys = Object.keys(patch);
         await pool.execute(
-            `UPDATE club_payment_settings SET ${keys.map(k => `\`${k}\` = ?`).join(',')}, updated_at = UTC_TIMESTAMP(6) WHERE id = 1`,
+            `UPDATE club_payment_settings SET ${keys.map(k => `\`${k}\` = ?`).join(',')}, updated_at = NOW(6) WHERE id = 1`,
             keys.map(k => patch[k])
         );
         const [rows] = await pool.execute('SELECT * FROM club_payment_settings WHERE id = 1');

@@ -242,7 +242,7 @@ function isImageField(key) { return IMAGE_FIELDS.indexOf(key) >= 0; }
 // 各表列定义（key, 标题, 类型）
 const COLUMNS = {
   members: [
-    ['id','ID'],['display_name','昵称'],['real_name','姓名'],['phone','手机'],['gender','性别'],
+    ['id','ID'],['display_name','昵称'],['real_name','姓名'],['phone','手机'],['id_card_no','身份证号'],['gender','性别'],
     ['role','角色'],['status','状态'],['snow_level','滑雪水平'],['terms_agreed_at','协议签署'],['created_at','注册时间'],
   ],
   carpool_posts: [['id','ID'],['title','标题'],['kind','类型'],['resort','雪场'],['depart_time','出发'],['seats','座位'],['contact','联系'],['review_status','审核'],['created_at','发布']],
@@ -298,6 +298,15 @@ function genderText(value) {
   const v = String(value == null ? '' : value).toLowerCase();
   if (v === 'male' || v === 'm' || v === '男') return '男';
   if (v === 'female' || v === 'f' || v === '女') return '女';
+  return v ? String(value) : '-';
+}
+
+// 滑雪水平：与小程序 utils/ui.js LEVELS 保持一致，会员列表以中文展示。
+function snowLevelText(value) {
+  const v = String(value == null ? '' : value).toLowerCase();
+  if (v === 'beginner') return '初级';
+  if (v === 'intermediate') return '中级';
+  if (v === 'advanced') return '高级';
   return v ? String(value) : '-';
 }
 
@@ -406,6 +415,7 @@ function exportCellText(table, key, value) {
   if (key === 'is_official') return value ? '官方' : '普通';
   if (key === 'indoor') return Number(value) === 1 ? '室内' : '室外';
   if (key === 'gender') return ({ male: '男', female: '女' })[value] || value;
+  if (key === 'snow_level') return snowLevelText(value);
   if (key === 'role') return roleText(value);
   if (key === 'status') return ({ active: '正常', open: '开放中', on_sale: '在售', draft: '草稿', pending: '待处理', closed: '已结束' })[value] || value;
   if (key === 'payment_method') return ({ offline: '线下支付', online: '在线支付' })[value] || value;
@@ -482,7 +492,8 @@ function cell(value, key, repeat) {
   if (repeat && ['id','trip_id','post_id','option_name','amount','seats','payment_status','created_at'].indexOf(key) >= 0) {
     return '<span class="muted">↳ 同上</span>';
   }
-  if (key === 'person_gender') return genderText(value);
+  if (key === 'person_gender' || key === 'gender') return genderText(value);
+  if (key === 'snow_level') return snowLevelText(value);
   if (value === null || value === undefined || value === '') return '<span class="muted">-</span>';
   if (key === 'review_status') {
     const cls = value === 'approved' ? 'green' : value === 'rejected' ? 'red' : 'amber';
@@ -554,8 +565,12 @@ function detailFields(row, table) {
     }
     // 完整值，绝不截断（长文本、证件号等全部可见）；ISO 时间转为本地时区的年-月-日 时:分:秒。
     const text = `<div class="detail-text">${esc(formatTime(raw))}</div>`;
+    // 性别/滑雪水平在详情里也以中文展示，与会员列表一致。
+    const shown = (k === 'gender' || k === 'person_gender') ? `<div class="detail-text">${esc(genderText(raw))}</div>`
+      : (k === 'snow_level') ? `<div class="detail-text">${esc(snowLevelText(raw))}</div>`
+      : text;
     const prefix = tagged.indexOf(k) >= 0 ? cell(raw, k) + ' ' : '';
-    return `<div class="detail-row"><span class="detail-label">${esc(label)}</span><span class="detail-value">${prefix}${text}</span></div>`;
+    return `<div class="detail-row"><span class="detail-label">${esc(label)}</span><span class="detail-value">${prefix}${shown}</span></div>`;
   }).join('');
 }
 

@@ -88,6 +88,18 @@ check(dataRoute.indexOf('payload.owner_id = req.openid') >= 0, '数据路由：�
 const membersRoute = read('src/routes/members.js');
 check(membersRoute.indexOf('不能删除最后一名管理员') >= 0, '会员路由：末位管理员保护');
 check(membersRoute.indexOf('无权操作高级管理员') >= 0, '会员路由：超管保护');
+// 修复：注册/审核时间曾用 UTC_TIMESTAMP(6) 存 UTC 挂钟，读取链路按本地挂钟解析，
+// 导致后台「注册时间」比真实早 8 小时。写入统一改为 NOW(6)（本地挂钟），与 trip_orders 一致。
+check(membersRoute.indexOf('UTC_TIMESTAMP') < 0
+    && membersRoute.indexOf("'beginner', ?, ?, NOW(6))") >= 0
+    && membersRoute.indexOf('reviewed_at = NOW(6)') >= 0,
+    '会员注册/审核时间改用 NOW(6) 本地挂钟写入，修复后台注册时间早 8 小时');
+check(read('src/routes/payment.js').indexOf('updated_at = NOW(6)') >= 0
+    && read('src/routes/payment.js').indexOf('UTC_TIMESTAMP') < 0,
+    '收款配置修改时间改用 NOW(6) 本地挂钟，避免后台显示偏差');
+check(read('scripts/migrate.js').indexOf('d.toISOString().slice(0, 23)') < 0
+    && read('scripts/migrate.js').indexOf('d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}') >= 0,
+    '种子导入时间改按本地挂钟写入，避免导入数据的注册时间早 8 小时');
 // 修复：同意《用户服务协议》写入 terms_agreed_at 时，ISO 8601（含 T/Z）须转成
 // MySQL DATETIME 可接受格式，否则 PATCH /me 报 500、新用户卡在协议页。
 const dbJs = read('src/db.js');
@@ -205,6 +217,17 @@ check(['note: \'备注\'', 'date: \'日期\'', 'start_time: \'开始时间\'', '
     '后台详情补齐 note/时段/订单等全部字段中文名，价格档位 name 按表显示“档位名称”，隐藏内部生成列');
 check(adminJs.indexOf('function imagePaths') >= 0 && adminJs.indexOf('/api/storage/signed-urls') >= 0, '后台详情签名并展示图片');
 check(read('public/admin/style.css').indexOf('.detail-imgs img') >= 0, '后台详情图片缩略图样式存在');
+// 会员管理：性别/滑雪水平中文显示，列表新增身份证号列（详情同样中文展示）。
+check(adminJs.indexOf("['id','ID'],['display_name','昵称'],['real_name','姓名'],['phone','手机'],['id_card_no','身份证号'],['gender','性别']") >= 0
+    && adminJs.indexOf("function snowLevelText") >= 0
+    && adminJs.indexOf("v === 'beginner') return '初级'") >= 0
+    && adminJs.indexOf("v === 'intermediate') return '中级'") >= 0
+    && adminJs.indexOf("v === 'advanced') return '高级'") >= 0,
+    '网页后台会员管理：新增身份证号列');
+check(adminJs.indexOf("if (key === 'person_gender' || key === 'gender') return genderText(value);") >= 0
+    && adminJs.indexOf("if (key === 'snow_level') return snowLevelText(value);") >= 0
+    && adminJs.indexOf("(k === 'snow_level') ? `<div class=\"detail-text\">${esc(snowLevelText(raw))}</div>`") >= 0,
+    '网页后台会员管理：性别 male/female 与滑雪水平 beginner/intermediate/advanced 均以中文显示');
 // ICP 备案：登录页与主界面底部各一处，链接到工信部备案系统，样式存在，云端副本同步。
 const icpNo = '鲁ICP备2026080278号';
 check((adminHtml.match(new RegExp(icpNo, 'g')) || []).length >= 2
