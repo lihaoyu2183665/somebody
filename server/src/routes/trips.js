@@ -29,7 +29,8 @@ router.get('/:id/enrollment', async (req, res) => {
     }
 });
 
-// GET /api/trips/:id/roster —— 报名者头像墙：按报名用户聚合，人数含代报名总人数。
+// GET /api/trips/:id/roster —— 报名者头像墙：仅统计支付成功的报名（payment_status='paid'），
+// 只报名未支付的不显示也不计入人数；按报名用户聚合，人数含代报名总人数。
 // 只返回头像与脱敏昵称，绝不返回实名、身份证、手机号、openid。
 router.get('/:id/roster', async (req, res) => {
     try {
@@ -44,7 +45,7 @@ router.get('/:id/roster', async (req, res) => {
                     MAX(m.avatar) AS avatar
              FROM trip_orders o
              LEFT JOIN members m ON m.owner_id = o.owner_id
-             WHERE o.trip_id = ?
+             WHERE o.trip_id = ? AND o.payment_status = 'paid'
              GROUP BY o.owner_id
              ORDER BY first_at ASC
              LIMIT 60`,
