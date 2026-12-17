@@ -666,6 +666,9 @@ check(seccheckSrc.indexOf('/wxa/media_check_async') >= 0,
 check(seccheckSrc.indexOf('const media = await checkMediaAsync') >= 0
     && seccheckSrc.indexOf("media: { errcode: media.errcode") >= 0,
     '内容安全：selfTest 一屏返回 text/image/media 三接口结果供审核举证');
+check(seccheckSrc.indexOf("replace(/^wx:/, '')") >= 0
+    && seccheckSrc.indexOf('openid: wxOpenid(openid)') >= 0,
+    '内容安全：调用微信 API 前剥掉内部 wx: openid 前缀，避免 40003');
 check(seccheckSrc.indexOf('87014') >= 0
     && seccheckSrc.indexOf('pass: true, reason') >= 0,
     '内容安全：违规码 87014 拦截，接口异常 fail-open 不阻断业务');

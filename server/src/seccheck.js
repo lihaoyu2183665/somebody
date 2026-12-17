@@ -16,6 +16,12 @@ function credentials() {
     return { appid: process.env.WX_APPID || '', secret: process.env.WX_SECRET || '' };
 }
 
+// 本项目内部 openid 统一带 'wx:' 前缀（见 auth.js codeToOpenid），
+// 但微信内容安全 API 需要微信原始 openid（o 开头），调用前必须剥掉前缀，否则报 40003 invalid openid。
+function wxOpenid(openid) {
+    return String(openid || '').replace(/^wx:/, '');
+}
+
 // 获取并缓存 access_token；失败返回空串（由调用方 fail-open）。
 async function getAccessToken(forceRefresh) {
     const { appid, secret } = credentials();
@@ -50,7 +56,7 @@ async function checkText(content, openid, scene) {
             content: text,
             version: 2,
             scene: Number(scene) || 2,
-            openid: String(openid || ''),
+            openid: wxOpenid(openid),
         };
         const resp = await fetch(`${MSG_CHECK_URL}?access_token=${encodeURIComponent(token)}`, {
             method: 'POST',
@@ -115,7 +121,7 @@ async function checkMediaAsync(mediaUrl, openid, mediaType) {
             media_url: mediaUrl,
             media_type: Number(mediaType) || 1,
             scene: 2,
-            openid: String(openid || ''),
+            openid: wxOpenid(openid),
         };
         const resp = await fetch(`${MEDIA_ASYNC_URL}?access_token=${encodeURIComponent(token)}`, {
             method: 'POST',
