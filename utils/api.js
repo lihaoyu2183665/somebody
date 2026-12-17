@@ -141,11 +141,6 @@ async function handleReport(id, decision, note, takeAction) {
     });
 }
 
-// 内容安全自检（管理员举证用）：真实调用 msgSecCheck/imgSecCheck/mediaCheckAsync 并返回结果。
-async function seccheckSelfTest() {
-    return request('/api/seccheck/self-test', { method: 'GET' });
-}
-
 // 账户封禁 / 解封（管理员）。
 async function deactivateMember(id, reason) {
     return request(`/api/members/deactivate/${id}`, { method: 'POST', data: { reason: reason || null } });
@@ -296,7 +291,7 @@ module.exports = {
     cloud, database, getSession, ensureMember, updateMember,
     reviewMember, submitForReview, withdrawReview, setMemberRole, deleteMember,
     reviewContent, setOrderPaid,
-    submitReport, listReports, handleReport, deactivateMember, reactivateMember, seccheckSelfTest,
+    submitReport, listReports, handleReport, deactivateMember, reactivateMember,
     vpayReadiness, vpayOrder, vpayQuery, wxpayReadiness, wxpayOrder, wxpayQuery, tripEnrollment, tripRoster,
     list, get, create, update, remove,
     signInWithWechat, signOut, uploadImages, uploadAvatar, removeImage, signedUrls, signedUrlsWithThumb,

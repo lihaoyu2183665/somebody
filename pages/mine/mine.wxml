@@ -66,10 +66,6 @@
                     <text class="menu-label">审核中心</text>
                     <text class="menu-arrow">›</text>
                 </view>
-                <view class="menu-item" wx:if="{{isAdmin}}" bindtap="onSeccheck">
-                    <text class="menu-label">内容安全自检 · 审核举证</text>
-                    <text class="menu-arrow">›</text>
-                </view>
             </block>
             <view class="menu-item" wx:if="{{signedIn}}" bindtap="onLogout">
                 <text class="menu-label">退出登录</text>
