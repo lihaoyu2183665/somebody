@@ -1,0 +1,27 @@
+.sc-head { padding: 24rpx 8rpx 12rpx; }
+.sc-title { display: block; font-size: 34rpx; font-weight: 600; color: #274a6b; margin-bottom: 10rpx; }
+.sc-desc { display: block; font-size: 24rpx; color: #7a93a8; line-height: 1.7; }
+
+.sc-run { margin: 24rpx 0; }
+
+.sc-result { margin-top: 8rpx; }
+.sc-status {
+    text-align: center; padding: 20rpx; border-radius: 14rpx;
+    font-size: 28rpx; font-weight: 600; margin-bottom: 20rpx;
+}
+.sc-status.ok { background: #e4eff9; color: #2f6fb0; }
+.sc-status.warn { background: #fdf1dc; color: #b07d20; }
+
+.sc-item {
+    background: #ffffff; border-radius: 14rpx; padding: 22rpx 24rpx;
+    margin-bottom: 16rpx; box-shadow: 0 4rpx 16rpx rgba(40,80,120,.06);
+}
+.sc-item-head { display: flex; align-items: center; justify-content: space-between; }
+.sc-item-name { font-size: 27rpx; color: #31475c; font-weight: 500; }
+.sc-item-code { font-size: 26rpx; color: #8a9bab; font-family: monospace; }
+.sc-item-code.pass { color: #2f6fb0; font-weight: 600; }
+.sc-item-note { display: block; font-size: 23rpx; color: #7a93a8; margin-top: 10rpx; line-height: 1.6; }
+.sc-item-note.trace { font-family: monospace; word-break: break-all; font-size: 21rpx; color: #9aabb9; }
+
+.sc-copy { margin-top: 12rpx; }
+.sc-footnote { display: block; font-size: 22rpx; color: #9aabb9; margin-top: 20rpx; text-align: center; line-height: 1.6; }

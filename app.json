@@ -20,7 +20,8 @@
     "pages/admin/admin",
     "pages/members/members",
     "pages/ski-maps/ski-maps",
-    "pages/ski-map-detail/ski-map-detail"
+    "pages/ski-map-detail/ski-map-detail",
+    "pages/seccheck/seccheck"
   ],
   "window": {
     "navigationBarTitleText": "雪域俱乐部",

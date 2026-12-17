@@ -1769,6 +1769,24 @@ assert.deepStrictEqual(
         && adminViewReport.indexOf('bindtap="onHandleReport"') >= 0,
         '审核中心 WXML 渲染举报页签与处置按钮');
 
+    // 内容安全自检举证页：管理员可见入口 + 三接口一屏展示。
+    const mineViewSec = fs.readFileSync(path.join(root, 'pages/mine/mine.wxml'), 'utf8');
+    const mineLogicSec = fs.readFileSync(path.join(root, 'pages/mine/mine.js'), 'utf8');
+    const apiSrcSec = fs.readFileSync(path.join(root, 'utils/api.js'), 'utf8');
+    const appCfgSec = fs.readFileSync(path.join(root, 'app.json'), 'utf8');
+    const scLogic = fs.readFileSync(path.join(root, 'pages/seccheck/seccheck.js'), 'utf8');
+    const scView = fs.readFileSync(path.join(root, 'pages/seccheck/seccheck.wxml'), 'utf8');
+    check(mineViewSec.indexOf('onSeccheck') >= 0 && mineViewSec.indexOf('内容安全自检') >= 0
+        && mineLogicSec.indexOf('onSeccheck') >= 0 && mineLogicSec.indexOf('/pages/seccheck/seccheck') >= 0,
+        '我的页管理员区含内容安全自检入口');
+    check(apiSrcSec.indexOf('seccheckSelfTest') >= 0 && apiSrcSec.indexOf('/api/seccheck/self-test') >= 0,
+        'api.js 封装内容安全自检请求');
+    check(appCfgSec.indexOf('pages/seccheck/seccheck') >= 0,
+        'app.json 注册内容安全自检页');
+    check(scLogic.indexOf('seccheckSelfTest') >= 0 && scView.indexOf('msgSecCheck') >= 0
+        && scView.indexOf('imgSecCheck') >= 0 && scView.indexOf('mediaCheckAsync') >= 0,
+        '自检页一屏展示文本/图片/异步媒体三接口结果供举证');
+
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像可更换与无名称标签、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、合规断言`);
 })().catch(error => {
     console.error('FAIL', error.message);

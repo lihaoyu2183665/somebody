@@ -192,6 +192,11 @@ Page({
         this.requireLogin(() => wx.navigateTo({ url: '/pages/admin/admin' }));
     },
 
+    // 内容安全自检举证页（仅管理员入口可见）。
+    onSeccheck() {
+        this.requireLogin(() => wx.navigateTo({ url: '/pages/seccheck/seccheck' }));
+    },
+
     async onLogout() {
         const agreed = await ui.confirm('退出后需要重新登录才能发布与报名。', '退出登录');
         if (!agreed) return;
