@@ -29,6 +29,10 @@
                 <text class="stat-num">{{counts.memberTotal}}</text>
                 <text class="stat-label">注册用户</text>
             </view>
+            <view class="stat-cell">
+                <text class="stat-num">{{counts.reportPending}}</text>
+                <text class="stat-label">待处理举报</text>
+            </view>
         </view>
         <text class="card-desc" wx:if="{{counts.memberDraft > 0}}">其中 {{counts.memberDraft}} 位注册用户尚未提交审核，可在「未提交」页签查看；他们必须填写完整基本信息并主动提交后，才会进入待审核列表，管理员不能直接通过未提交的申请。</text>
         <view class="btn-row btn-row-wrap">
@@ -39,9 +43,13 @@
     <view class="filters">
         <view class="filter-item {{tab === 'members' ? 'filter-on' : ''}}" data-value="members" bindtap="onTab">会员注册</view>
         <view class="filter-item {{tab === 'content' ? 'filter-on' : ''}}" data-value="content" bindtap="onTab">发布内容</view>
+        <view class="filter-item {{tab === 'reports' ? 'filter-on' : ''}}" data-value="reports" bindtap="onTab">违规举报</view>
     </view>
     <view class="filters filters-wrap" wx:if="{{tab === 'members'}}">
         <view wx:for="{{memberFilters}}" wx:for-item="filter" wx:key="value" class="filter-item {{status === filter.value ? 'filter-on' : ''}}" data-value="{{filter.value}}" bindtap="onStatus">{{filter.label}}</view>
+    </view>
+    <view class="filters" wx:elif="{{tab === 'reports'}}">
+        <view wx:for="{{reportFilters}}" wx:for-item="filter" wx:key="value" class="filter-item {{status === filter.value ? 'filter-on' : ''}}" data-value="{{filter.value}}" bindtap="onStatus">{{filter.label}}</view>
     </view>
     <view class="filters" wx:else>
         <view wx:for="{{contentFilters}}" wx:for-item="filter" wx:key="value" class="filter-item {{status === filter.value ? 'filter-on' : ''}}" data-value="{{filter.value}}" bindtap="onStatus">{{filter.label}}</view>
@@ -109,8 +117,14 @@
                 <button class="btn btn-primary btn-sm" wx:if="{{item.canPromote}}" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="onPromote">设为管理员</button>
                 <button class="btn btn-danger btn-sm" wx:if="{{item.canDemote}}" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="onDemote">撤销管理员</button>
             </view>
-            <view class="btn-row btn-row-wrap" wx:if="{{item.isMember && item.canDelete}}">
-                <button class="btn btn-danger btn-sm" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="onDeleteMember">删除用户</button>
+            <view class="btn-row btn-row-wrap" wx:if="{{item.isMember && (item.canDeactivate || item.canReactivate || item.canDelete)}}">
+                <button class="btn btn-warn btn-sm" wx:if="{{item.canDeactivate}}" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="onDeactivate">停用账号</button>
+                <button class="btn btn-ghost btn-sm" wx:if="{{item.canReactivate}}" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="onReactivate">解封账号</button>
+                <button class="btn btn-danger btn-sm" wx:if="{{item.canDelete}}" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="onDeleteMember">删除用户</button>
+            </view>
+            <view class="btn-row btn-row-wrap" wx:if="{{item.isReport && item.canHandle}}">
+                <button class="btn btn-ghost btn-sm" data-id="{{item.id}}" data-decision="dismissed" bindtap="onHandleReport">忽略举报</button>
+                <button class="btn btn-danger btn-sm" data-id="{{item.id}}" data-decision="resolved" data-content="{{item.canTakedown}}" bindtap="onHandleReport">违规成立</button>
             </view>
             <view class="btn-row" wx:if="{{item.path}}">
                 <button class="btn btn-plain btn-sm" data-path="{{item.path}}" bindtap="onOpen">查看内容</button>

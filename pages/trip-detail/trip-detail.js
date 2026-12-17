@@ -192,6 +192,8 @@ Page({
         actHint: '',
         isKids: false,
         enrollment: null,
+        reportShow: false,
+        reportMeta: { table: '', id: 0, name: '', owner: '' },
         enrolledText: '',
         capacityFull: false,
         rosterAvatars: [],
@@ -205,6 +207,23 @@ Page({
         riskLines: RISK_LINES,
     },
 
+
+    onOpenReport() {
+        if (this.data.canManage) {
+            ui.toast('这是你发布的内容，无需举报');
+            return;
+        }
+        this.setData({ reportShow: true });
+    },
+
+    onCloseReport() {
+        this.setData({ reportShow: false });
+    },
+
+    onReportSubmitted() {
+        this.setData({ reportShow: false });
+        ui.success('举报已提交，管理员会尽快核实');
+    },
     onLoad(options) {
         this.setData({ id: Number(options.id) || null });
     },
@@ -330,6 +349,7 @@ Page({
             adminName: (access.member && access.member.display_name) || '俱乐部管理员',
             isHost: !!userId && raw.owner_id === userId,
             canManage: isAdmin,
+            reportMeta: { table: 'trip_activities', id: id, name: raw.title || '这条活动', owner: raw.owner_id || '' },
             payment: {
                 methodText: payment.methodLabel(raw.payment_method, degraded),
                 channelText: payment.channelLabel(payment.effectiveMethod(raw.payment_method)),

@@ -1270,3 +1270,24 @@ page {
     flex: 1;
     margin-left: 24rpx;
 }
+
+/* 违规举报入口：详情页底部轻提示，点击打开举报弹窗。 */
+.report-entry {
+    margin: 8rpx 24rpx 16rpx;
+    padding: 18rpx 24rpx;
+    text-align: center;
+    color: #8A97A6;
+    font-size: 24rpx;
+    border-radius: 16rpx;
+}
+.report-entry:active {
+    background: #F2F5F8;
+    color: #3D78A8;
+}
+
+/* 警告型按钮：违规账户停用等中间强度操作。 */
+.btn-warn {
+    color: #8A5A1C;
+    background: #F5EEE0;
+    border: 2rpx solid #E6D6B8;
+}

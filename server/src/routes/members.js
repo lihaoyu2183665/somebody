@@ -161,6 +161,52 @@ router.post('/promote/:id', requireAdmin, async (req, res) => {
     }
 });
 
+// 管理员停用 / 解封会员（违规账户处置）：软停用保留全部数据留档，仅改 status=cancelled。
+// 停药与删除不同：解封可恢复正式会员身份。不可操作本人 / 高级管理员 / 最后一名管理员。
+router.post('/deactivate/:id', requireAdmin, async (req, res) => {
+    try {
+        const reason = String((req.body || {}).reason || '').trim().slice(0, 500);
+        const [rows] = await pool.execute('SELECT * FROM members WHERE id = ? LIMIT 1', [req.params.id]);
+        if (!rows.length) return res.json(fail('会员不存在'));
+        const target = rows[0];
+        if (Number(target.id) === req.access.member.id) return res.json(fail('不能停用自己'));
+        if (target.role === 'super_admin') return res.json(fail('高级管理员不可停用'));
+        if (target.role === 'admin' && target.status === 'active') {
+            const [admins] = await pool.execute("SELECT COUNT(*) AS n FROM members WHERE role IN ('admin','super_admin') AND status = 'active'");
+            if (Number(admins[0].n) <= 1) return res.json(fail('不能停用最后一名管理员'));
+        }
+        if (target.status === 'cancelled') return res.json(fail('该账号已处于停用状态'));
+        await pool.execute(
+            `UPDATE members SET status = 'cancelled', deactivated_at = NOW(6), deactivated_by = ?,
+             deactivation_reason = ?, review_note = ? WHERE id = ?`,
+            [req.openid, reason || '违规举报成立，管理员停用', reason || '违规举报成立，管理员停用', target.id]
+        );
+        const [after] = await pool.execute('SELECT * FROM members WHERE id = ?', [target.id]);
+        return res.json(ok(normalizeRow(after[0])));
+    } catch (e) {
+        return res.json(fail(e.message));
+    }
+});
+
+// 管理员解封：把已停用账号恢复为正式会员（保留原角色）。
+router.post('/reactivate/:id', requireAdmin, async (req, res) => {
+    try {
+        const [rows] = await pool.execute('SELECT * FROM members WHERE id = ? LIMIT 1', [req.params.id]);
+        if (!rows.length) return res.json(fail('会员不存在'));
+        const target = rows[0];
+        if (target.status !== 'cancelled') return res.json(fail('该账号未被停用'));
+        await pool.execute(
+            `UPDATE members SET status = 'active', deactivated_at = NULL, deactivated_by = NULL,
+             deactivation_reason = NULL, review_note = NULL, reviewed_at = NOW(6), reviewed_by = ? WHERE id = ?`,
+            [req.openid, target.id]
+        );
+        const [after] = await pool.execute('SELECT * FROM members WHERE id = ?', [target.id]);
+        return res.json(ok(normalizeRow(after[0])));
+    } catch (e) {
+        return res.json(fail(e.message));
+    }
+});
+
 // 管理员删除会员：不可删本人、不可删高级管理员（除非本人是超管）、不可删最后一名管理员。
 router.delete('/:id', requireAdmin, async (req, res) => {
     try {

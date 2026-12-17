@@ -50,6 +50,17 @@ const CONTENT_FILTERS = [
     { value: 'rejected', label: '已驳回' },
 ];
 
+const REPORT_FILTERS = [
+    { value: 'pending', label: '待处理' },
+    { value: 'resolved', label: '已处理' },
+    { value: 'dismissed', label: '已忽略' },
+];
+
+const REPORT_REASON_LABELS = {
+    spam: '垃圾广告 / 导流', fraud: '诈骗 / 虚假信息', porn: '色情低俗',
+    abuse: '辱骂 / 人身攻击', fake: '冒充 / 侵权', other: '其他违规',
+};
+
 function timeText(value) {
     if (!value) return '';
     const date = new Date(value);
@@ -87,11 +98,12 @@ Page({
         status: 'pending',
         memberFilters: MEMBER_FILTERS,
         contentFilters: CONTENT_FILTERS,
+        reportFilters: REPORT_FILTERS,
         loading: true,
         error: '',
         list: [],
         expandedId: null,
-        counts: { memberPending: 0, memberDraft: 0, contentPending: 0, coachCount: 0, adminCount: 0, memberTotal: 0 },
+        counts: { memberPending: 0, memberDraft: 0, contentPending: 0, reportPending: 0, coachCount: 0, adminCount: 0, memberTotal: 0 },
     },
 
     onShow() {
@@ -119,12 +131,14 @@ Page({
         // 一次取回全部会员：既用于统计，也用于按状态 / 角色筛选与展示完整注册资料。
         const results = await Promise.all([
             api.list('members', { limit: 200 }),
+            api.listReports('pending'),
         ].concat(CONTENT_SOURCES.map(source => api.list(source.table, {
             filters: [{ column: 'review_status', value: 'pending' }],
             limit: 200,
         }))));
         const memberResult = results[0];
-        const pendingResults = results.slice(1);
+        const reportPendingResult = results[1];
+        const pendingResults = results.slice(2);
         if (memberResult.error) {
             this.setData({ loading: false, error: memberResult.error.message });
             return;
@@ -164,6 +178,9 @@ Page({
                 isSelf: row.owner_id === selfUid,
                 // 删除不可恢复；本人与最后一名管理员由云端再次拦截。
                 canDelete: row.owner_id !== selfUid,
+                // 违规账户处置：停用/解封（软停用，保留数据留档）。
+                canDeactivate: row.owner_id !== selfUid && row.role !== 'super_admin' && row.status !== 'cancelled',
+                canReactivate: row.owner_id !== selfUid && row.role !== 'super_admin' && row.status === 'cancelled',
                 title: row.display_name || row.owner_name || '新会员',
                 sub: `手机号：${row.phone || '未填写'} · ${ui.levelLabel(row.snow_level)}`,
                 timeText: timeText(row.created_at),
@@ -198,6 +215,31 @@ Page({
                     reviewNote: row.review_note || '无',
                 },
             }));
+        } else if (tab === 'reports') {
+            // 违规举报：按当前状态筛选，管理员处理入口。
+            const reportResult = await api.listReports(status);
+            const rows = reportResult.error ? [] : (reportResult.data || []);
+            list = rows.map(row => ({
+                key: `report-${row.id}`,
+                id: row.id,
+                table: 'content_reports',
+                isReport: true,
+                typeText: '违规举报',
+                roleNameText: '违规举报',
+                title: row.target_title || '被举报内容',
+                sub: `原因：${REPORT_REASON_LABELS[row.reason] || row.reason || '未分类'}${row.detail ? ' · ' + row.detail : ''}`,
+                timeText: timeText(row.created_at),
+                statusText: row.status === 'resolved' ? '已处理（违规成立）' : (row.status === 'dismissed' ? '已忽略' : '待处理'),
+                statusTone: row.status === 'pending' ? 'chip-warn' : 'chip-ok',
+                noteText: row.handle_note || '',
+                path: '',
+                targetTable: row.target_table,
+                targetId: row.target_id,
+                targetOwner: row.target_owner,
+                canTakedown: row.target_table !== 'members',
+                canHandle: row.status === 'pending',
+            }));
+            list.sort((a, b) => (a.timeText < b.timeText ? 1 : -1));
         } else {
             const contentResults = await Promise.all(CONTENT_SOURCES.map(source => api.list(source.table, {
                 filters: [{ column: 'review_status', value: status }],
@@ -238,6 +280,7 @@ Page({
                 memberPending,
                 memberDraft,
                 contentPending,
+                reportPending: reportPendingResult.error ? 0 : (reportPendingResult.data || []).length,
                 coachCount,
                 adminCount,
                 memberTotal: allMembers.length,
@@ -390,6 +433,72 @@ Page({
         }
         ui.success('已撤销管理员身份');
         this.setData({ expandedId: null });
+        this.load();
+    },
+
+    // 违规账户处置：停用（软停用，保留数据留档，可恢复）。
+    async onDeactivate(event) {
+        const { id, name } = event.currentTarget.dataset;
+        const reason = await confirmReject();
+        if (reason === null) return;
+        const agreed = await ui.confirm(
+            `停用「${name || '该会员'}」？其账号将立即失去全部会员权限，历史报名与发布数据仍保留留档。填写的原因会记入违规处置记录，日后可解封恢复。`,
+            '确认停用账号',
+        );
+        if (!agreed) return;
+        const result = await api.deactivateMember(Number(id), reason || '违规举报成立，管理员停用');
+        if (result.error) {
+            ui.toast(result.error.message);
+            return;
+        }
+        ui.success('账号已停用');
+        this.setData({ expandedId: null });
+        this.load();
+    },
+
+    async onReactivate(event) {
+        const { id, name } = event.currentTarget.dataset;
+        const agreed = await ui.confirm(
+            `解封「${name || '该会员'}」？将恢复其正式会员身份与全部权限。`,
+            '确认解封',
+        );
+        if (!agreed) return;
+        const result = await api.reactivateMember(Number(id));
+        if (result.error) {
+            ui.toast(result.error.message);
+            return;
+        }
+        ui.success('账号已解封');
+        this.setData({ expandedId: null });
+        this.load();
+    },
+
+    // 处理违规举报：忽略 / 违规成立（可选下架被举报内容）。
+    async onHandleReport(event) {
+        const { id, decision } = event.currentTarget.dataset;
+        const reportId = Number(id);
+        if (decision === 'dismissed') {
+            const agreed = await ui.confirm('忽略这条举报？该举报会被标记为已忽略。', '忽略举报');
+            if (!agreed) return;
+            const result = await api.handleReport(reportId, 'dismissed', '');
+            if (result.error) return ui.toast(result.error.message);
+            ui.success('已忽略举报');
+            this.load();
+            return;
+        }
+        const note = await confirmReject();
+        if (note === null) return;
+        const isContent = !!event.currentTarget.dataset.content;
+        const agreed = await ui.confirm(
+            isContent
+                ? '违规成立并将被举报内容下架（从公开展示移除，数据留档）。确认处理？'
+                : '违规成立。该举报对象为会员，如需停用账号请在「会员注册」页签操作。确认标记举报成立？',
+            '违规成立',
+        );
+        if (!agreed) return;
+        const result = await api.handleReport(reportId, 'resolved', note || '举报成立', isContent);
+        if (result.error) return ui.toast(result.error.message);
+        ui.success(isContent ? '举报已处理，内容已下架' : '举报已处理');
         this.load();
     },
 

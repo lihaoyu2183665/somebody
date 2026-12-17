@@ -1,0 +1,86 @@
+.report-mask {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 900;
+}
+
+.report-panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 901;
+    background: #FFFFFF;
+    border-radius: 28rpx 28rpx 0 0;
+    padding: 32rpx 32rpx 48rpx;
+    box-shadow: 0 -8rpx 40rpx rgba(0, 0, 0, 0.12);
+}
+
+.report-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16rpx;
+}
+
+.report-title {
+    font-size: 34rpx;
+    font-weight: 700;
+    color: #1F2A37;
+}
+
+.report-close {
+    font-size: 34rpx;
+    color: #8A97A6;
+    padding: 0 12rpx;
+}
+
+.report-hint {
+    display: block;
+    font-size: 24rpx;
+    color: #6B7785;
+    line-height: 1.6;
+    margin-bottom: 12rpx;
+}
+
+.report-reasons {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 8rpx 0 20rpx;
+}
+
+.report-reason {
+    padding: 14rpx 24rpx;
+    margin: 0 16rpx 16rpx 0;
+    border-radius: 32rpx;
+    background: #F2F5F8;
+    color: #4A5765;
+    font-size: 26rpx;
+    border: 2rpx solid transparent;
+}
+
+.report-reason-on {
+    background: #DCEBF7;
+    color: #2C628F;
+    border-color: #3D78A8;
+}
+
+.report-detail {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 150rpx;
+    padding: 20rpx;
+    border-radius: 16rpx;
+    background: #F7F9FB;
+    font-size: 28rpx;
+    color: #1F2A37;
+    margin-bottom: 24rpx;
+}
+
+.report-submit {
+    width: 100%;
+}

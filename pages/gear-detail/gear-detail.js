@@ -13,8 +13,27 @@ Page({
         canManage: false,
         isAdmin: false,
         gate: null,
+        reportShow: false,
+        reportMeta: { table: '', id: 0, name: '', owner: '' },
     },
 
+
+    onOpenReport() {
+        if (this.data.canManage) {
+            ui.toast('这是你发布的内容，无需举报');
+            return;
+        }
+        this.setData({ reportShow: true });
+    },
+
+    onCloseReport() {
+        this.setData({ reportShow: false });
+    },
+
+    onReportSubmitted() {
+        this.setData({ reportShow: false });
+        ui.success('举报已提交，管理员会尽快核实');
+    },
     onLoad(options) {
         this.setData({ id: Number(options.id) || null });
     },
@@ -63,6 +82,7 @@ Page({
             }),
             isAdmin: role === 'admin' || role === 'super_admin',
             canManage: (!!userId && raw.owner_id === userId) || role === 'admin' || role === 'super_admin',
+            reportMeta: { table: 'gear_items', id: id, name: raw.title || '这件雪具', owner: raw.owner_id || '' },
         });
     },
 

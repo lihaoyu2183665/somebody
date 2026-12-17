@@ -67,8 +67,18 @@
         </block>
     </view>
 
+<view class="report-entry" wx:if="{{!loading && !error}}" bindtap="onOpenReport">举报违规内容 ›</view>
     <view class="footer-bar" wx:if="{{!loading && !error && !canManage}}">
         <button class="btn btn-primary" bindtap="onCopyContact">复制卖家联系方式</button>
     </view>
+<report-dialog
+        show="{{reportShow}}"
+        target-table="{{reportMeta.table}}"
+        target-id="{{reportMeta.id}}"
+        target-name="{{reportMeta.name}}"
+        target-owner="{{reportMeta.owner}}"
+        bind:close="onCloseReport"
+        bind:submitted="onReportSubmitted"
+    />
     </block>
 </view>

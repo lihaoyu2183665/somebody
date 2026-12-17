@@ -58,6 +58,8 @@ Page({
         submitting: false,
         gate: null,
         detailPerson: null,
+        reportShow: false,
+        reportMeta: { table: '', id: 0, name: '', owner: '' },
     },
 
     onLoad(options) {
@@ -183,7 +185,25 @@ Page({
             canManage: (!!userId && raw.owner_id === userId) || isAdmin,
             mySignup: mine ? Object.assign({}, mine, { noteText: mine.note || '无备注' }) : null,
             detailPerson: null,
+            reportMeta: { table: 'carpool_posts', id: id, name: post.title || '这条搭子信息', owner: raw.owner_id || '' },
         });
+    },
+
+    onOpenReport() {
+        if (this.data.canManage) {
+            ui.toast('这是你发布的内容，无需举报');
+            return;
+        }
+        this.setData({ reportShow: true });
+    },
+
+    onCloseReport() {
+        this.setData({ reportShow: false });
+    },
+
+    onReportSubmitted() {
+        this.setData({ reportShow: false });
+        ui.success('举报已提交，管理员会尽快核实');
     },
 
     // 信息详情不再在列表里展开：点报名人 / 拼团人姓名后以弹层按角色展示。

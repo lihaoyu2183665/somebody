@@ -303,3 +303,28 @@ CREATE TABLE IF NOT EXISTS ski_resorts (
   PRIMARY KEY (id),
   KEY idx_ski_resorts_sort (sort_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- 违规举报：会员举报违规内容/用户，管理员在审核中心处理。
+-- status: pending 待处理 / resolved 已处理（违规成立）/ dismissed 已忽略。
+-- 举报文字 detail 走内容安全检测；举报人与被举报内容仅管理员可见完整信息。
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS content_reports (
+  id            BIGINT       NOT NULL AUTO_INCREMENT,
+  reporter_id   VARCHAR(255) NOT NULL,
+  target_table  VARCHAR(64)  NOT NULL,
+  target_id     BIGINT       NOT NULL,
+  target_owner  VARCHAR(255) NULL,
+  target_title  VARCHAR(255) NULL,
+  reason        VARCHAR(64)  NOT NULL,
+  detail        TEXT         NULL,
+  status        VARCHAR(32)  NOT NULL DEFAULT 'pending',
+  handle_note   TEXT         NULL,
+  handled_by    VARCHAR(255) NULL,
+  handled_at    DATETIME(6)  NULL,
+  created_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY idx_reports_status (status),
+  KEY idx_reports_target (target_table, target_id),
+  KEY idx_reports_reporter (reporter_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,0 +1,29 @@
+<view class="report-mask" wx:if="{{show}}" bindtap="onClose"></view>
+<view class="report-panel" wx:if="{{show}}">
+    <view class="report-head">
+        <text class="report-title">举报违规内容</text>
+        <text class="report-close" bindtap="onClose">✕</text>
+    </view>
+    <text class="report-hint" wx:if="{{targetName}}">举报对象：{{targetName}}</text>
+    <text class="report-hint">请选择违规原因，可补充说明。管理员会在审核中心核实处理。</text>
+
+    <view class="report-reasons">
+        <view
+            wx:for="{{reasons}}"
+            wx:key="value"
+            class="report-reason {{reason === item.value ? 'report-reason-on' : ''}}"
+            data-value="{{item.value}}"
+            bindtap="onSelectReason"
+        >{{item.label}}</view>
+    </view>
+
+    <textarea
+        class="report-detail"
+        placeholder="补充说明（选填，最多 200 字）"
+        maxlength="200"
+        value="{{detail}}"
+        bindinput="onDetailInput"
+    />
+
+    <button class="btn btn-danger report-submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">提交举报</button>
+</view>

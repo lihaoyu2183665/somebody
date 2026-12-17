@@ -125,6 +125,31 @@ async function setOrderPaid(id, paid) {
     return request(`/api/payment/order/${id}/paid`, { method: 'POST', data: { paid } });
 }
 
+// 违规举报：提交举报 / 管理员查询与处理。
+async function submitReport(payload) {
+    return request('/api/reports', { method: 'POST', data: payload });
+}
+
+async function listReports(status) {
+    return request(`/api/reports?status=${encodeURIComponent(status || 'pending')}`);
+}
+
+async function handleReport(id, decision, note, takeAction) {
+    return request(`/api/reports/${id}/handle`, {
+        method: 'POST',
+        data: { decision, note: note || null, takeAction: !!takeAction },
+    });
+}
+
+// 账户封禁 / 解封（管理员）。
+async function deactivateMember(id, reason) {
+    return request(`/api/members/deactivate/${id}`, { method: 'POST', data: { reason: reason || null } });
+}
+
+async function reactivateMember(id) {
+    return request(`/api/members/reactivate/${id}`, { method: 'POST', data: {} });
+}
+
 // 虚拟支付：查询能力就绪、发起下单（返回 payData）、管理员兜底查单。
 async function vpayReadiness() {
     return request('/api/virtualpay/readiness');
@@ -266,6 +291,7 @@ module.exports = {
     cloud, database, getSession, ensureMember, updateMember,
     reviewMember, submitForReview, withdrawReview, setMemberRole, deleteMember,
     reviewContent, setOrderPaid,
+    submitReport, listReports, handleReport, deactivateMember, reactivateMember,
     vpayReadiness, vpayOrder, vpayQuery, wxpayReadiness, wxpayOrder, wxpayQuery, tripEnrollment, tripRoster,
     list, get, create, update, remove,
     signInWithWechat, signOut, uploadImages, uploadAvatar, removeImage, signedUrls, signedUrlsWithThumb,

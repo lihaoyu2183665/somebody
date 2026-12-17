@@ -678,5 +678,35 @@ check(indexSrc.indexOf("app.use('/api/seccheck'") >= 0
     && seccheckRouteSrc.indexOf('selfTest') >= 0,
     '内容安全：自检举证接口已挂载，返回真实调用结果不含密钥');
 
+// 违规举报与账户封禁（微信 UGC 第 2 点：自建审核机制 + 及时处理违规内容/账户）。
+const reportsRouteSrc = read('src/routes/reports.js');
+const membersRouteSrc = read('src/routes/members.js');
+const initSqlSrc = read('db/init.sql');
+check(initSqlSrc.indexOf('CREATE TABLE IF NOT EXISTS content_reports') >= 0
+    && initSqlSrc.indexOf('idx_reports_status') >= 0,
+    '违规举报：content_reports 表已定义（含状态/目标索引）');
+check(indexSrc.indexOf("app.use('/api/reports'") >= 0,
+    '违规举报：/api/reports 已挂载');
+check(reportsRouteSrc.indexOf('router.post(\'/\', requireActive') >= 0
+    && reportsRouteSrc.indexOf('REPORT_TARGETS') >= 0
+    && reportsRouteSrc.indexOf("status = 'pending' LIMIT 1") >= 0,
+    '违规举报：提交需登录、目标白名单、防重复举报');
+check(reportsRouteSrc.indexOf('seccheck.checkText') >= 0,
+    '违规举报：举报说明走内容安全检测');
+check(reportsRouteSrc.indexOf("router.get('/', requireAdmin") >= 0
+    && reportsRouteSrc.indexOf("router.post('/:id/handle', requireAdmin") >= 0,
+    '违规举报：列表与处理仅管理员，支持下架违规内容');
+check(membersRouteSrc.indexOf("router.post('/deactivate/:id', requireAdmin") >= 0
+    && membersRouteSrc.indexOf("status = 'cancelled'") >= 0
+    && membersRouteSrc.indexOf('deactivation_reason') >= 0,
+    '账户封禁：管理员软停用，写 cancelled 与停用原因留档');
+check(membersRouteSrc.indexOf("router.post('/reactivate/:id', requireAdmin") >= 0
+    && membersRouteSrc.indexOf("status = 'active'") >= 0,
+    '账户封禁：管理员可解封恢复');
+check(membersRouteSrc.indexOf('不能停用自己') >= 0
+    && membersRouteSrc.indexOf('高级管理员不可停用') >= 0
+    && membersRouteSrc.indexOf('不能停用最后一名管理员') >= 0,
+    '账户封禁：不可停用本人 / 高级管理员 / 最后一名管理员');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

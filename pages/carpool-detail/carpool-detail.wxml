@@ -157,11 +157,23 @@
         </view>
     </view>
 
+    <view class="report-entry" wx:if="{{!loading && !error}}" bindtap="onOpenReport">举报违规内容 ›</view>
+
     <view class="footer-bar" wx:if="{{!loading && !error}}">
         <button class="btn btn-primary" wx:if="{{!mySignup && post.isOpen}}" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSignup">立即报名</button>
         <button class="btn btn-neutral" wx:elif="{{!mySignup}}">报名已结束</button>
         <button class="btn btn-ghost" wx:else bindtap="onGoRecords">查看我的记录</button>
     </view>
+
+    <report-dialog
+        show="{{reportShow}}"
+        target-table="{{reportMeta.table}}"
+        target-id="{{reportMeta.id}}"
+        target-name="{{reportMeta.name}}"
+        target-owner="{{reportMeta.owner}}"
+        bind:close="onCloseReport"
+        bind:submitted="onReportSubmitted"
+    />
 
     <view class="person-mask" wx:if="{{detailPerson}}" bindtap="onClosePerson"></view>
     <view class="person-panel" wx:if="{{detailPerson}}">

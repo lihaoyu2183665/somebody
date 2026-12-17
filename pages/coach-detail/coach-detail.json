@@ -2,6 +2,7 @@
   "navigationBarTitleText": "教练详情与约课",
   "usingComponents": {
     "access-gate": "../../components/access-gate/access-gate",
-    "avatar-picker": "../../components/avatar-picker/avatar-picker"
+    "avatar-picker": "../../components/avatar-picker/avatar-picker",
+    "report-dialog": "../../components/report-dialog/report-dialog"
   }
 }

@@ -1732,6 +1732,43 @@ assert.deepStrictEqual(
     check(carpoolWxmlNow.indexOf('onAddPerson') >= 0 && carpoolWxmlNow.indexOf('出行人') >= 0,
         'carpool WXML renders add-person control');
 
+    // 违规举报与账户封禁（微信 UGC 第 2 点：及时处理违规内容/账户）。
+    const apiNow = fs.readFileSync(path.join(root, 'utils/api.js'), 'utf8');
+    const adminLogicReport = fs.readFileSync(path.join(root, 'pages/admin/admin.js'), 'utf8');
+    const adminViewReport = fs.readFileSync(path.join(root, 'pages/admin/admin.wxml'), 'utf8');
+    const reportCompJs = fs.readFileSync(path.join(root, 'components/report-dialog/report-dialog.js'), 'utf8');
+    const reportCompView = fs.readFileSync(path.join(root, 'components/report-dialog/report-dialog.wxml'), 'utf8');
+    check(apiNow.indexOf('submitReport') >= 0 && apiNow.indexOf('listReports') >= 0
+        && apiNow.indexOf('handleReport') >= 0 && apiNow.indexOf('/api/reports') >= 0,
+        'api 暴露举报提交/查询/处理方法');
+    check(apiNow.indexOf('deactivateMember') >= 0 && apiNow.indexOf('reactivateMember') >= 0
+        && apiNow.indexOf('/api/members/deactivate/') >= 0 && apiNow.indexOf('/api/members/reactivate/') >= 0,
+        'api 暴露账户停用/解封方法');
+    check(reportCompJs.indexOf('REASONS') >= 0 && reportCompJs.indexOf('api.submitReport') >= 0
+        && reportCompView.indexOf('report-detail') >= 0 && reportCompView.indexOf('提交举报') >= 0,
+        '举报弹窗组件含原因选择与说明输入并提交');
+    ['carpool-detail', 'trip-detail', 'gear-detail', 'coach-detail'].forEach(page => {
+        const view = fs.readFileSync(path.join(root, `pages/${page}/${page}.wxml`), 'utf8');
+        const logic = fs.readFileSync(path.join(root, `pages/${page}/${page}.js`), 'utf8');
+        const cfg = fs.readFileSync(path.join(root, `pages/${page}/${page}.json`), 'utf8');
+        check(view.indexOf('onOpenReport') >= 0 && view.indexOf('report-dialog') >= 0
+            && cfg.indexOf('report-dialog') >= 0 && logic.indexOf('onReportSubmitted') >= 0,
+            `${page} 详情页含举报入口与弹窗接线`);
+    });
+    check(adminLogicReport.indexOf("tab === 'reports'") >= 0 && adminLogicReport.indexOf('api.listReports') >= 0
+        && adminLogicReport.indexOf('REPORT_FILTERS') >= 0,
+        '审核中心含举报页签与状态筛选');
+    check(adminLogicReport.indexOf('onDeactivate') >= 0 && adminLogicReport.indexOf('onReactivate') >= 0
+        && adminLogicReport.indexOf('api.deactivateMember') >= 0 && adminLogicReport.indexOf('api.reactivateMember') >= 0,
+        '审核中心含账户停用/解封处理');
+    check(adminLogicReport.indexOf('onHandleReport') >= 0 && adminLogicReport.indexOf("api.handleReport") >= 0,
+        '审核中心含举报处理（忽略/成立/下架）');
+    check(adminViewReport.indexOf('违规举报') >= 0 && adminViewReport.indexOf('bindtap="onTab"') >= 0
+        && adminViewReport.indexOf('bindtap="onDeactivate"') >= 0
+        && adminViewReport.indexOf('bindtap="onReactivate"') >= 0
+        && adminViewReport.indexOf('bindtap="onHandleReport"') >= 0,
+        '审核中心 WXML 渲染举报页签与处置按钮');
+
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像可更换与无名称标签、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、合规断言`);
 })().catch(error => {
     console.error('FAIL', error.message);
