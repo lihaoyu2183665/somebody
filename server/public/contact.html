@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>联系我们 · 雪狸小站</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column;
+    background: linear-gradient(160deg, #eaf4ff 0%, #f7fbff 55%, #eef6ff 100%);
+    color: #1f3a5f;
+  }
+  .wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 56px 20px 40px; }
+  .site-logo { width: 108px; height: auto; display: block; margin: 0 auto 22px; background: #fff; border-radius: 12px; box-shadow: 0 8px 24px rgba(30,60,100,.1); }
+  h1 { font-size: 28px; letter-spacing: 3px; margin-bottom: 6px; }
+  .en { font-size: 12px; letter-spacing: 3px; color: #6b8cae; margin-bottom: 32px; }
+  .card {
+    width: 100%; max-width: 380px; background: #fff; border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(30,60,100,.08); padding: 10px 24px;
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; border-bottom: 1px solid #eef3f8; }
+  .row:last-child { border-bottom: none; }
+  .label { font-size: 13px; color: #6b8cae; }
+  .value { font-size: 17px; font-weight: 600; color: #1f3a5f; }
+  .value a { color: #1f6fb2; text-decoration: none; }
+  .value a:hover { text-decoration: underline; }
+  .copy { display: inline-block; margin-left: 8px; font-size: 12px; font-weight: 400; color: #fff; background: #5b86b3; border: none; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  .copy:hover { background: #4a75a2; }
+  .back { display: inline-block; margin-top: 26px; font-size: 13px; color: #5b86b3; text-decoration: none; }
+  .back:hover { text-decoration: underline; }
+  footer { text-align: center; padding: 18px 12px 26px; font-size: 12px; color: #8aa4bd; line-height: 1.9; }
+  footer a { color: #5b86b3; text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  footer .beian { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+  footer .beian img { width: 15px; height: auto; display: inline-block; }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <img class="site-logo" src="./logo.png" alt="雪狸 ARCTIC CIVET">
+    <h1>联系我们</h1>
+    <div class="en">CONTACT US</div>
+    <section class="card">
+      <div class="row">
+        <span class="label">微信</span>
+        <span class="value">1020372 <button class="copy" type="button" data-copy="1020372">复制</button></span>
+      </div>
+      <div class="row">
+        <span class="label">联系方式</span>
+        <span class="value"><a href="tel:15006860880">15006860880</a></span>
+      </div>
+    </section>
+    <a class="back" href="./">← 返回首页</a>
+  </main>
+  <footer>
+    <div>Copyright © 2026-2026 XueliSki. All Rights Reserved.</div>
+    <div style="margin-top:4px;"><a href="https://beian.miit.gov.cn" target="_blank" rel="noopener noreferrer">鲁ICP备2026080278号</a></div>
+    <div class="beian-row" style="margin-top:4px;">
+      <a class="beian" href="https://beian.mps.gov.cn/#/query/webSearch?code=37050202371727" rel="noreferrer" target="_blank">
+        <img src="./beian-icon.png" alt="公安备案图标">
+        <span>鲁公网安备37050202371727号</span>
+      </a>
+    </div>
+  </footer>
+  <script>
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('.copy');
+      if (!btn) return;
+      var text = btn.getAttribute('data-copy');
+      var done = function () { var old = btn.textContent; btn.textContent = '已复制'; setTimeout(function () { btn.textContent = old; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done);
+      } else {
+        var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
+        ta.select(); try { document.execCommand('copy'); done(); } catch (err) {} document.body.removeChild(ta);
+      }
+    });
+  </script>
+</body>
+</html>
