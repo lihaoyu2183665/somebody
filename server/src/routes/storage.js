@@ -133,12 +133,27 @@ router.post('/signed-urls', (req, res) => {
     return res.json(ok(urls));
 });
 
+// 删除图片时一并清理上传时自动生成的档位文件（thumb_ / hd_），避免残留。
+// 传入的已是档位文件名时只删自身，不连带删除原图。
+function removeImageFiles(filename) {
+    const base = path.basename(filename || '');
+    if (!base) return;
+    const names = [base];
+    if (base.indexOf('thumb_') !== 0 && base.indexOf('hd_') !== 0) {
+        names.push('thumb_' + base, 'hd_' + base);
+    }
+    names.forEach(name => {
+        const target = path.join(config.uploadDir, name);
+        if (!fs.existsSync(target)) return;
+        try { fs.unlinkSync(target); } catch (e) { console.warn('[storage] remove failed: ' + name + ' ' + e.message); }
+    });
+}
+
 // 删除图片对象。
 router.delete('/remove', requireLogin, (req, res) => {
     const p = (req.body || {}).path || '';
     if (!p || p.startsWith('preset:') || /^https?:\/\//i.test(p)) return res.json(ok(true));
-    const target = path.join(config.uploadDir, path.basename(p));
-    if (fs.existsSync(target)) fs.unlinkSync(target);
+    removeImageFiles(p);
     return res.json(ok(true));
 });
 

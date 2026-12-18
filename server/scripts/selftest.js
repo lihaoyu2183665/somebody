@@ -418,6 +418,11 @@ check(storageRouteJs.indexOf('ensureVariant') >= 0
 check(fs.existsSync(path.join(__dirname, 'gen-hd.js'))
     && fs.readFileSync(path.join(__dirname, 'gen-hd.js'), 'utf8').indexOf('ensureHd') >= 0,
     '提供存量图片补生成高清预览图脚本');
+// 上传自动生成档位后，删除原图需同步清理 thumb_/hd_，避免档位文件残留。
+check(storageRouteJs.indexOf('function removeImageFiles') >= 0
+    && storageRouteJs.indexOf("names.push('thumb_' + base, 'hd_' + base)") >= 0
+    && storageRouteJs.indexOf('removeImageFiles(p)') >= 0,
+    '删除图片时同步清理自动生成的 thumb_/hd_ 档位文件');
 const appJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'app.json'), 'utf8'));
 check(appJson.pages.indexOf('pages/ski-maps/ski-maps') >= 0
     && appJson.pages.indexOf('pages/ski-map-detail/ski-map-detail') >= 0, '小程序注册雪场图列表与详情页');
