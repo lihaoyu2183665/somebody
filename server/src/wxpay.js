@@ -170,7 +170,9 @@ async function createOrder(input) {
     const xml = await resp.text();
     const data = parseXml(xml);
     if (data.return_code !== 'SUCCESS' || data.result_code !== 'SUCCESS' || !data.prepay_id) {
-        throw new Error(data.return_msg || data.err_code_des || '下单失败');
+        // 微信失败时 return_msg 恒为 "OK"，真实原因在 err_code_des/err_code，必须优先才不会误导用户。
+        const detail = data.err_code_des || data.return_msg || '下单失败';
+        throw new Error(data.err_code ? `${data.err_code}：${detail}` : detail);
     }
     const ts = Math.floor(Date.now() / 1000).toString();
     const nstr = nonceStr();

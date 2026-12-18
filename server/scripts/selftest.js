@@ -642,6 +642,11 @@ check(wxpay._parseXml('<xml><return_code><![CDATA[SUCCESS]]></return_code><total
 check(wxpaySrc.indexOf('const paySignParams = { appId: appid') >= 0
     && wxpaySrc.indexOf('appid,\n        mch_id: c2.mchId') >= 0,
     '普通支付：下单用 appid、二次签名用 appId（大小写区分，防止支付验证签名失败）');
+// 关键：微信下单失败时 return_msg 恒为 "OK"，真实原因在 err_code_des/err_code。必须优先取后者，
+// 否则前端只提示 "OK"（曾因此误判商户号问题）。
+check(wxpaySrc.indexOf('data.err_code_des || data.return_msg') >= 0
+    && wxpaySrc.indexOf('data.err_code ?') >= 0,
+    '普通支付：下单失败优先展示 err_code_des/err_code，不再只显示 OK');
 check(wxpay.mode() === null,
     '普通支付：未配置商户号时 mode 为 null，前端走线下/回退不误拉起');
 
