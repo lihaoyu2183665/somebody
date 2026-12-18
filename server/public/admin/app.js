@@ -88,6 +88,8 @@ async function enterApp() {
   } catch (e) { IS_SUPER_ADMIN = false; }
   const pwdNav = $('navChangePwd');
   if (pwdNav) pwdNav.classList.toggle('hidden', !IS_SUPER_ADMIN);
+  const payNav = $('navPayConfig');
+  if (payNav) payNav.classList.toggle('hidden', !IS_SUPER_ADMIN);
   loadView('overview');
 }
 
@@ -130,11 +132,12 @@ function setActiveSubCategory(category) {
 
 async function loadView(view) {
   CURRENT_VIEW = view; CURRENT_TABLE = '';
-  $('viewTitle').textContent = ({ overview: '数据总览', members: '会员管理', password: '修改密码' })[view] || view;
+  $('viewTitle').textContent = ({ overview: '数据总览', members: '会员管理', password: '修改密码', payconfig: '支付配置' })[view] || view;
   $('topInfo').textContent = '';
   if (view === 'overview') return renderOverview();
   if (view === 'members') return loadTable('members');
   if (view === 'password') return renderPassword();
+  if (view === 'payconfig') return renderPayConfig();
 }
 
 // 修改后台登录密码：仅超级管理员可用（入口已按角色隐藏，接口再做强校验）。
@@ -171,6 +174,62 @@ async function submitChangePassword() {
   if (res.error) return toast(res.error.message);
   toast('密码已修改，请使用新密码重新登录');
   setTimeout(() => logout(), 1200);
+}
+
+// 支付配置：查看/修改商户号与 APIv2 密钥（仅超级管理员，修改需再次输入后台密码）。
+// 保存后服务端延迟重启 ski-api，界面提示稍候刷新验证。
+async function renderPayConfig() {
+  if (!IS_SUPER_ADMIN) {
+    $('content').innerHTML = '<div class="panel"><p class="err">仅超级管理员可管理支付配置</p></div>';
+    return;
+  }
+  $('content').innerHTML = '<div class="panel"><p class="muted">正在读取支付配置…</p></div>';
+  const res = await api('/api/admin/payment-config');
+  if (res.error) {
+    $('content').innerHTML = '<div class="panel"><p class="err">' + esc(res.error.message) + '</p></div>';
+    return;
+  }
+  const d = res.data || {};
+  const modeText = d.mode === 'v2' ? 'APIv2（MD5）' : (d.mode === 'v3' ? 'APIv3（RSA）' : '未就绪');
+  $('content').innerHTML = `
+    <div class="panel" style="max-width:640px">
+      <h3>微信支付配置</h3>
+      <p class="muted">当前支付方式：普通微信支付（JSAPI）。修改后服务会自动重启，请稍候约 5 秒再验证。</p>
+      <div class="paycfg-status">
+        <div><span class="muted">商户号</span><b>${esc(d.mchId || '未配置')}</b></div>
+        <div><span class="muted">API 密钥</span><b>${d.apiKeyConfigured ? esc(d.apiKeyMasked) + '（已配置）' : '未配置'}</b></div>
+        <div><span class="muted">回调地址</span><b>${esc(d.notifyUrl || '未配置')}</b></div>
+        <div><span class="muted">支付模式</span><b>${esc(modeText)}</b></div>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
+      <h4>修改配置</h4>
+      <p class="muted">商户号为 10 位数字；API 密钥为 32 位数字或字母。留空的项保持不变。</p>
+      <div class="field"><label>新商户号</label><input id="payMchId" placeholder="例如 1011914412（留空不改）"></div>
+      <div class="field"><label>新 APIv2 密钥</label><input id="payApiKey" type="password" autocomplete="off" placeholder="32 位数字或字母（留空不改）"></div>
+      <div class="field"><label>后台登录密码（二次确认）</label><input id="payConfirmPwd" type="password" autocomplete="current-password" placeholder="修改配置必须验证"></div>
+      <button class="btn primary" onclick="submitPayConfig()">保存并重启服务</button>
+    </div>`;
+}
+
+async function submitPayConfig() {
+  const body = {
+    mchId: ($('payMchId').value || '').trim(),
+    apiKey: ($('payApiKey').value || '').trim(),
+    password: $('payConfirmPwd').value,
+  };
+  if (!body.mchId && !body.apiKey) return toast('请填写商户号或 API 密钥');
+  if (!body.password) return toast('请输入后台登录密码确认');
+  const res = await api('/api/admin/payment-config', { method: 'POST', body });
+  if (res.error) return toast(res.error.message);
+  const d = res.data || {};
+  $('content').innerHTML = `
+    <div class="panel" style="max-width:640px">
+      <h3>配置已保存</h3>
+      <p>已更新：${esc((d.saved || []).join('、'))}。</p>
+      <p class="muted">${esc(d.message || '服务正在重启')}</p>
+      <button class="btn primary" onclick="loadView('payconfig')">重新加载配置验证</button>
+    </div>`;
+  toast('配置已保存，服务重启中');
 }
 
 async function renderOverview() {

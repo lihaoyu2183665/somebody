@@ -719,5 +719,49 @@ check(membersRouteSrc.indexOf('不能停用自己') >= 0
     && membersRouteSrc.indexOf('不能停用最后一名管理员') >= 0,
     '账户封禁：不可停用本人 / 高级管理员 / 最后一名管理员');
 
+// 支付配置后台：仅超级管理员 + 二次密码校验，env 读写只改指定行、密钥不明文下发。
+const payCfgSrc = read('src/routes/payment-config.js');
+const indexSrcPay = read('src/index.js');
+check(indexSrcPay.indexOf("app.use('/api/admin/payment-config'") >= 0,
+    '支付配置：路由已挂载到 /api/admin/payment-config');
+check(payCfgSrc.indexOf('requireSuper') >= 0
+    && payCfgSrc.indexOf('isSuperAdmin') >= 0
+    && payCfgSrc.indexOf('adminPassword.verify') >= 0,
+    '支付配置：超级管理员 + 后台密码双重校验');
+check(payCfgSrc.indexOf('MCH_RE') >= 0 && payCfgSrc.indexOf('APIKEY_RE') >= 0
+    && payCfgSrc.indexOf("apiKeyMasked") >= 0 && payCfgSrc.indexOf('apiKey.slice(0, 4)') >= 0,
+    '支付配置：商户号/密钥格式校验，密钥脱敏返回');
+check(payCfgSrc.indexOf('setTimeout(restart') >= 0 && payCfgSrc.indexOf('net stop ski-api') >= 0
+    && payCfgSrc.indexOf('net start ski-api') >= 0,
+    '支付配置：保存后延迟重启服务，避免中断当前响应');
+
+// env-config 纯函数：在临时文件上验证只改目标行、保留其他行、追加缺失行。
+try {
+    const envCfg = require('../src/env-config');
+    const tmp = path.join(__dirname, 'envcfg-test.tmp');
+    fs.writeFileSync(tmp, 'A=1\r\nWPAY_MCH_ID=old\r\n# keep\r\nB=2\r\n', 'utf8');
+    const r = envCfg.writeKeys(tmp, { WPAY_MCH_ID: '1011914412', WPAY_API_KEY: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ012345' });
+    const after = fs.readFileSync(tmp, 'utf8');
+    check(envCfg.readKey(tmp, 'WPAY_MCH_ID') === '1011914412'
+        && envCfg.readKey(tmp, 'WPAY_API_KEY') === 'ABCDEFGHIJKLMNOPQRSTUVWXYZ012345'
+        && after.indexOf('A=1') >= 0 && after.indexOf('# keep') >= 0 && after.indexOf('B=2') >= 0
+        && r.changed.indexOf('WPAY_MCH_ID') >= 0 && r.added.indexOf('WPAY_API_KEY') >= 0
+        && after.indexOf('\r\n') >= 0,
+        '支付配置：env 读写只替换目标行、保留其他行与 CRLF、追加缺失项');
+    fs.unlinkSync(tmp);
+} catch (e) {
+    check(false, '支付配置：env 读写单元测试（' + e.message + '）');
+}
+
+// 后台前端：入口、渲染、提交函数与二次密码输入齐全。
+const adminHtmlPay = read('public/admin/index.html');
+const adminAppPay = read('public/admin/app.js');
+check(adminHtmlPay.indexOf('data-view="payconfig"') >= 0
+    && adminAppPay.indexOf('renderPayConfig') >= 0
+    && adminAppPay.indexOf('submitPayConfig') >= 0
+    && adminAppPay.indexOf("'/api/admin/payment-config'") >= 0
+    && adminAppPay.indexOf('payConfirmPwd') >= 0,
+    '支付配置：后台入口 + 渲染/提交函数 + 二次密码输入');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);
