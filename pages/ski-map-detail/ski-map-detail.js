@@ -2,9 +2,10 @@ const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 
 // 雪场图详情：展示雪场资料与全部雪道图。
-// 大图预览：先用 wx.downloadFile 下载原图并显示真实进度条（大图可能十几 MB），
-// 下载完成再以本地临时文件打开 wx.previewImage（秒开，仍支持双指缩放与保存）。
-// downloadFile 失败（如域名未配）时自动降级为直接预览网络原图，保证功能不失效。
+// 大图预览走三档：列表/网格用 480px 缩略图，点开用 1920px 高清预览图（hd，几百 KB），
+// 真正的高清原图（可达十几 MB）仅在用户主动「保存原图」时下载。
+// 先用 wx.downloadFile 下载 hd 图并显示进度，完成后以本地临时文件打开 wx.previewImage
+// （双指缩放、长按保存均可用）；失败时降级为直接预览网络图，保证功能不失效。
 Page({
     data: {
         loading: true,
@@ -12,10 +13,11 @@ Page({
         id: null,
         resort: null,
         photos: [],
-        imageUrls: [],
+        imageUrls: [],          // 预览用：高清预览图（hd）地址，回退原图
         downloading: false,     // 是否正在下载大图（显示进度条）
         downloadPercent: 0,     // 下载进度 0-100
         downloadSizeText: '',   // 已下载/总大小的可读文本
+        savingOriginal: false,  // 是否正在保存高清原图
     },
 
     onLoad(options) {
@@ -46,17 +48,25 @@ Page({
             return;
         }
         const signed = await api.signedUrlsWithThumb(paths);
-        // 页面内缩略展示用小图（缩略图不存在则回退原图），点开预览仍用原图大图。
+        // 三档：网格用 480px 缩略图，点开用 1920px 高清预览图（hd），原图仅按需保存。
+        // 各档缺失时逐级回退原图，保证老数据/老后端仍能显示。
         const photos = paths.map((p, i) => {
-            const s = signed[i] || { url: '', thumb: '' };
-            if (typeof s === 'string') return { path: p, url: s };
-            return { path: p, url: s.thumb || s.url || '', originalUrl: s.url || '' };
+            const s = signed[i] || { url: '', thumb: '', hd: '' };
+            if (typeof s === 'string') return { path: p, url: s, hdUrl: s, originalUrl: s };
+            const original = s.url || '';
+            return {
+                path: p,
+                url: s.thumb || s.hd || original,       // 网格缩略图
+                hdUrl: s.hd || original,                // 点开预览的高清预览图
+                originalUrl: original,                  // 原图，仅保存时用
+                hasHd: !!s.hd,
+            };
         });
         this.setData({
             loading: false,
             resort: Object.assign({}, row, { regionText: row.region || '未知地区', isIndoor: Number(row.indoor) === 1 }),
             photos,
-            imageUrls: photos.map(p => p.originalUrl || p.url).filter(Boolean),
+            imageUrls: photos.map(p => p.hdUrl || p.originalUrl || p.url).filter(Boolean),
         });
     },
 
@@ -72,7 +82,7 @@ Page({
             return;
         }
 
-        // 下载原图，展示真实进度；失败则降级为直接预览网络图。
+        // 下载高清预览图（hd，通常几百 KB），展示真实进度；失败则降级为直接预览网络图。
         this.setData({ downloading: true, downloadPercent: 0, downloadSizeText: '连接服务器…' });
         const task = this._downloadTask = wx.downloadFile({
             url: target,
@@ -110,6 +120,41 @@ Page({
     onCancelDownload() {
         if (this._downloadTask && this._downloadTask.abort) this._downloadTask.abort();
         this.setData({ downloading: false, downloadPercent: 0, downloadSizeText: '' });
+    },
+
+    // 保存高清原图：仅用户主动触发时才下载十几 MB 原图，避免影响看图速度。
+    // 从详情页缩略图上的「存原图」按钮进入，用 dataset.index 定位原图地址。
+    onSaveOriginal(event) {
+        const index = Number(event && event.currentTarget && event.currentTarget.dataset.index) || 0;
+        const photo = this.data.photos[index] || {};
+        const original = photo.originalUrl || (this.data.imageUrls[index]);
+        if (!original) { ui.toast('原图地址不可用'); return; }
+        this.setData({ savingOriginal: true });
+        wx.showLoading({ title: '下载原图中…' });
+        wx.downloadFile({
+            url: original,
+            success: (res) => {
+                wx.hideLoading();
+                this.setData({ savingOriginal: false });
+                if (res.statusCode !== 200 || !res.tempFilePath) { ui.toast('原图下载失败'); return; }
+                wx.saveImageToPhotosAlbum({
+                    filePath: res.tempFilePath,
+                    success: () => ui.success('高清原图已保存到相册'),
+                    fail: (err) => {
+                        if ((err.errMsg || '').indexOf('auth deny') >= 0) {
+                            ui.toast('请在设置中允许保存到相册');
+                        } else {
+                            ui.toast('保存失败，请重试');
+                        }
+                    },
+                });
+            },
+            fail: () => {
+                wx.hideLoading();
+                this.setData({ savingOriginal: false });
+                ui.toast('原图下载失败，请检查网络');
+            },
+        });
     },
 
     async onRefresh() {

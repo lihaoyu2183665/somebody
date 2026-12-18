@@ -1,6 +1,11 @@
 .piste-grid { display: flex; flex-direction: column; gap: 20rpx; margin-top: 12rpx; }
-.piste-item { width: 100%; background: #e9f3fa; border-radius: 12rpx; overflow: hidden; }
+.piste-item { position: relative; width: 100%; background: #e9f3fa; border-radius: 12rpx; overflow: hidden; }
 .piste-item image { width: 100%; display: block; }
+.save-original {
+    position: absolute; right: 16rpx; top: 16rpx;
+    padding: 8rpx 20rpx; font-size: 24rpx; line-height: 1.4;
+    color: #fff; background: rgba(29, 51, 72, 0.72); border-radius: 24rpx;
+}
 .info-cell { display: flex; align-items: flex-start; padding: 12rpx 0; border-bottom: 1rpx solid #eef3f7; }
 .info-cell-label { flex: 0 0 160rpx; font-size: 26rpx; color: #8fa8bc; }
 .info-cell-value { flex: 1; font-size: 28rpx; color: #1d3348; }

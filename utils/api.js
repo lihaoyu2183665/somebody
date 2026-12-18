@@ -277,14 +277,19 @@ async function signedUrls(paths) {
     return result.data || [];
 }
 
-// 返回 [{url, thumb}]：thumb 为缩略图地址（存在才有），用于列表/缩略展示避免加载超大原图；
-// 大图预览仍用 url。后端旧版若返回字符串数组，这里统一归一，调用方无需分支。
+// 返回 [{url, thumb, hd}]：url=原图，thumb=480px 缩略图（列表/网格），
+// hd=1920px 高清预览图（点开大图秒开）。档位缺失时为空串，调用方回退原图。
+// 后端旧版若返回字符串数组或缺 hd 字段，这里统一归一，调用方无需分支。
 async function signedUrlsWithThumb(paths) {
     if (!paths || paths.length === 0) return [];
     const result = await request('/api/storage/signed-urls', { method: 'POST', data: { paths, withThumb: true } });
-    if (result.error) return paths.map(() => ({ url: '', thumb: '' }));
+    if (result.error) return paths.map(() => ({ url: '', thumb: '', hd: '' }));
     const data = result.data || [];
-    return data.map(item => (typeof item === 'string' ? { url: item, thumb: '' } : (item || { url: '', thumb: '' })));
+    return data.map(item => {
+        if (typeof item === 'string') return { url: item, thumb: '', hd: '' };
+        const v = item || {};
+        return { url: v.url || '', thumb: v.thumb || '', hd: v.hd || '' };
+    });
 }
 
 module.exports = {

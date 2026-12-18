@@ -390,11 +390,11 @@ check(demoServerJs.indexOf("req.query.scene === 'ski_resort'") >= 0
     '演示版上传同样按雪场图场景放开大小限制');
 // 图片缩略图：上传时生成 thumb_ 小图，签名接口支持 withThumb，后台详情/预览优先加载缩略图，点击看原图。
 check(storageRouteJs.indexOf('require(\'sharp\')') >= 0
-    && storageRouteJs.indexOf('async function ensureThumb') >= 0
+    && storageRouteJs.indexOf('function ensureThumb') >= 0
     && storageRouteJs.indexOf('THUMB_MAX_WIDTH') >= 0
     && storageRouteJs.indexOf("await ensureThumb(req.file.filename)") >= 0
     && storageRouteJs.indexOf('withThumb') >= 0
-    && storageRouteJs.indexOf("'thumb_' + path.basename(filename)") >= 0
+    && storageRouteJs.indexOf("variantNameOf(name, 'thumb_')") >= 0
     && storageRouteJs.indexOf('module.exports.ensureThumb') >= 0,
     '后端上传自动生成 thumb_ 缩略图（sharp，失败静默降级），签名接口支持 withThumb 返回缩略图');
 check(adminJs.indexOf('withThumb: true') >= 0
@@ -406,6 +406,18 @@ check(adminJs.indexOf('withThumb: true') >= 0
 check(fs.existsSync(path.join(__dirname, 'gen-thumbs.js'))
     && fs.readFileSync(path.join(__dirname, 'gen-thumbs.js'), 'utf8').indexOf('ensureThumb') >= 0,
     '提供存量图片补生成缩略图脚本');
+// 高清预览图 hd_ 档位：上传生成 1920px/q82 预览图，点开秒开；原图仅按需保存。
+check(storageRouteJs.indexOf('ensureVariant') >= 0
+    && storageRouteJs.indexOf('HD_MAX_WIDTH = 1920') >= 0
+    && storageRouteJs.indexOf('HD_QUALITY = 82') >= 0
+    && storageRouteJs.indexOf('function ensureHd') >= 0
+    && storageRouteJs.indexOf('await ensureHd(req.file.filename)') >= 0
+    && storageRouteJs.indexOf("variantNameOf(name, 'hd_')") >= 0
+    && storageRouteJs.indexOf('module.exports.ensureHd') >= 0,
+    '后端上传自动生成 hd_ 高清预览图（1920px/q82），signed-urls 三档返回，失败静默降级');
+check(fs.existsSync(path.join(__dirname, 'gen-hd.js'))
+    && fs.readFileSync(path.join(__dirname, 'gen-hd.js'), 'utf8').indexOf('ensureHd') >= 0,
+    '提供存量图片补生成高清预览图脚本');
 const appJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'app.json'), 'utf8'));
 check(appJson.pages.indexOf('pages/ski-maps/ski-maps') >= 0
     && appJson.pages.indexOf('pages/ski-map-detail/ski-map-detail') >= 0, '小程序注册雪场图列表与详情页');
@@ -418,9 +430,9 @@ check(skiMapsJs.indexOf("api.list('ski_resorts'") >= 0 && skiMapsJs.indexOf('api
     && skiMapsJs.indexOf('sort_order') >= 0, '雪场图列表读数据、封面用缩略图并按排序展示');
 check(skiDetailJs.indexOf("api.get('ski_resorts'") >= 0 && skiDetailJs.indexOf('wx.previewImage') >= 0
     && skiDetailJs.indexOf('api.signedUrlsWithThumb') >= 0
-    && skiDetailJs.indexOf('originalUrl: s.url') >= 0
-    && skiDetailJs.indexOf('imageUrls: photos.map(p => p.originalUrl || p.url)') >= 0,
-    '雪场详情缩略图展示、大图预览用原图');
+    && skiDetailJs.indexOf('hdUrl: s.hd || original') >= 0
+    && skiDetailJs.indexOf('imageUrls: photos.map(p => p.hdUrl || p.originalUrl || p.url)') >= 0,
+    '雪场详情缩略图展示、大图预览用高清预览图 hd（缺档回退原图）');
 // 大图下载进度条：wx.downloadFile 真实进度 + 失败降级，页面有进度遮罩与样式。
 check(skiDetailJs.indexOf('wx.downloadFile') >= 0
     && skiDetailJs.indexOf('onProgressUpdate') >= 0
@@ -438,6 +450,15 @@ check(skiDetailWxml.indexOf('downloading') >= 0
     && skiDetailWxss.indexOf('.dl-mask') >= 0
     && skiDetailWxss.indexOf('.dl-bar-fill') >= 0,
     '大图下载进度条 UI：遮罩、进度条、百分比与大小、取消按钮及样式齐备');
+// 高清原图按需保存：缩略图上的「存原图」按钮，仅主动触发才下载大图并存入相册。
+check(skiDetailJs.indexOf('onSaveOriginal') >= 0
+    && skiDetailJs.indexOf('wx.saveImageToPhotosAlbum') >= 0
+    && skiDetailJs.indexOf('photo.originalUrl') >= 0
+    && skiDetailJs.indexOf('savingOriginal') >= 0
+    && skiDetailWxml.indexOf('存原图') >= 0
+    && skiDetailWxml.indexOf('catchtap="onSaveOriginal"') >= 0
+    && skiDetailWxss.indexOf('.save-original') >= 0,
+    '高清原图按需保存：缩略图存原图按钮 + downloadFile/saveImageToPhotosAlbum，避免看图时下载大图');
 const indexJs = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'index', 'index.js'), 'utf8');
 const mineWxml = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'mine', 'mine.wxml'), 'utf8');
 check(indexJs.indexOf('onSkiMaps') < 0 && mineWxml.indexOf('onSkiMaps') >= 0, '雪场图入口仅在「我的」页，首页无入口');

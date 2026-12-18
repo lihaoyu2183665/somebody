@@ -12,20 +12,34 @@ let sharp = null;
 try { sharp = require('sharp'); } catch (e) { sharp = null; }
 const THUMB_MAX_WIDTH = 480;
 const THUMB_QUALITY = 72;
+// 高清预览图：宽 1920、jpeg q82，体积约几百 KB（原图可达十几 MB），
+// 用于点开大图时秒开；原图仅按需下载保存。
+const HD_MAX_WIDTH = 1920;
+const HD_QUALITY = 82;
 
-// 为已存在的图片生成缩略图 thumb_<原文件名>；已存在或非图片则跳过。
-async function ensureThumb(filename) {
+// 通用图片档位生成：prefix 为 thumb_ / hd_，已存在或非图片则跳过。
+async function ensureVariant(filename, prefix, maxWidth, quality) {
   if (!sharp || !filename || !/\.(jpe?g|png|webp|gif)$/i.test(filename)) return false;
   const src = path.join(config.uploadDir, path.basename(filename));
-  const dst = path.join(config.uploadDir, 'thumb_' + path.basename(filename));
+  const dst = path.join(config.uploadDir, prefix + path.basename(filename));
   if (!fs.existsSync(src) || fs.existsSync(dst)) return fs.existsSync(dst);
   try {
-    await sharp(src).rotate().resize({ width: THUMB_MAX_WIDTH, withoutEnlargement: true })
-      .jpeg({ quality: THUMB_QUALITY }).toFile(dst);
+    await sharp(src).rotate().resize({ width: maxWidth, withoutEnlargement: true })
+      .jpeg({ quality }).toFile(dst);
     return true;
   } catch (e) {
     return false;
   }
+}
+
+// 缩略图（列表/网格用，480px）。
+function ensureThumb(filename) {
+  return ensureVariant(filename, 'thumb_', THUMB_MAX_WIDTH, THUMB_QUALITY);
+}
+
+// 高清预览图（点开大图用，1920px、q82，秒开）。
+function ensureHd(filename) {
+  return ensureVariant(filename, 'hd_', HD_MAX_WIDTH, HD_QUALITY);
 }
 
 const router = express.Router();
@@ -85,32 +99,36 @@ router.post('/upload', requireLogin, pickUpload, async (req, res) => {
         console.warn('[storage] seccheck skip: ' + e.message);
     }
     await ensureThumb(req.file.filename);
+    await ensureHd(req.file.filename);
     return res.json(ok(req.file.filename));
 });
 
-// 缩略图文件名：thumb_<原文件名>（不存在时前端回退原图）。
-function thumbNameOf(filename) {
+// 档位文件名：prefix + 原文件名（已是档位文件则原样返回）。
+function variantNameOf(filename, prefix) {
   const base = path.basename(filename);
-  if (!base || base.indexOf('thumb_') === 0) return base;
-  return 'thumb_' + base;
+  if (!base || base.indexOf('thumb_') === 0 || base.indexOf('hd_') === 0) return base;
+  return prefix + base;
 }
 
 // 批量签名地址：兼容云端 signedUrls(paths) 的调用方式。
-// withThumb=true 时返回 [{url, thumb}]（缩略图存在才给 thumb，否则为空串让前端回退原图）；
-// 默认仍返回字符串数组，保持旧调用兼容。
+// withThumb=true 时返回 [{url, thumb, hd}]：
+//   url=原图，thumb=480px 缩略图（列表/网格），hd=1920px 高清预览图（点开秒开）；
+//   档位文件不存在时为空串，让前端回退原图。默认仍返回字符串数组，保持旧调用兼容。
 router.post('/signed-urls', (req, res) => {
     const body = req.body || {};
     const paths = body.paths || [];
     const withThumb = !!body.withThumb;
     const urls = paths.map(p => {
-        if (!p) return withThumb ? { url: '', thumb: '' } : '';
-        if (p.startsWith('preset:') || /^https?:\/\//i.test(p)) return withThumb ? { url: p, thumb: '' } : p;
+        if (!p) return withThumb ? { url: '', thumb: '', hd: '' } : '';
+        if (p.startsWith('preset:') || /^https?:\/\//i.test(p)) return withThumb ? { url: p, thumb: '', hd: '' } : p;
         const name = path.basename(p);
         const url = publicUrl(name);
         if (!withThumb) return url;
-        const tName = thumbNameOf(name);
+        const tName = variantNameOf(name, 'thumb_');
+        const hName = variantNameOf(name, 'hd_');
         const thumb = fs.existsSync(path.join(config.uploadDir, tName)) ? publicUrl(tName) : '';
-        return { url, thumb };
+        const hd = fs.existsSync(path.join(config.uploadDir, hName)) ? publicUrl(hName) : '';
+        return { url, thumb, hd };
     });
     return res.json(ok(urls));
 });
@@ -128,3 +146,5 @@ module.exports = router;
 // 导出给存量补生成脚本复用（必须在 module.exports = router 之后挂载）。
 module.exports.ensureThumb = ensureThumb;
 module.exports.THUMB_MAX_WIDTH = THUMB_MAX_WIDTH;
+module.exports.ensureHd = ensureHd;
+module.exports.HD_MAX_WIDTH = HD_MAX_WIDTH;
