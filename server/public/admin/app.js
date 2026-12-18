@@ -205,7 +205,15 @@ async function renderPayConfig() {
       <h4>修改配置</h4>
       <p class="muted">商户号为 10 位数字；API 密钥为 32 位数字或字母。留空的项保持不变。</p>
       <div class="field"><label>新商户号</label><input id="payMchId" placeholder="例如 1011914412（留空不改）"></div>
-      <div class="field"><label>新 APIv2 密钥</label><input id="payApiKey" type="password" autocomplete="off" placeholder="32 位数字或字母（留空不改）"></div>
+      <div class="field">
+        <label>新 APIv2 密钥</label>
+        <div class="key-row">
+          <input id="payApiKey" type="text" autocomplete="off" placeholder="32 位数字或字母（留空不改）">
+          <button class="btn sm" onclick="generatePayApiKey()" title="用密码学安全随机生成 32 位密钥">生成密钥</button>
+          <button class="btn sm" onclick="copyPayApiKey()">复制</button>
+        </div>
+        <p class="muted" id="payKeyHint" style="margin:5px 0 0">「生成密钥」用密码学安全随机生成 32 位串。生成后请复制到微信商户平台「账户中心 → API安全 → 设置API密钥」填写，并用同一串在下方提交。</p>
+      </div>
       <div class="field"><label>后台登录密码（二次确认）</label><input id="payConfirmPwd" type="password" autocomplete="current-password" placeholder="修改配置必须验证"></div>
       <button class="btn primary" onclick="submitPayConfig()">保存并重启服务</button>
     </div>`;
@@ -230,6 +238,41 @@ async function submitPayConfig() {
       <button class="btn primary" onclick="loadView('payconfig')">重新加载配置验证</button>
     </div>`;
   toast('配置已保存，服务重启中');
+}
+
+// 生成密码学安全的 32 位 APIv2 密钥（服务端 crypto.randomBytes），不读取/不改动现有配置。
+async function generatePayApiKey() {
+  const res = await api('/api/admin/payment-config/generate-key', { method: 'POST', body: {} });
+  if (res.error) return toast(res.error.message);
+  const key = res.data && res.data.apiKey;
+  if (!key) return toast('生成失败，请重试');
+  $('payApiKey').value = key;
+  const hint = $('payKeyHint');
+  if (hint) hint.textContent = '已生成新密钥，请复制到微信商户平台「账户中心 → API安全 → 设置API密钥」填写，并用同一串在下方提交（需输入后台密码）。';
+  toast('已生成新密钥，请复制并在商户平台设置');
+}
+
+// 复制密钥到剪贴板，方便粘贴到商户平台。
+async function copyPayApiKey() {
+  const v = ($('payApiKey').value || '').trim();
+  if (!v) return toast('请先生成或填写密钥');
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(v);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = v;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    toast('密钥已复制');
+  } catch (e) {
+    toast('复制失败，请手动选择复制');
+  }
 }
 
 async function renderOverview() {

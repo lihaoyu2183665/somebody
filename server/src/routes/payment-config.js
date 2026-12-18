@@ -10,6 +10,7 @@ const express = require('express');
 const { spawn } = require('child_process');
 const { requireAdmin, loadAccess, openidFromRequest } = require('../auth');
 const envConfig = require('../env-config');
+const apiKeyGen = require('../api-key');
 const config = require('../config');
 const adminPassword = require('../admin-password');
 
@@ -42,6 +43,12 @@ router.get('/', requireAdmin, requireSuper, (req, res) => {
     } catch (e) {
         return res.json(fail(e.message || '读取配置失败'));
     }
+});
+
+// POST 生成一个新的 APIv2 密钥（无副作用：只返回随机串，不读取/不改动现有配置）。
+// 仅超级管理员可用；生成结果需用户复制到商户平台设置，并填入下方表单保存才会生效。
+router.post('/generate-key', requireAdmin, requireSuper, (req, res) => {
+    return res.json(ok({ apiKey: apiKeyGen.generateApiKey() }));
 });
 
 // POST 修改配置。password 为后台登录密码（二次确认）。

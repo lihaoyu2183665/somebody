@@ -763,5 +763,28 @@ check(adminHtmlPay.indexOf('data-view="payconfig"') >= 0
     && adminAppPay.indexOf('payConfirmPwd') >= 0,
     '支付配置：后台入口 + 渲染/提交函数 + 二次密码输入');
 
+// APIv2 密钥生成：Node crypto 密码学安全随机，等价 Python secrets.choice(ascii_letters+digits)。
+try {
+    const keyGen = require('../src/api-key');
+    const k1 = keyGen.generateApiKey();
+    const k2 = keyGen.generateApiKey();
+    check(k1.length === 32 && /^[A-Za-z0-9]{32}$/.test(k1)
+        && [...k1].every(c => keyGen.ALPHABET.indexOf(c) >= 0),
+        '支付配置：生成密钥为 32 位字母数字且字符集受控');
+    check(k1 !== k2,
+        '支付配置：两次生成的密钥不同（密码学安全随机）');
+    check(payCfgSrc.indexOf("router.post('/generate-key', requireAdmin, requireSuper") >= 0
+        && payCfgSrc.indexOf('apiKeyGen.generateApiKey()') >= 0,
+        '支付配置：generate-key 接口仅超管可用且不读取现有配置');
+} catch (e) {
+    check(false, '支付配置：密钥生成单元测试（' + e.message + '）');
+}
+check(adminAppPay.indexOf('generatePayApiKey') >= 0
+    && adminAppPay.indexOf('copyPayApiKey') >= 0
+    && adminAppPay.indexOf("'/api/admin/payment-config/generate-key'") >= 0
+    && adminAppPay.indexOf('生成密钥') >= 0
+    && read('public/admin/style.css').indexOf('.key-row') >= 0,
+    '支付配置：后台有生成/复制按钮、调用接口与配套样式');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);
