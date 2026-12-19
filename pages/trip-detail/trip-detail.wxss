@@ -132,19 +132,7 @@
     margin: 8rpx 0 4rpx;
 }
 
-/* 已报名人员头像墙 */
-.section-head-between {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.more-link {
-    font-size: 26rpx;
-    color: #5B7C99;
-    padding: 8rpx 4rpx 8rpx 16rpx;
-}
-
+/* 已报名人员头像墙：全员直接展示，无展开收起。 */
 .roster-wall-card {
     padding: 24rpx 20rpx 20rpx;
 }
@@ -263,21 +251,4 @@
     margin-top: 2rpx;
     font-size: 20rpx;
     color: #8899A6;
-}
-
-/* 已报名人员头像墙：标题折叠箭头 + 收起态摘要行 */
-.wall-arrow {
-    margin-left: 10rpx;
-    font-size: 24rpx;
-    color: #8899A6;
-}
-
-.roster-collapsed {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6rpx 0;
-    font-size: 28rpx;
-    color: #2B3A45;
 }

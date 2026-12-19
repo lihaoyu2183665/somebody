@@ -866,11 +866,12 @@ assert.deepStrictEqual(
         && tripDetailViewNow.indexOf('detailPerson.sections') >= 0,
         'roster avatars are tappable and detail popup supports multi-person sections');
     check(tripDetailViewNow.indexOf('导出本活动名单') >= 0
-        && tripDetailViewNow.indexOf('onOpenPerson') >= 0
+        && tripDetailViewNow.indexOf('onOpenRosterAvatar') >= 0
+        && tripDetailViewNow.indexOf('onOpenPerson') < 0
         && tripDetailViewNow.indexOf('onToggleOrderDetail') < 0
         && tripDetailViewNow.indexOf('全部活动台账') < 0
         && tripDetailViewNow.indexOf('member-detail') < 0,
-        'trip detail keeps only in-activity export and click-through person details');
+        'trip detail keeps in-activity export and avatar click-through, no inline person list');
     check(tripDetailNow.indexOf('contactText: row.contact_name') >= 0,
         'my orders keep contact text after roster refactor');
     check(tripDetailViewNow.indexOf('wx:if="{{trip.isOpen}}"') >= 0
@@ -1693,24 +1694,25 @@ assert.deepStrictEqual(
         && detailLogicNow.indexOf('buildRosterAvatars') >= 0
         && detailLogicNow.indexOf('rosterAvatars,') >= 0,
         'trip detail loads and resolves roster avatars');
-    check(detailLogicNow.indexOf('onToggleRoster()') >= 0
-        && detailLogicNow.indexOf('rosterExpanded: !this.data.rosterExpanded') >= 0,
-        'trip detail toggles full roster expansion');
+    check(detailLogicNow.indexOf('onToggleRoster()') < 0
+        && detailLogicNow.indexOf('onToggleWall()') < 0
+        && detailLogicNow.indexOf('rosterExpanded') < 0
+        && detailLogicNow.indexOf('wallCollapsed') < 0,
+        'trip detail has no roster expand/collapse toggle');
     check(detailViewNow.indexOf('已报名人员') >= 0
         && detailViewNow.indexOf('roster-wall') >= 0
-        && detailViewNow.indexOf('bindtap="onToggleRoster"') >= 0
-        && detailViewNow.indexOf('{{item.peopleText}}') >= 0,
-        'trip detail shows avatar wall with more toggle');
-    check(detailLogicNow.indexOf('wallCollapsed: false') >= 0
-        && detailLogicNow.indexOf('onToggleWall()') >= 0
-        && detailLogicNow.indexOf('rosterExpanded: wallCollapsed ? false') >= 0
-        && detailLogicNow.indexOf('rosterTotalPeople = ') >= 0,
-        'trip detail collapses avatar wall and collapses list together');
-    check(detailViewNow.indexOf('bindtap="onToggleWall"') >= 0
-        && detailViewNow.indexOf('class="roster-collapsed"') >= 0
-        && detailViewNow.indexOf('{{rosterTotalPeople}} 人 · {{rosterAvatars.length}} 位雪友') >= 0
-        && detailViewNow.indexOf('rosterExpanded && !wallCollapsed') >= 0,
-        'trip detail shows collapsed summary and hides expanded list when wall collapsed');
+        && detailViewNow.indexOf('{{item.peopleText}}') >= 0
+        && detailViewNow.indexOf('bindtap="onToggleRoster"') < 0
+        && detailViewNow.indexOf('bindtap="onToggleWall"') < 0,
+        'trip detail shows full avatar wall without expand/collapse');
+    check(detailViewNow.indexOf('class="roster-collapsed"') < 0
+        && detailViewNow.indexOf('{{rosterTotalPeople}}') < 0
+        && detailViewNow.indexOf('rosterExpanded && !wallCollapsed') < 0,
+        'trip detail removes collapsed summary and expanded list block');
+    check(detailViewNow.indexOf('导出本活动名单') >= 0
+        && detailViewNow.indexOf('bindtap="onExportRoster"') >= 0
+        && detailViewNow.indexOf('点击报名人或拼团人姓名可查看完整资料') < 0,
+        'trip detail keeps admin export entry but removes roster description text');
 
     // 已报名人员头像墙：实时会员头像(无则默认首字) + 昵称 + 性别修饰圈(男深蓝/女粉红/未知中性)。
     check(detailLogicNow.indexOf("row.gender === 'male' ? 'roster-ring-male'") >= 0
