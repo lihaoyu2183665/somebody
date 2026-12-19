@@ -453,7 +453,10 @@ Page({
         const d = result.data || {};
         const raw = d.raw || {};
         const refundFen = (raw.amount && raw.amount.refund) || raw.refund_fee_0 || 0;
-        const text = `退款单号：${raw.out_refund_no || '—'}\n状态：${d.status || '—'}\n退款金额：¥${ui.money(refundFen / 100)}`;
+        // v2 退款查询返回 out_refund_no_0 / refund_id_0（带 _0 后缀），v3 返回 out_refund_no / refund_id。
+        const outRefundNo = d.outRefundNo || raw.out_refund_no_0 || raw.out_refund_no || '—';
+        const wxRefundId = d.refundId || raw.refund_id_0 || raw.refund_id || '—';
+        const text = `商户退款单号：${outRefundNo}\n微信退款单号：${wxRefundId}\n状态：${d.status || '—'}\n退款金额：¥${ui.money(refundFen / 100)}`;
         wx.showModal({ title: '微信退款状态', content: text, showCancel: false, confirmText: '知道了' });
     },
 
