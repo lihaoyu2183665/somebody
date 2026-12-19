@@ -47,15 +47,9 @@ Page({
         post: null,
         people: [],
         signupPeople: 0,
-        mySignup: null,
         canManage: false,
         isAdmin: false,
         userId: '',
-        seats: '1',
-        people_input: [{ name: '', idCardNo: '', phone: '', genderIndex: -1 }],
-        genderLabels: profile.GENDERS.map(item => item.label),
-        note: '',
-        submitting: false,
         gate: null,
         detailPerson: null,
         reportShow: false,
@@ -81,7 +75,7 @@ Page({
         if (!access.canView) {
             this.setData({
                 loading: false, gate: access.gate, post: null,
-                people: [], signupPeople: 0, mySignup: null, detailPerson: null,
+                people: [], signupPeople: 0, detailPerson: null,
             });
             return;
         }
@@ -90,15 +84,13 @@ Page({
         const isAdmin = access.isAdmin;
         const postFilter = [{ column: 'post_id', value: id }];
         // 管理员读报名原表 + 会员档案；普通正式会员只读三要素安全视图，不下发实名档案。
-        const [postResult, peopleResult, memberResult, mineResult] = await Promise.all([
+        // 报名人员名单仅供查看，页面不提供「我要报名」动作。
+        const [postResult, peopleResult, memberResult] = await Promise.all([
             api.get('carpool_posts', id),
             api.list(isAdmin ? 'carpool_signups' : 'carpool_signup_contacts', {
                 filters: postFilter, order: 'created_at', ascending: true, limit: 100,
             }),
             isAdmin ? api.list('members', { limit: 200 }) : Promise.resolve({ data: [], error: null }),
-            api.list('carpool_signups', {
-                filters: [{ column: 'post_id', value: id }, { column: 'owner_id', value: userId }], limit: 10,
-            }),
         ]);
         if (postResult.error || !postResult.data) {
             this.setData({ loading: false, error: postResult.error ? postResult.error.message : '这条信息已不存在' });
@@ -174,7 +166,6 @@ Page({
                 });
             });
         }
-        const mine = (mineResult.error ? [] : mineResult.data)[0] || null;
         this.setData({
             loading: false,
             post,
@@ -183,7 +174,6 @@ Page({
             userId,
             isAdmin,
             canManage: (!!userId && raw.owner_id === userId) || isAdmin,
-            mySignup: mine ? Object.assign({}, mine, { noteText: mine.note || '无备注' }) : null,
             detailPerson: null,
             reportMeta: { table: 'carpool_posts', id: id, name: post.title || '这条搭子信息', owner: raw.owner_id || '' },
         });
@@ -224,109 +214,6 @@ Page({
         this.setData({ detailPerson: null });
     },
 
-    onSeatsInput(event) {
-        this.setData({ seats: event.detail.value });
-    },
-
-    onPersonInput(event) {
-        const index = Number(event.currentTarget.dataset.index);
-        const field = event.currentTarget.dataset.field;
-        const people_input = this.data.people_input.map((row, i) =>
-            i === index ? Object.assign({}, row, { [field]: event.detail.value }) : row);
-        this.setData({ people_input });
-    },
-
-    onPersonGender(event) {
-        const index = Number(event.currentTarget.dataset.index);
-        const people_input = this.data.people_input.map((row, i) =>
-            i === index ? Object.assign({}, row, { genderIndex: Number(event.detail.value) }) : row);
-        this.setData({ people_input });
-    },
-
-    onAddPerson() {
-        const people_input = this.data.people_input.concat([
-            { name: '', idCardNo: '', phone: '', genderIndex: -1 },
-        ]);
-        if (people_input.length >= 50) {
-            ui.toast('单次报名最多 50 人');
-            return;
-        }
-        this.setData({ people_input });
-    },
-
-    onRemovePerson(event) {
-        const index = Number(event.currentTarget.dataset.index);
-        if (this.data.people_input.length <= 1) {
-            ui.toast('至少保留一名出行人');
-            return;
-        }
-        this.setData({ people_input: this.data.people_input.filter((row, i) => i !== index) });
-    },
-
-    onNoteInput(event) {
-        this.setData({ note: event.detail.value });
-    },
-
-    async onSignup() {
-        if (!(await guard.requireAction())) return;
-        const rows = this.data.people_input || [];
-        if (!rows.length) {
-            ui.toast('请至少填写一名出行人');
-            return;
-        }
-        const participants = [];
-        for (let i = 0; i < rows.length; i++) {
-            const row = rows[i];
-            const gender = (profile.GENDERS[row.genderIndex] || {}).value || '';
-            const invalid = !gender ? `请选择第 ${i + 1} 位出行人的性别`
-                : profile.validateRealName((row.name || '').trim())
-                    || profile.validateIdCard(profile.normalizeIdCard(row.idCardNo))
-                    || (row.phone ? profile.validatePhone((row.phone || '').trim()) : '');
-            if (invalid) {
-                ui.toast(`第 ${i + 1} 位出行人：${invalid}`);
-                return;
-            }
-            participants.push({
-                name: (row.name || '').trim(),
-                idCardNo: profile.normalizeIdCard(row.idCardNo),
-                phone: (row.phone || '').trim(),
-                gender,
-            });
-        }
-        const seats = participants.length;
-        this.setData({ submitting: true });
-        const result = await api.create('carpool_signups', {
-            post_id: this.data.id,
-            seats,
-            participants_json: JSON.stringify(participants),
-            note: this.data.note.trim(),
-            status: 'joined',
-        });
-        this.setData({ submitting: false });
-        if (result.error) {
-            const text = String(result.error.message || '');
-            ui.toast(text.indexOf('duplicate') >= 0 || text.indexOf('23505') >= 0 ? '你已经报名过了' : result.error.message);
-            return;
-        }
-        ui.success(`报名成功（${seats} 人）`);
-        this.setData({ note: '', people_input: [{ name: '', idCardNo: '', phone: '', genderIndex: -1 }] });
-        this.load();
-    },
-
-    async onCancelSignup() {
-        const mine = this.data.mySignup;
-        if (!mine) return;
-        const agreed = await ui.confirm('确定取消这次报名吗？', '取消报名');
-        if (!agreed) return;
-        const result = await api.remove('carpool_signups', mine.id);
-        if (result.error) {
-            ui.toast(result.error.message);
-            return;
-        }
-        ui.success('已取消报名');
-        this.load();
-    },
-
     onEdit() {
         wx.navigateTo({ url: `/pages/carpool-edit/carpool-edit?id=${this.data.id}` });
     },
@@ -347,9 +234,5 @@ Page({
         await this.load();
         if (this.data.gate) ui.toast('仍在审核中，请稍后再试');
         else ui.success('审核已通过，已解锁全部功能');
-    },
-
-    onGoRecords() {
-        wx.navigateTo({ url: '/pages/my-records/my-records' });
     },
 });

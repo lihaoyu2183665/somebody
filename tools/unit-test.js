@@ -874,10 +874,16 @@ assert.deepStrictEqual(
         && tripDetailViewNow.indexOf('wx:if="{{!loading && !error}}"') >= 0
         && tripDetailViewNow.indexOf('!canManage && trip.isOpen') < 0,
         'admin can sign up for a trip');
-    check(carpoolDetailViewNow.indexOf('wx:if="{{!mySignup && post.isOpen}}"') >= 0
-        && carpoolDetailViewNow.indexOf('wx:if="{{!loading && !error}}"') >= 0
-        && carpoolDetailViewNow.indexOf('!canManage') < 0,
-        'admin can sign up for carpool / partner');
+    // 滑雪搭子只保留查看活动详情与报名人员名单，去除「我要报名」动作（报名表单/立即报名按钮/我的报名）。
+    check(carpoolDetailViewNow.indexOf('立即报名') < 0
+        && carpoolDetailViewNow.indexOf('报名已结束') < 0
+        && carpoolDetailViewNow.indexOf('加入这次出行') < 0
+        && carpoolDetailViewNow.indexOf('bindtap="onSignup"') < 0
+        && carpoolDetailViewNow.indexOf('取消报名') < 0
+        && carpoolDetailNow.indexOf('async onSignup()') < 0
+        && carpoolDetailNow.indexOf('async onCancelSignup()') < 0
+        && carpoolDetailViewNow.indexOf('报名人员信息（') >= 0,
+        'carpool detail removes sign-up actions but keeps the roster view');
 
     // 旧收款配置与接入说明页已移除：真实支付走服务端 wxpay/vpay 配置，不再维护线下收款信息。
     const paymentUtilNow = fs.readFileSync(path.join(root, 'utils/payment.js'), 'utf8');
@@ -1741,12 +1747,13 @@ assert.deepStrictEqual(
         'trip detail WXML renders add-person control');
     const carpoolLogicNow = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.js'), 'utf8');
     const carpoolWxmlNow = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.wxml'), 'utf8');
-    check(carpoolLogicNow.indexOf('people_input') >= 0
-        && carpoolLogicNow.indexOf('participants_json: JSON.stringify(participants)') >= 0
-        && carpoolLogicNow.indexOf('const seats = participants.length') >= 0,
-        'carpool signup collects multiple people and stores participants_json');
-    check(carpoolWxmlNow.indexOf('onAddPerson') >= 0 && carpoolWxmlNow.indexOf('出行人') >= 0,
-        'carpool WXML renders add-person control');
+    check(carpoolLogicNow.indexOf('people_input') < 0
+        && carpoolLogicNow.indexOf('participants_json: JSON.stringify(participants)') < 0
+        && carpoolLogicNow.indexOf('api.create(\'carpool_signups\'') < 0,
+        'carpool sign-up action removed from detail page');
+    check(carpoolWxmlNow.indexOf('onAddPerson') < 0 && carpoolWxmlNow.indexOf('出行人') < 0
+        && carpoolWxmlNow.indexOf('报名人员信息（') >= 0,
+        'carpool WXML drops add-person form but keeps roster view');
 
     // 违规举报与账户封禁（微信 UGC 第 2 点：及时处理违规内容/账户）。
     const apiNow = fs.readFileSync(path.join(root, 'utils/api.js'), 'utf8');

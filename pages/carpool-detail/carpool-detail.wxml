@@ -12,8 +12,7 @@
         <view class="card">
             <view class="card-head">
                 <text class="card-title">{{post.title}}</text>
-                <text class="tag-official" wx:if="{{post.isOpen}}">报名中</text>
-                <text class="chip chip-muted" wx:else>{{post.statusText}}</text>
+                <text class="chip chip-muted">{{post.statusText}}</text>
             </view>
             <view class="chip-row">
                 <text class="chip">{{post.kindText}}</text>
@@ -102,68 +101,9 @@
             </view>
         </view>
 
-        <view class="card" wx:if="{{mySignup}}">
-            <text class="section-title"><text class="section-mark"></text>我的报名</text>
-            <view class="info-row">
-                <text class="info-label">报名人数</text>
-                <text class="info-value">{{mySignup.seats}} 人</text>
-            </view>
-            <view class="info-row">
-                <text class="info-label">我的备注</text>
-                <text class="info-value">{{mySignup.noteText}}</text>
-            </view>
-            <view class="btn-row">
-                <button class="btn btn-danger" bindtap="onCancelSignup">取消报名</button>
-            </view>
-        </view>
-
-        <view class="card" wx:if="{{!mySignup && post.isOpen}}">
-            <text class="section-title"><text class="section-mark"></text>加入这次出行</text>
-            <view class="form-item">
-                <text class="form-label">报名人数</text>
-                <view class="form-picker">{{people_input.length}} 人</view>
-            </view>
-            <text class="card-desc">请填写每位出行人的信息；可替未使用小程序的雪友一并登记。报名人数按填写的人数自动统计。</text>
-            <view class="kids-person" wx:for="{{people_input}}" wx:for-index="idx" wx:key="idx">
-                <view class="row between">
-                    <text class="strong">出行人 {{idx + 1}}</text>
-                    <text class="kids-remove" data-index="{{idx}}" bindtap="onRemovePerson">删除</text>
-                </view>
-                <view class="form-item">
-                    <text class="form-label">姓名 <text class="form-required">*</text></text>
-                    <input class="form-input" value="{{item.name}}" data-index="{{idx}}" data-field="name" bindinput="onPersonInput" placeholder="真实姓名" />
-                </view>
-                <view class="form-item">
-                    <text class="form-label">性别 <text class="form-required">*</text></text>
-                    <picker mode="selector" range="{{genderLabels}}" value="{{item.genderIndex}}" data-index="{{idx}}" bindchange="onPersonGender">
-                        <view class="form-picker">{{genderLabels[item.genderIndex]}}<text class="muted">›</text></view>
-                    </picker>
-                </view>
-                <view class="form-item">
-                    <text class="form-label">身份证号</text>
-                    <input class="form-input" value="{{item.idCardNo}}" data-index="{{idx}}" data-field="idCardNo" bindinput="onPersonInput" placeholder="18 位，用于保险名单" maxlength="18" />
-                </view>
-                <view class="form-item">
-                    <text class="form-label">手机号（选填）</text>
-                    <input class="form-input" type="number" value="{{item.phone}}" data-index="{{idx}}" data-field="phone" bindinput="onPersonInput" placeholder="留空则用联系人手机" maxlength="11" />
-                </view>
-            </view>
-            <button class="btn btn-plain btn-sm kids-add" bindtap="onAddPerson">＋ 增加出行人</button>
-            <view class="form-item">
-                <text class="form-label">给发起人的备注</text>
-                <input class="form-input" value="{{note}}" bindinput="onNoteInput" placeholder="例如：可带装备 / 从某站上车" />
-            </view>
-            <text class="form-hint">报名后可在「我的记录」中查看与取消；管理员同样可以为自己报名。</text>
-        </view>
     </view>
 
     <view class="report-entry" wx:if="{{!loading && !error}}" bindtap="onOpenReport">举报违规内容 ›</view>
-
-    <view class="footer-bar" wx:if="{{!loading && !error}}">
-        <button class="btn btn-primary" wx:if="{{!mySignup && post.isOpen}}" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSignup">立即报名</button>
-        <button class="btn btn-neutral" wx:elif="{{!mySignup}}">报名已结束</button>
-        <button class="btn btn-ghost" wx:else bindtap="onGoRecords">查看我的记录</button>
-    </view>
 
     <report-dialog
         show="{{reportShow}}"
