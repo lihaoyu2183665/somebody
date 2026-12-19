@@ -521,13 +521,20 @@ check(mineWxml.indexOf('data-tab="roster"') >= 0 && mineWxml.indexOf('参团记�
     && mineJs.indexOf('roster: count(orders)') >= 0
     && mineJs.indexOf("orders.data.filter(row => row.payment_status !== 'paid').length") >= 0,
     '我的页统计入口拆分为参团记录(全部报名)与订单管理(仅待支付)');
-check(recordsJs.indexOf("'posts', 'signups', 'roster', 'orders', 'bookings'") >= 0
-    && recordsJs.indexOf("this.data.tab === 'roster' || this.data.tab === 'orders'") >= 0
+check(recordsJs.indexOf("this.data.tab === 'roster' || this.data.tab === 'orders'") >= 0
     && recordsJs.indexOf("records.data.filter(row => row.payment_status !== 'paid')") >= 0
     && recordsJs.indexOf('item.showRepay') >= 0
-    && recordsWxml.indexOf('data-value="roster"') >= 0 && recordsWxml.indexOf('参团记录') >= 0
-    && recordsWxml.indexOf('data-value="orders"') >= 0 && recordsWxml.indexOf('订单管理') >= 0,
-    '我的记录页新增参团记录(全部只读)与订单管理(仅待支付可继续支付)两个 tab');
+    && recordsJs.indexOf("orders: '订单管理'") >= 0 && recordsJs.indexOf("roster: '参团记录'") >= 0,
+    '我的记录页有参团记录(全部只读)与订单管理(仅待支付可继续支付)两个入口');
+// 个人记录页按入口单一展示：标题/标签跟随入口名称，下方只留当前一个，不再显示其他 tab。
+check(recordsJs.indexOf('const TAB_TITLES = {') >= 0
+    && recordsJs.indexOf('tabTitle: TAB_TITLES.posts') >= 0
+    && recordsJs.indexOf('this.setData({ tab, tabTitle: TAB_TITLES[tab] })') >= 0
+    && recordsWxml.indexOf('class="hero-title">{{tabTitle}}</text>') >= 0
+    && recordsWxml.indexOf('<view class="filter-item filter-on">{{tabTitle}}</view>') >= 0
+    && recordsWxml.indexOf('data-value="posts"') < 0
+    && recordsWxml.indexOf('data-value="orders"') < 0,
+    '个人记录页标题与标签跟随入口名称，下方只保留当前单个 tab');
 
 check(compose.indexOf('mysql:8.0') >= 0, 'Compose 含 MySQL');
 check(compose.indexOf('nginx:alpine') >= 0, 'Compose 含 Nginx');

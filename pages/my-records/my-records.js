@@ -11,6 +11,15 @@ function timeText(value) {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+// 个人记录页按入口单一展示：标题与下方标签都跟随入口名称，不再提供 tab 间切换。
+const TAB_TITLES = {
+    posts: '我的发布',
+    signups: '拼车报名',
+    roster: '参团记录',
+    orders: '订单管理',
+    bookings: '约课预约',
+};
+
 const POST_SOURCES = [
     {
         table: 'carpool_posts',
@@ -41,6 +50,7 @@ const POST_SOURCES = [
 Page({
     data: {
         tab: 'posts',
+        tabTitle: TAB_TITLES.posts,
         loading: true,
         error: '',
         list: [],
@@ -48,10 +58,9 @@ Page({
     },
 
     onLoad(options) {
-        const tabs = ['posts', 'signups', 'roster', 'orders', 'bookings'];
-        if (options && tabs.indexOf(options.tab) >= 0) {
-            this.setData({ tab: options.tab });
-        }
+        const valid = Object.keys(TAB_TITLES);
+        const tab = options && valid.indexOf(options.tab) >= 0 ? options.tab : 'posts';
+        this.setData({ tab, tabTitle: TAB_TITLES[tab] });
     },
 
     onShow() {
@@ -194,7 +203,9 @@ Page({
     },
 
     onTab(event) {
-        this.setData({ tab: event.currentTarget.dataset.value });
+        const tab = event.currentTarget.dataset.value;
+        if (!TAB_TITLES[tab]) return;
+        this.setData({ tab, tabTitle: TAB_TITLES[tab] });
         this.load();
     },
 

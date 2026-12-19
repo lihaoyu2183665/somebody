@@ -3,16 +3,12 @@
     <block wx:else>
     <view class="hero hero-plain">
         <text class="hero-kicker">MY RECORDS</text>
-        <text class="hero-title">我的记录</text>
-        <text class="hero-sub">发布、报名、订单与预约，随时查看与管理</text>
+        <text class="hero-title">{{tabTitle}}</text>
+        <text class="hero-sub">查看与管理自己的{{tabTitle}}</text>
     </view>
 
     <view class="filters">
-        <view class="filter-item {{tab === 'posts' ? 'filter-on' : ''}}" data-value="posts" bindtap="onTab">我的发布</view>
-        <view class="filter-item {{tab === 'signups' ? 'filter-on' : ''}}" data-value="signups" bindtap="onTab">拼车报名</view>
-        <view class="filter-item {{tab === 'roster' ? 'filter-on' : ''}}" data-value="roster" bindtap="onTab">参团记录</view>
-        <view class="filter-item {{tab === 'orders' ? 'filter-on' : ''}}" data-value="orders" bindtap="onTab">订单管理</view>
-        <view class="filter-item {{tab === 'bookings' ? 'filter-on' : ''}}" data-value="bookings" bindtap="onTab">约课预约</view>
+        <view class="filter-item filter-on">{{tabTitle}}</view>
     </view>
 
     <view wx:if="{{loading}}" class="state">正在加载云端数据…</view>

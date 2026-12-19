@@ -526,6 +526,14 @@ assert.deepStrictEqual(
         && recordsSource.indexOf("this.data.tab === 'roster' || this.data.tab === 'orders'") >= 0
         && recordsSource.indexOf("records.data.filter(row => row.payment_status !== 'paid')") >= 0,
         'roster counts all signups, orders lists unpaid only');
+    const recordsViewNow = fs.readFileSync(path.join(root, 'pages/my-records/my-records.wxml'), 'utf8');
+    check(recordsSource.indexOf('const TAB_TITLES = {') >= 0
+        && recordsSource.indexOf('tabTitle: TAB_TITLES.posts') >= 0
+        && recordsViewNow.indexOf('class="hero-title">{{tabTitle}}</text>') >= 0
+        && recordsViewNow.indexOf('<view class="filter-item filter-on">{{tabTitle}}</view>') >= 0
+        && recordsViewNow.indexOf('data-value="posts"') < 0
+        && recordsViewNow.indexOf('data-value="orders"') < 0,
+        'records page title and single tab follow entry name');
     check(mineView.indexOf('style="color:{{roleColor}}"') >= 0, 'mine role color');
     check(memberEditSource.indexOf('uploadAvatar') >= 0 && memberEditSource.indexOf('onPickPreset') >= 0, 'avatar editor wired');
     check(memberEditView.indexOf('系统头像') < 0 && memberEditView.indexOf('系统文字头像') < 0
