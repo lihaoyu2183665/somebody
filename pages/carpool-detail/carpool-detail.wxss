@@ -4,12 +4,13 @@
     padding: 24rpx 20rpx 20rpx;
 }
 
+/* 头像墙自动换行铺开：不设 overflow，否则滚动容器会在四个方向裁剪掉头像外扩的光环。
+   padding 给光环的负 inset 与外发光留出扩散空间，避免左侧 / 上侧被切平。 */
 .roster-wall {
     display: flex;
     flex-direction: row;
-    overflow-x: auto;
-    white-space: nowrap;
-    -webkit-overflow-scrolling: touch;
+    flex-wrap: wrap;
+    padding: 18rpx 6rpx 8rpx;
 }
 
 .roster-avatar-item {

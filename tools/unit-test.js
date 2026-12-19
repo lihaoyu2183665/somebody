@@ -1276,6 +1276,19 @@ assert.deepStrictEqual(
         && themeStyle.indexOf('.avatar-frame-glow.frame-admin::before') >= 0;
     check(glowStyleMatch,
         'roster glow frame uses even saturated gradient per frame color with outward soft glow, no near-white gap');
+    // 头像墙容器不得裁剪光环：overflow-x:auto 会连带把 overflow-y 算成 auto，四边都裁，
+    // 导致首行头像的左侧 / 上侧光晕被切平。两页均改为换行布局并留出光晕扩散空间。
+    const carpoolWallCss = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.wxss'), 'utf8');
+    const tripWallCss = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.wxss'), 'utf8');
+    const carpoolWallBlock = carpoolWallCss.match(/\.roster-wall\s*\{[^}]*\}/);
+    const tripWallBlock = tripWallCss.match(/\.roster-wall\s*\{[^}]*\}/);
+    check(carpoolWallBlock && tripWallBlock
+        && carpoolWallBlock[0].indexOf('overflow') < 0
+        && tripWallBlock[0].indexOf('overflow') < 0
+        && carpoolWallBlock[0].indexOf('flex-wrap: wrap') >= 0
+        && tripWallBlock[0].indexOf('flex-wrap: wrap') >= 0
+        && carpoolWallBlock[0].indexOf('padding') >= 0,
+        'roster wall containers never clip the glow: no overflow, wrap layout, pad for glow spread');
 
     const walk = (dir, out) => {
         fs.readdirSync(dir, { withFileTypes: true }).forEach(entry => {
