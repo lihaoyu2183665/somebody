@@ -980,7 +980,7 @@ page {
 }
 
 .frame-admin::before {
-    inset: -40rpx;
+    inset: -20rpx;
     z-index: 3;
     border-radius: 0;
     background-image:
@@ -1029,7 +1029,7 @@ page {
 /* 头像墙冰晶版：覆盖 glow 的蓝色环，改用同一张冰晶羽翼框图与高光扫过，
    抵消 .avatar-frame-glow::before 的 inset/-12rpx 与蓝环背景。 */
 .avatar-frame-glow.frame-admin::before {
-    inset: -40rpx;
+    inset: -20rpx;
     z-index: 3;
     border-radius: 0;
     background-image:
