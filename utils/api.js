@@ -194,6 +194,27 @@ async function refundMine(orderId) {
     return request(`/api/refund/mine?order_id=${orderId}`);
 }
 
+// 管理员退款审核：列表 / 审核（通过时执行退款、可调金额）/ 查询微信侧状态 / 退款能力就绪。
+async function refundApplications(status) {
+    const query = status ? `?status=${encodeURIComponent(status)}` : '';
+    return request(`/api/refund/applications${query}`);
+}
+
+async function refundReview(orderId, action, refundAmount, note) {
+    return request('/api/refund/review', {
+        method: 'POST',
+        data: { order_id: orderId, action, refund_amount: refundAmount, note: note || '' },
+    });
+}
+
+async function refundQuery(orderId) {
+    return request('/api/refund/query', { method: 'POST', data: { order_id: orderId } });
+}
+
+async function refundReadiness() {
+    return request('/api/refund/readiness');
+}
+
 // 活动报名人数（公开，不含任何个人信息）：{capacity, enrolled, remaining, full, unlimited}。
 async function tripEnrollment(tripId) {
     return request(`/api/trips/${tripId}/enrollment`);
@@ -326,6 +347,7 @@ module.exports = {
     submitReport, listReports, handleReport, deactivateMember, reactivateMember,
     vpayReadiness, vpayOrder, vpayQuery, wxpayReadiness, wxpayOrder, wxpayQuery, wxpayRepay,
     refundApply, refundCancel, refundMine,
+    refundApplications, refundReview, refundQuery, refundReadiness,
     tripEnrollment, tripRoster, carpoolJoin, carpoolRoster,
     list, get, create, update, remove,
     signInWithWechat, signOut, uploadImages, uploadAvatar, removeImage, signedUrls, signedUrlsWithThumb,

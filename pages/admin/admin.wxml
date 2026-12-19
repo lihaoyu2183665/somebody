@@ -44,12 +44,16 @@
         <view class="filter-item {{tab === 'members' ? 'filter-on' : ''}}" data-value="members" bindtap="onTab">会员注册</view>
         <view class="filter-item {{tab === 'content' ? 'filter-on' : ''}}" data-value="content" bindtap="onTab">发布内容</view>
         <view class="filter-item {{tab === 'reports' ? 'filter-on' : ''}}" data-value="reports" bindtap="onTab">违规举报</view>
+        <view class="filter-item {{tab === 'refunds' ? 'filter-on' : ''}}" data-value="refunds" bindtap="onTab">退款管理</view>
     </view>
     <view class="filters filters-wrap" wx:if="{{tab === 'members'}}">
         <view wx:for="{{memberFilters}}" wx:for-item="filter" wx:key="value" class="filter-item {{status === filter.value ? 'filter-on' : ''}}" data-value="{{filter.value}}" bindtap="onStatus">{{filter.label}}</view>
     </view>
     <view class="filters" wx:elif="{{tab === 'reports'}}">
         <view wx:for="{{reportFilters}}" wx:for-item="filter" wx:key="value" class="filter-item {{status === filter.value ? 'filter-on' : ''}}" data-value="{{filter.value}}" bindtap="onStatus">{{filter.label}}</view>
+    </view>
+    <view class="filters" wx:elif="{{tab === 'refunds'}}">
+        <view wx:for="{{refundFilters}}" wx:for-item="filter" wx:key="value" class="filter-item {{status === filter.value ? 'filter-on' : ''}}" data-value="{{filter.value}}" bindtap="onStatus">{{filter.label}}</view>
     </view>
     <view class="filters" wx:else>
         <view wx:for="{{contentFilters}}" wx:for-item="filter" wx:key="value" class="filter-item {{status === filter.value ? 'filter-on' : ''}}" data-value="{{filter.value}}" bindtap="onStatus">{{filter.label}}</view>
@@ -83,6 +87,13 @@
             <text class="card-desc">{{item.sub}}</text>
             <text class="card-desc" wx:if="{{item.noteText}}">审核意见：{{item.noteText}}</text>
 
+            <view class="refund-detail" wx:if="{{item.isRefund}}">
+                <view class="detail-line"><text class="detail-key">退款金额</text><text class="detail-value">¥{{item.amountText}}</text></view>
+                <view class="detail-line"><text class="detail-key">申请原因</text><text class="detail-value">{{item.reasonText || '未填写'}}</text></view>
+                <view class="detail-line" wx:if="{{item.reviewNoteText}}"><text class="detail-key">审核说明</text><text class="detail-value">{{item.reviewNoteText}}</text></view>
+                <view class="detail-line" wx:if="{{item.failedReasonText}}"><text class="detail-key">失败原因</text><text class="detail-value">{{item.failedReasonText}}</text></view>
+            </view>
+
             <view class="member-detail" wx:if="{{item.isMember && expandedId === item.id}}">
                 <text class="detail-title">完整注册信息</text>
                 <view class="detail-line"><text class="detail-key">会员编号</text><text class="detail-value">#{{item.id}}</text></view>
@@ -105,11 +116,16 @@
                 <view class="detail-line"><text class="detail-key">审核意见</text><text class="detail-value">{{item.detail.reviewNote}}</text></view>
             </view>
 
-            <view class="btn-row btn-row-wrap">
+            <view class="btn-row btn-row-wrap" wx:if="{{!item.isRefund}}">
                 <button class="btn btn-plain btn-sm" wx:if="{{item.isMember}}" data-id="{{item.id}}" bindtap="onToggleDetail">{{expandedId === item.id ? '收起资料' : '查看资料'}}</button>
                 <button class="btn btn-primary btn-sm" wx:if="{{item.canApprove}}" data-id="{{item.id}}" data-table="{{item.table}}" bindtap="onApprove">通过</button>
                 <button class="btn btn-danger btn-sm" wx:if="{{item.canReject}}" data-id="{{item.id}}" data-table="{{item.table}}" bindtap="onReject">驳回</button>
                 <button class="btn btn-ghost btn-sm" wx:if="{{item.canReset}}" data-id="{{item.id}}" data-table="{{item.table}}" bindtap="onReset">恢复待审</button>
+            </view>
+            <view class="btn-row btn-row-wrap" wx:if="{{item.isRefund}}">
+                <button class="btn btn-primary btn-sm" wx:if="{{item.canReview && refundReady}}" data-id="{{item.id}}" bindtap="onOpenRefundReview">通过并退款</button>
+                <button class="btn btn-danger btn-sm" wx:if="{{item.canReview}}" data-id="{{item.id}}" bindtap="onRejectRefund">驳回</button>
+                <button class="btn btn-ghost btn-sm" wx:if="{{item.canQuery}}" data-id="{{item.id}}" bindtap="onQueryRefund">查询退款状态</button>
             </view>
             <view class="btn-row btn-row-wrap" wx:if="{{item.isMember && (item.canSetCoach || item.canRevokeCoach || item.canPromote || item.canDemote)}}">
                 <button class="btn btn-primary btn-sm" wx:if="{{item.canSetCoach}}" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="onSetCoach">设为教练</button>
@@ -133,4 +149,23 @@
         <view class="state-action" bindtap="onRefresh">刷新列表</view>
     </view>
     </block>
+
+    <!-- 退款审核弹窗：金额默认申请额、管理员可调（不超订单金额），通过后原路退回。 -->
+    <view class="refund-mask" wx:if="{{refundOrder}}" bindtap="onCloseRefundReview"></view>
+    <view class="refund-panel" wx:if="{{refundOrder}}">
+        <view class="refund-head">
+            <text class="refund-title">通过并退款</text>
+            <text class="refund-close" bindtap="onCloseRefundReview">✕</text>
+        </view>
+        <text class="refund-hint">{{refundOrder.sub}} · 通过后立即调用微信退款，钱款原路退回，不可撤销。</text>
+        <view class="refund-field">
+            <text class="refund-label">实际退款金额（元）</text>
+            <input class="refund-input" type="digit" value="{{refundAmount}}" bindinput="onRefundAmountInput" placeholder="不超过订单金额" />
+        </view>
+        <view class="refund-field">
+            <text class="refund-label">审核说明（选填）</text>
+            <textarea class="refund-textarea" value="{{refundNote}}" bindinput="onRefundNoteInput" placeholder="如：活动取消，全额退款" maxlength="200" />
+        </view>
+        <button class="btn btn-primary refund-submit" loading="{{refundSubmitting}}" disabled="{{refundSubmitting}}" bindtap="onApproveRefund">确认退款</button>
+    </view>
 </view>

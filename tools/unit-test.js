@@ -1873,6 +1873,32 @@ assert.deepStrictEqual(
         && recordsViewRefund.indexOf('>取消参加</button>') >= 0,
         '我的记录 WXML：取消参加按钮');
 
+    // —— 小程序审核中心退款管理：管理员可在小程序通过退款 ——
+    const adminLogicRefund = fs.readFileSync(path.join(root, 'pages/admin/admin.js'), 'utf8');
+    const adminViewRefund = fs.readFileSync(path.join(root, 'pages/admin/admin.wxml'), 'utf8');
+    check(apiSrcRefund.indexOf('async function refundApplications') >= 0
+        && apiSrcRefund.indexOf('async function refundReview') >= 0
+        && apiSrcRefund.indexOf('async function refundQuery') >= 0
+        && apiSrcRefund.indexOf('async function refundReadiness') >= 0
+        && apiSrcRefund.indexOf("'/api/refund/review'") >= 0,
+        'api 暴露管理员退款列表/审核/查询/就绪接口');
+    check(adminViewRefund.indexOf('data-value="refunds"') >= 0
+        && adminViewRefund.indexOf('退款管理') >= 0
+        && adminLogicRefund.indexOf('if (tab === \'refunds\') return this.loadRefunds(status)') >= 0
+        && adminLogicRefund.indexOf('async loadRefunds(status)') >= 0,
+        '审核中心：退款管理页签 + 退款申请列表');
+    check(adminLogicRefund.indexOf('api.refundReview(order.id, \'approve\', amount') >= 0
+        && adminLogicRefund.indexOf('api.refundReview(id, \'reject\'') >= 0
+        && adminLogicRefund.indexOf('api.refundQuery(id)') >= 0
+        && adminLogicRefund.indexOf('refundReady') >= 0,
+        '审核中心：通过退款/驳回/查询 + 就绪校验');
+    check(adminViewRefund.indexOf('bindtap="onOpenRefundReview"') >= 0
+        && adminViewRefund.indexOf('bindtap="onRejectRefund"') >= 0
+        && adminViewRefund.indexOf('bindtap="onQueryRefund"') >= 0
+        && adminViewRefund.indexOf('bindtap="onApproveRefund"') >= 0
+        && adminViewRefund.indexOf('{{refundOrder}}') >= 0,
+        '审核中心 WXML：退款审核按钮 + 弹窗');
+
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像同步会员资料、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、退款审核闭环、合规断言`);
 })().catch(error => {
     console.error('FAIL', error.message);

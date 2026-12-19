@@ -56,6 +56,23 @@ const REPORT_FILTERS = [
     { value: 'dismissed', label: '已忽略' },
 ];
 
+// 退款管理页签：按退款状态筛选，待审核优先由服务端排序。
+const REFUND_FILTERS = [
+    { value: 'requesting', label: '待审核' },
+    { value: 'refunded', label: '已退款' },
+    { value: 'rejected', label: '已驳回' },
+    { value: 'failed', label: '失败' },
+    { value: '', label: '全部' },
+];
+
+const REFUND_STATUS_LABEL = {
+    requesting: '退款审核中',
+    refunded: '已退款',
+    rejected: '已驳回',
+    failed: '退款失败',
+};
+
+
 const REPORT_REASON_LABELS = {
     spam: '垃圾广告 / 导流', fraud: '诈骗 / 虚假信息', porn: '色情低俗',
     abuse: '辱骂 / 人身攻击', fake: '冒充 / 侵权', other: '其他违规',
@@ -116,11 +133,16 @@ Page({
         memberFilters: MEMBER_FILTERS,
         contentFilters: CONTENT_FILTERS,
         reportFilters: REPORT_FILTERS,
+        refundFilters: REFUND_FILTERS,
         loading: true,
         error: '',
         list: [],
         expandedId: null,
-        counts: { memberPending: 0, memberDraft: 0, contentPending: 0, reportPending: 0, coachCount: 0, adminCount: 0, memberTotal: 0 },
+        refundOrder: null,
+        refundAmount: '',
+        refundNote: '',
+        refundSubmitting: false,
+        counts: { memberPending: 0, memberDraft: 0, contentPending: 0, reportPending: 0, refundPending: 0, coachCount: 0, adminCount: 0, memberTotal: 0 },
     },
 
     onShow() {
@@ -145,6 +167,7 @@ Page({
 
         const tab = this.data.tab;
         const status = this.data.status;
+        if (tab === 'refunds') return this.loadRefunds(status);
         // 一次取回全部会员：既用于统计，也用于按状态 / 角色筛选与展示完整注册资料。
         const results = await Promise.all([
             api.list('members', { limit: 200 }),
@@ -305,8 +328,49 @@ Page({
         });
     },
 
+    // 退款管理：管理员列出全部退款申请；状态筛选由服务端按待审核优先排序。
+    async loadRefunds(status) {
+        const [applications, readiness] = await Promise.all([
+            api.refundApplications(status || ''),
+            api.refundReadiness(),
+        ]);
+        if (applications.error) {
+            this.setData({ loading: false, error: applications.error.message });
+            return;
+        }
+        const rows = applications.data || [];
+        const list = rows.map(row => ({
+            key: `refund-${row.id}`,
+            id: row.id,
+            table: 'trip_orders',
+            isRefund: true,
+            title: row.option_name || row.trip_title || '活动报名订单',
+            sub: `订单 #${row.id} · 申请人：${row.member_display_name || row.owner_name || '雪友'} · 订单金额 ¥${ui.money(row.amount)}`,
+            timeText: timeText(row.refund_requested_at || row.created_at),
+            statusText: REFUND_STATUS_LABEL[row.refund_status] || row.refund_status || '未知',
+            statusTone: row.refund_status === 'refunded' ? 'chip-ok'
+                : row.refund_status === 'requesting' ? 'chip-warn' : 'chip-muted',
+            amountText: row.refund_amount
+                ? ui.money(row.refund_amount)
+                : (row.refund_requested_amount ? ui.money(row.refund_requested_amount) : '—'),
+            reasonText: row.refund_reason || '',
+            reviewNoteText: row.refund_review_note || '',
+            failedReasonText: row.refund_failed_reason || '',
+            refundStatus: row.refund_status,
+            canReview: row.refund_status === 'requesting' || row.refund_status === 'failed',
+            canQuery: !!row.refund_out_no,
+        }));
+        this.setData({
+            loading: false,
+            list,
+            refundReady: !readiness.error && !!(readiness.data && readiness.data.ready),
+            refundReadyReason: (readiness.data && readiness.data.reason) || '',
+        });
+    },
+
     onTab(event) {
-        this.setData({ tab: event.currentTarget.dataset.value, status: 'pending', expandedId: null });
+        const tab = event.currentTarget.dataset.value;
+        this.setData({ tab, status: tab === 'refunds' ? 'requesting' : 'pending', expandedId: null });
         this.load();
     },
 
@@ -318,6 +382,79 @@ Page({
     onToggleDetail(event) {
         const id = Number(event.currentTarget.dataset.id);
         this.setData({ expandedId: this.data.expandedId === id ? null : id });
+    },
+
+    // 打开退款审核弹窗：金额默认取申请金额，管理员可调（不超过订单金额），通过后原路退回。
+    onOpenRefundReview(event) {
+        const id = Number(event.currentTarget.dataset.id);
+        const item = this.data.list.find(row => row.id === id);
+        if (!item || !item.canReview) return;
+        this.setData({
+            refundOrder: { id, title: item.title, sub: item.sub },
+            refundAmount: item.amountText === '—' ? '' : item.amountText,
+            refundNote: '',
+            refundSubmitting: false,
+        });
+    },
+
+    onCloseRefundReview() {
+        this.setData({ refundOrder: null, refundSubmitting: false });
+    },
+
+    onRefundAmountInput(event) {
+        this.setData({ refundAmount: event.detail.value });
+    },
+
+    onRefundNoteInput(event) {
+        this.setData({ refundNote: event.detail.value });
+    },
+
+    // 通过并退款：二次确认后调用微信退款接口，钱款原路退回。接口未就绪时后端拒绝且不扣款。
+    async onApproveRefund() {
+        const order = this.data.refundOrder;
+        if (!order || this.data.refundSubmitting) return;
+        if (!this.data.refundReady) {
+            ui.toast('退款接口未就绪：' + (this.data.refundReadyReason || '请配置商户证书'));
+            return;
+        }
+        const amount = Number(this.data.refundAmount);
+        if (!(amount > 0)) { ui.toast('请填写有效的退款金额'); return; }
+        if (!Number.isFinite(amount)) { ui.toast('退款金额格式不正确'); return; }
+        const agreed = await ui.confirm(
+            `确认向订单 #${order.id} 退款 ¥${amount}？通过后立即调用微信退款，钱款原路退回，操作不可撤销。`,
+            '确认退款',
+        );
+        if (!agreed) return;
+        this.setData({ refundSubmitting: true });
+        const result = await api.refundReview(order.id, 'approve', amount, this.data.refundNote);
+        this.setData({ refundSubmitting: false });
+        if (result.error) { ui.toast(result.error.message); return; }
+        this.setData({ refundOrder: null });
+        ui.success('退款已受理，钱款将原路退回');
+        this.load();
+    },
+
+    // 驳回退款申请：会员可再次申请。
+    async onRejectRefund(event) {
+        const id = Number(event.currentTarget.dataset.id);
+        const note = await confirmReject();
+        if (note === null) return;
+        const result = await api.refundReview(id, 'reject', undefined, note);
+        if (result.error) { ui.toast(result.error.message); return; }
+        ui.success('已驳回退款申请');
+        this.load();
+    },
+
+    // 查询微信侧退款状态。
+    async onQueryRefund(event) {
+        const id = Number(event.currentTarget.dataset.id);
+        const result = await api.refundQuery(id);
+        if (result.error) { ui.toast(result.error.message); return; }
+        const d = result.data || {};
+        const raw = d.raw || {};
+        const refundFen = (raw.amount && raw.amount.refund) || raw.refund_fee_0 || 0;
+        const text = `退款单号：${raw.out_refund_no || '—'}\n状态：${d.status || '—'}\n退款金额：¥${ui.money(refundFen / 100)}`;
+        wx.showModal({ title: '微信退款状态', content: text, showCancel: false, confirmText: '知道了' });
     },
 
     async onRefresh() {
