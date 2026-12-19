@@ -33,6 +33,9 @@ Page({
         feeRule: '',
         itinerary: '',
         contact: '',
+        contactTypeIndex: 0,
+        contactTypeLabels: ui.CONTACT_TYPES.map(item => item.label),
+        contactTypeText: ui.CONTACT_TYPES[0].label,
         submitting: false,
         error: '',
     },
@@ -75,7 +78,13 @@ Page({
             seats: String(row.seats || 1),
             feeRule: row.fee_rule || '',
             itinerary: row.itinerary || '',
-            contact: row.contact || '',
+        });
+        const contact = ui.parseContact(row.contact);
+        const contactTypeIndex = Math.max(0, ui.CONTACT_TYPES.findIndex(item => item.value === contact.type));
+        this.setData({
+            contact: contact.value,
+            contactTypeIndex,
+            contactTypeText: ui.CONTACT_TYPES[contactTypeIndex].label,
         });
     },
 
@@ -102,7 +111,11 @@ Page({
     onSeatsInput(event) { this.setData({ seats: event.detail.value }); },
     onFeeRuleInput(event) { this.setData({ feeRule: event.detail.value }); },
     onItineraryInput(event) { this.setData({ itinerary: event.detail.value }); },
-    onContactInput(event) { this.setData({ contact: event.detail.value }); },
+    onContactTypeChange(event) {
+        const index = Number(event.detail.value);
+        this.setData({ contactTypeIndex: index, contactTypeText: ui.CONTACT_TYPES[index].label });
+    },
+    onContactInput(event) { this.setData({ contact: ui.stripChinese(event.detail.value) }); },
 
     async onSubmit() {
         const data = this.data;
@@ -136,7 +149,7 @@ Page({
             seats,
             fee_rule: data.feeRule.trim(),
             itinerary: data.itinerary.trim(),
-            contact: data.contact.trim(),
+            contact: ui.formatContact(ui.CONTACT_TYPES[data.contactTypeIndex].value, data.contact),
             status: STATUSES[data.statusIndex].value,
         };
         const result = data.isEdit

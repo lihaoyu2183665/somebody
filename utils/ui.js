@@ -16,6 +16,11 @@ const KINDS = [
     { value: 'carpool', label: '拼车' },
     { value: 'partner', label: '拼搭子' },
 ];
+// 联系方式类型：手机号 / 微信号。存储格式为「手机号:xxx」「微信号:xxx」，前缀供详情页直接区分类型。
+const CONTACT_TYPES = [
+    { value: 'phone', label: '手机号' },
+    { value: 'wechat', label: '微信号' },
+];
 
 function toast(title) {
     wx.showToast({ title, icon: 'none', duration: 1800 });
@@ -218,6 +223,31 @@ function dateRange(start, end, max) {
     return out;
 }
 
+// 去掉联系方式里的汉字：手机号/微信号本就不该含汉字，输入时实时过滤。
+function stripChinese(text) {
+    return String(text == null ? '' : text).replace(/[\u3400-\u9FFF\uF900-\uFAFF]/g, '');
+}
+
+// 把联系方式拆成 { type, value }。兼容旧数据：无「手机号:/微信号:」前缀时按内容判断（纯数字视为手机号）。
+function parseContact(text) {
+    const value = String(text == null ? '' : text).trim();
+    for (const item of CONTACT_TYPES) {
+        const prefix = item.label + ':';
+        if (value.indexOf(prefix) === 0) {
+            return { type: item.value, value: value.slice(prefix.length).trim() };
+        }
+    }
+    const type = /^\d+$/.test(value) ? 'phone' : 'wechat';
+    return { type, value };
+}
+
+// 组装联系方式：{ type, value } -> 「手机号:xxx」/「微信号:xxx」。value 为空时返回空串。
+function formatContact(type, value) {
+    const item = CONTACT_TYPES.find(entry => entry.value === type) || CONTACT_TYPES[0];
+    const clean = stripChinese(value).trim();
+    return clean ? item.label + ':' + clean : '';
+}
+
 function currentTime() {
     const now = new Date();
     return `${pad(now.getHours())}:${pad(now.getMinutes())}`;
@@ -254,6 +284,10 @@ module.exports = {
     ACTIVITY_CATEGORIES,
     LEVELS,
     KINDS,
+    CONTACT_TYPES,
+    stripChinese,
+    parseContact,
+    formatContact,
     toast,
     success,
     confirm,

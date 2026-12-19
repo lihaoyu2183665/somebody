@@ -1249,6 +1249,38 @@ assert.deepStrictEqual(
     check(adminSource.indexOf("table: 'coach_slots'") < 0
         && adminSource.indexOf('可约时段无需审核，不进入审核中心列表') >= 0,
         'admin review center no longer lists coach slots');
+
+    // 联系方式：类型选择（手机号/微信号），输入内容不允许汉字，带前缀存储以便详情页区分类型。
+    eq(ui.stripChinese('微信号abc123'), 'abc123', 'stripChinese removes Chinese characters');
+    eq(ui.stripChinese('13800138000'), '13800138000', 'stripChinese keeps digits');
+    assert.deepStrictEqual(ui.parseContact('手机号:13800138000'), { type: 'phone', value: '13800138000' });
+    assert.deepStrictEqual(ui.parseContact('微信号:wx_123'), { type: 'wechat', value: 'wx_123' });
+    assert.deepStrictEqual(ui.parseContact('13800138000'), { type: 'phone', value: '13800138000' });
+    assert.deepStrictEqual(ui.parseContact(''), { type: 'wechat', value: '' });
+    eq(ui.formatContact('phone', '13800138000'), '手机号:13800138000', 'formatContact phone');
+    eq(ui.formatContact('wechat', 'wx_123'), '微信号:wx_123', 'formatContact wechat');
+    eq(ui.formatContact('wechat', '微信abc'), '微信号:abc', 'formatContact strips Chinese');
+    eq(ui.formatContact('phone', '   '), '', 'formatContact empty value');
+    const contactGearJs = fs.readFileSync(path.join(root, 'pages/gear-edit/gear-edit.js'), 'utf8');
+    const contactGearView = fs.readFileSync(path.join(root, 'pages/gear-edit/gear-edit.wxml'), 'utf8');
+    const contactCarpoolJs = fs.readFileSync(path.join(root, 'pages/carpool-edit/carpool-edit.js'), 'utf8');
+    const contactCarpoolView = fs.readFileSync(path.join(root, 'pages/carpool-edit/carpool-edit.wxml'), 'utf8');
+    const contactStyle = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8');
+    [['coach', coachEditJs, coachEditWxml], ['gear', contactGearJs, contactGearView],
+     ['carpool', contactCarpoolJs, contactCarpoolView]].forEach(([key, js, view]) => {
+        check(js.indexOf('contactTypeLabels: ui.CONTACT_TYPES.map') >= 0
+            && js.indexOf('onContactTypeChange(event)') >= 0
+            && js.indexOf('ui.stripChinese(event.detail.value)') >= 0
+            && js.indexOf('ui.parseContact(') >= 0
+            && js.indexOf('ui.formatContact(') >= 0
+            && view.indexOf('bindchange="onContactTypeChange"') >= 0
+            && view.indexOf('class="contact-row"') >= 0
+            && view.indexOf('placeholder="{{contactTypeText}}') >= 0
+            && view.indexOf('微信号 / 手机号') < 0,
+            key + ' editor contact is a type selector with Chinese filtered out of input');
+    });
+    check(contactStyle.indexOf('.contact-row') >= 0 && contactStyle.indexOf('.contact-type') >= 0,
+        'contact-row/type styles defined globally for the three editors');
     check(coachListJs.indexOf('avatarUtil.resolve(row.avatar, row.name)') >= 0
         && coachListView.indexOf('item.avatarUrl') >= 0,
         'coach list renders the member-synced avatar image');

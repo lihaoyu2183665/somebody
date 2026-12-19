@@ -58,6 +58,9 @@ Page({
         description: '',
         tradePlace: '',
         contact: '',
+        contactTypeIndex: 0,
+        contactTypeLabels: ui.CONTACT_TYPES.map(item => item.label),
+        contactTypeText: ui.CONTACT_TYPES[0].label,
         submitting: false,
         compressing: false,
         error: '',
@@ -100,7 +103,13 @@ Page({
             originalPrice: row.original_price ? String(row.original_price) : '',
             description: row.description || '',
             tradePlace: row.trade_place || '',
-            contact: row.contact || '',
+        });
+        const contact = ui.parseContact(row.contact);
+        const contactTypeIndex = Math.max(0, ui.CONTACT_TYPES.findIndex(item => item.value === contact.type));
+        this.setData({
+            contact: contact.value,
+            contactTypeIndex,
+            contactTypeText: ui.CONTACT_TYPES[contactTypeIndex].label,
         });
     },
 
@@ -149,7 +158,11 @@ Page({
     onOriginalPriceInput(event) { this.setData({ originalPrice: event.detail.value }); },
     onDescriptionInput(event) { this.setData({ description: event.detail.value }); },
     onTradePlaceInput(event) { this.setData({ tradePlace: event.detail.value }); },
-    onContactInput(event) { this.setData({ contact: event.detail.value }); },
+    onContactTypeChange(event) {
+        const index = Number(event.detail.value);
+        this.setData({ contactTypeIndex: index, contactTypeText: ui.CONTACT_TYPES[index].label });
+    },
+    onContactInput(event) { this.setData({ contact: ui.stripChinese(event.detail.value) }); },
 
     async onSubmit() {
         const data = this.data;
@@ -188,7 +201,7 @@ Page({
             description: data.description.trim(),
             images: ui.stringifyImages(finalPaths),
             trade_place: data.tradePlace.trim(),
-            contact: data.contact.trim(),
+            contact: ui.formatContact(ui.CONTACT_TYPES[data.contactTypeIndex].value, data.contact),
             status: STATUSES[data.statusIndex].value,
         };
         const saved = data.isEdit

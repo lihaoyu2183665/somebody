@@ -29,6 +29,9 @@ Page({
         specialties: '',
         bio: '',
         contact: '',
+        contactTypeIndex: 0,
+        contactTypeLabels: ui.CONTACT_TYPES.map(item => item.label),
+        contactTypeText: ui.CONTACT_TYPES[0].label,
         statusIndex: 0,
         statusLabels: STATUSES.map(item => item.label),
         statusText: STATUSES[0].label,
@@ -99,7 +102,12 @@ Page({
             const row = coachResult.data;
             const avatarInfo = await avatarUtil.resolve(row.avatar, row.name);
             const statusIndex = Math.max(0, STATUSES.findIndex(item => item.value === row.status));
+            const contact = ui.parseContact(row.contact);
+            const contactTypeIndex = Math.max(0, ui.CONTACT_TYPES.findIndex(item => item.value === contact.type));
             Object.assign(patch, {
+                contact: contact.value,
+                contactTypeIndex,
+                contactTypeText: ui.CONTACT_TYPES[contactTypeIndex].label,
                 avatarUrl: avatarInfo.photoUrl,
                 avatarClass: avatarInfo.className,
                 avatarInitial: avatarInfo.glyph,
@@ -111,7 +119,6 @@ Page({
                 resort: row.resort || '',
                 specialties: row.specialties || '',
                 bio: row.bio || '',
-                contact: row.contact || '',
                 statusIndex,
                 statusText: STATUSES[statusIndex].label,
             });
@@ -127,7 +134,11 @@ Page({
     onResortInput(event) { this.setData({ resort: event.detail.value }); },
     onSpecialtiesInput(event) { this.setData({ specialties: event.detail.value }); },
     onBioInput(event) { this.setData({ bio: event.detail.value }); },
-    onContactInput(event) { this.setData({ contact: event.detail.value }); },
+    onContactTypeChange(event) {
+        const index = Number(event.detail.value);
+        this.setData({ contactTypeIndex: index, contactTypeText: ui.CONTACT_TYPES[index].label });
+    },
+    onContactInput(event) { this.setData({ contact: ui.stripChinese(event.detail.value) }); },
     onSlotResortInput(event) { this.setData({ slotResort: event.detail.value }); },
     onCapacityChange(event) { this.setData({ capacityIndex: Number(event.detail.value) }); },
     onOpenStartCalendar() { this.setData({ calendarTarget: 'start', calendarShow: true }); },
@@ -173,7 +184,7 @@ Page({
             specialties: data.specialties.trim(),
             price_per_hour: Number(data.price) || 0,
             bio: data.bio.trim(),
-            contact: data.contact.trim(),
+            contact: ui.formatContact(ui.CONTACT_TYPES[data.contactTypeIndex].value, data.contact),
             status: STATUSES[data.statusIndex].value,
         };
         const result = data.id

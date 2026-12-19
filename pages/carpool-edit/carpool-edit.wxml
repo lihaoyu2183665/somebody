@@ -92,7 +92,12 @@
         </view>
         <view class="form-item">
             <text class="form-label">联系方式</text>
-            <input class="form-input" value="{{contact}}" bindinput="onContactInput" placeholder="微信号 / 手机号（报名者可见）" />
+            <view class="contact-row">
+                <picker mode="selector" range="{{contactTypeLabels}}" value="{{contactTypeIndex}}" bindchange="onContactTypeChange">
+                    <view class="contact-type">{{contactTypeText}}<text class="muted">›</text></view>
+                </picker>
+                <input class="form-input contact-value" value="{{contact}}" bindinput="onContactInput" placeholder="{{contactTypeText}}（报名者可见）" />
+            </view>
         </view>
     </view>
 

@@ -504,6 +504,32 @@ page {
     color: #B4C8D8;
 }
 
+/* 联系方式：类型下拉 + 号码输入，同一行并排 */
+.contact-row {
+    display: flex;
+    align-items: stretch;
+    gap: 12rpx;
+}
+
+.contact-type {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 168rpx;
+    padding: 16rpx 20rpx;
+    min-height: 56rpx;
+    font-size: 28rpx;
+    color: #31475C;
+    background: #F2F8FC;
+    border-radius: 16rpx;
+    box-sizing: border-box;
+}
+
+.contact-value {
+    flex: 1;
+    min-width: 0;
+}
+
 .form-hint {
     display: block;
     margin-top: 10rpx;
