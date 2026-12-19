@@ -45,6 +45,24 @@ const SAFE_COLUMNS = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 function ok(data) { return { data, error: null }; }
 function fail(message) { return { data: null, error: { message } }; }
 
+// 教练头像统一取会员档案头像：教练资料表里的 avatar 可能与会员头像不同步，
+// 读取教练数据时按 owner_id 关联 members.avatar 覆盖，前端展示的就是会员真实头像；
+// 会员没有头像则置空，头像墙/列表回退到昵称首字。写库仍落在 members.avatar，教练端不单独改头像。
+async function syncCoachAvatars(rows) {
+    if (!rows || !rows.length) return rows;
+    const ownerIds = Array.from(new Set(rows.map(r => r.owner_id).filter(Boolean)));
+    if (!ownerIds.length) return rows;
+    const placeholders = ownerIds.map(() => '?').join(',');
+    const [members] = await pool.execute(
+        `SELECT owner_id, avatar FROM members WHERE owner_id IN (${placeholders})`,
+        ownerIds,
+    );
+    const avatarByOwner = {};
+    members.forEach(m => { avatarByOwner[m.owner_id] = m.avatar || ''; });
+    rows.forEach(r => { r.avatar = avatarByOwner[r.owner_id] || ''; });
+    return rows;
+}
+
 // 把前端 filters 数组转成 SQL，列名白名单校验防注入。
 function buildFilters(filters) {
     const clauses = [];
@@ -83,7 +101,8 @@ router.get('/:table', async (req, res) => {
 
         const sql = `SELECT * FROM \`${table}\` WHERE ${whereParts.join(' AND ')} ORDER BY \`${orderCol}\` ${dir} LIMIT ${limit}`;
         const [rows] = await pool.execute(sql, allParams);
-        const shaped = normalizeRows(rows).map(row => policy.projectRow(table, row, req.access));
+        let shaped = normalizeRows(rows).map(row => policy.projectRow(table, row, req.access));
+        if (table === 'coaches') shaped = await syncCoachAvatars(shaped);
         return res.json(ok(shaped));
     } catch (e) {
         return res.json(fail(e.message));
@@ -98,7 +117,9 @@ router.get('/:table/:id', async (req, res) => {
         const [rows] = await pool.execute(`SELECT * FROM \`${table}\` WHERE id = ? LIMIT 1`, [req.params.id]);
         const row = normalizeRow(rows[0]);
         if (!policy.canReadRow(table, row, req.access)) return res.json(ok(null));
-        return res.json(ok(policy.projectRow(table, row, req.access)));
+        const shaped = policy.projectRow(table, row, req.access);
+        if (table === 'coaches') await syncCoachAvatars([shaped]);
+        return res.json(ok(shaped));
     } catch (e) {
         return res.json(fail(e.message));
     }

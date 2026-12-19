@@ -10,14 +10,14 @@
 
     <view class="form-card">
         <text class="form-title">教练资料</text>
-        <view class="coach-avatar-row" bindtap="onOpenPicker">
+        <view class="coach-avatar-row">
             <view class="avatar avatar-lg {{avatarClass}}">
                 <image wx:if="{{avatarUrl}}" class="avatar-photo" src="{{avatarUrl}}" mode="aspectFill" />
                 <text wx:else>{{avatarInitial}}</text>
             </view>
             <view class="coach-avatar-info">
                 <text class="form-label">教练头像</text>
-                <text class="form-hint">点击头像上传照片，或选用小程序内置的卡通头像。</text>
+                <text class="form-hint">头像同步自会员资料，请在「我的 → 个人资料」中修改。</text>
             </view>
         </view>
         <view class="form-item">
@@ -124,5 +124,4 @@
         <button class="btn btn-danger" bindtap="onDelete">删除教练资料</button>
     </view>
     </block>
-    <avatar-picker show="{{pickerShow}}" value="{{avatarValue}}" title="更换教练头像" bind:close="onClosePicker" bind:change="onAvatarChange" />
 </view>

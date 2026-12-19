@@ -1148,25 +1148,26 @@ assert.deepStrictEqual(
     const coachEditJson = JSON.parse(fs.readFileSync(path.join(root, 'pages/coach-edit/coach-edit.json'), 'utf8'));
     const coachListJs = fs.readFileSync(path.join(root, 'pages/coaches/coaches.js'), 'utf8');
     const coachListView = fs.readFileSync(path.join(root, 'pages/coaches/coaches.wxml'), 'utf8');
-    eq(coachDetailJson.usingComponents['avatar-picker'], '../../components/avatar-picker/avatar-picker', 'coach detail registers avatar picker');
-    eq(coachEditJson.usingComponents['avatar-picker'], '../../components/avatar-picker/avatar-picker', 'coach editor registers avatar picker');
-    check(coachDetailWxml.indexOf('bindtap="onOpenPicker"') >= 0
+    eq(coachDetailJson.usingComponents['avatar-picker'], undefined, 'coach detail no longer registers avatar picker');
+    eq(coachEditJson.usingComponents['avatar-picker'], undefined, 'coach editor no longer registers avatar picker');
+    check(coachDetailWxml.indexOf('bindtap="onOpenPicker"') < 0
+        && coachDetailWxml.indexOf('<avatar-picker') < 0
         && coachDetailWxml.indexOf('coach.avatarUrl') >= 0
-        && coachDetailWxml.indexOf('avatar-edit-hint') >= 0
-        && coachDetailWxml.indexOf('<avatar-picker') >= 0,
-        'coach homepage shows a tappable avatar with an edit hint');
+        && coachDetailWxml.indexOf('来自会员资料') >= 0,
+        'coach homepage shows member-synced avatar with no edit entry');
     check(coachDetailJs.indexOf('avatarUtil.resolve(raw.avatar, raw.name)') >= 0
-        && coachDetailJs.indexOf('if (!this.data.canManage) return;') >= 0
-        && coachDetailJs.indexOf("api.update('coaches', this.data.id, { avatar: value || null })") >= 0
-        && coachDetailJs.indexOf('ui.isPhotoAvatar(old) && old !== value') >= 0,
-        'coach avatar update is owner/admin gated, avatar-only and cleans old photos');
-    check(coachEditWxml.indexOf('bindtap="onOpenPicker"') >= 0
-        && coachEditJs.indexOf('请先保存教练资料，再设置头像') >= 0
-        && coachEditJs.indexOf("api.update('coaches', this.data.id, { avatar: value || null })") >= 0,
-        'coach editor shares the picker with a save-first guard');
+        && coachDetailJs.indexOf('onAvatarChange') < 0
+        && coachDetailJs.indexOf("api.update('coaches', this.data.id, { avatar: value || null })") < 0,
+        'coach detail has no avatar write-back, only displays member avatar');
+    check(coachEditWxml.indexOf('bindtap="onOpenPicker"') < 0
+        && coachEditWxml.indexOf('<avatar-picker') < 0
+        && coachEditWxml.indexOf('同步自会员资料') >= 0
+        && coachEditJs.indexOf('onAvatarChange') < 0
+        && coachEditJs.indexOf("api.update('coaches', this.data.id, { avatar: value || null })") < 0,
+        'coach editor does not change avatar locally, points to member profile');
     check(coachListJs.indexOf('avatarUtil.resolve(row.avatar, row.name)') >= 0
         && coachListView.indexOf('item.avatarUrl') >= 0,
-        'coach list renders the saved avatar image');
+        'coach list renders the member-synced avatar image');
     const avatarNameEditJs = fs.readFileSync(path.join(root, 'pages/member-edit/member-edit.js'), 'utf8');
     const avatarNameMembersJs = fs.readFileSync(path.join(root, 'pages/members/members.js'), 'utf8');
     const avatarNameStyle = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8');
@@ -1814,7 +1815,7 @@ assert.deepStrictEqual(
         && adminViewReport.indexOf('bindtap="onHandleReport"') >= 0,
         '审核中心 WXML 渲染举报页签与处置按钮');
 
-    console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像可更换与无名称标签、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、合规断言`);
+    console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像同步会员资料、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、合规断言`);
 })().catch(error => {
     console.error('FAIL', error.message);
     process.exit(1);

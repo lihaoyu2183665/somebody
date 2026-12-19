@@ -32,11 +32,9 @@ Page({
         submitting: false,
         error: '',
         gate: null,
-        avatarValue: '',
         avatarUrl: '',
         avatarClass: '',
         avatarInitial: '教',
-        pickerShow: false,
     },
 
     onLoad(options) {
@@ -87,7 +85,6 @@ Page({
             const avatarInfo = await avatarUtil.resolve(row.avatar, row.name);
             const statusIndex = Math.max(0, STATUSES.findIndex(item => item.value === row.status));
             Object.assign(patch, {
-                avatarValue: row.avatar || '',
                 avatarUrl: avatarInfo.photoUrl,
                 avatarClass: avatarInfo.className,
                 avatarInitial: avatarInfo.glyph,
@@ -206,34 +203,6 @@ Page({
     async onRefresh() {
         await this.init(this.data.id ? { id: this.data.id } : {});
         ui.toast(this.data.gate ? '教练权限尚未开通，请联系管理员提权' : '教练权限已生效');
-    },
-
-    // 编辑页与详情页共用同一套选择器：头像即时写库，不随「保存教练资料」提交。
-    // 新建资料时尚无 id，先提示保存，避免产生找不到记录的更新。
-    onOpenPicker() {
-        if (!this.data.id) {
-            ui.toast('请先保存教练资料，再设置头像');
-            return;
-        }
-        this.setData({ pickerShow: true });
-    },
-
-    onClosePicker() {
-        this.setData({ pickerShow: false });
-    },
-
-    async onAvatarChange(event) {
-        const value = String(event.detail.value || '');
-        const old = this.data.avatarValue;
-        const result = await api.update('coaches', this.data.id, { avatar: value || null });
-        if (result.error) {
-            ui.toast(result.error.message);
-            return;
-        }
-        if (ui.isPhotoAvatar(old) && old !== value) await api.removeImage(old);
-        this.setData({ pickerShow: false });
-        ui.success(value ? '教练头像已更新' : '已恢复默认头像');
-        this.load(this.data.id);
     },
 
     async onDelete() {

@@ -801,6 +801,11 @@ check(dataRouteSrc.indexOf('UGC_TEXT_FIELDS') >= 0
     && dataRouteSrc.indexOf('scanTextFields(table, payload, req.openid)') >= 0
     && dataRouteSrc.indexOf('scanTextFields(table, patch, req.openid)') >= 0,
     '内容安全：通用数据路由新建与更新前均扫描 UGC 文本字段');
+check(dataRouteSrc.indexOf('async function syncCoachAvatars') >= 0
+    && dataRouteSrc.indexOf('SELECT owner_id, avatar FROM members WHERE owner_id IN') >= 0
+    && dataRouteSrc.indexOf("if (table === 'coaches') shaped = await syncCoachAvatars(shaped)") >= 0
+    && dataRouteSrc.indexOf("if (table === 'coaches') await syncCoachAvatars([shaped])") >= 0,
+    '教练头像：读教练资料时按 owner_id 用会员真实头像覆盖，列表与单条均同步');
 check(storageRouteSrc.indexOf('seccheck.checkImage') >= 0
     && storageRouteSrc.indexOf('fs.unlinkSync(target)') >= 0,
     '内容安全：图片上传后检测，命中违规删除文件并拒绝');

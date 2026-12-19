@@ -11,12 +11,12 @@
     <view wx:else>
         <view class="card">
             <view class="coach-card-head">
-                <view class="coach-avatar-wrap" bindtap="onOpenPicker">
+                <view class="coach-avatar-wrap">
                     <view class="avatar avatar-lg {{coach.avatarClass}}">
                         <image wx:if="{{coach.avatarUrl}}" class="avatar-photo" src="{{coach.avatarUrl}}" mode="aspectFill" />
                         <text wx:else>{{coach.initial}}</text>
                     </view>
-                    <text class="avatar-edit-hint" wx:if="{{canManage}}">点击更换</text>
+                    <text class="avatar-edit-hint">来自会员资料</text>
                 </view>
                 <view class="coach-info">
                     <text class="card-title">{{coach.name}}</text>
@@ -145,5 +145,4 @@
         bind:submitted="onReportSubmitted"
     />
     </block>
-    <avatar-picker show="{{pickerShow}}" value="{{avatarValue}}" title="更换教练头像" bind:close="onClosePicker" bind:change="onAvatarChange" />
 </view>

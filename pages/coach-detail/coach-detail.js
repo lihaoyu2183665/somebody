@@ -36,8 +36,6 @@ Page({
         note: '',
         submitting: false,
         gate: null,
-        pickerShow: false,
-        avatarValue: '',
         reportShow: false,
         reportMeta: { table: '', id: 0, name: '', owner: '' },
     },
@@ -119,7 +117,6 @@ Page({
             userId,
             isAdmin: access.isAdmin,
             isHost,
-            avatarValue: raw.avatar || '',
             // 教练资料仅认证教练本人或管理员可继续编辑。
             canManage: access.isAdmin || (isHost && access.canCoach),
             reportMeta: { table: 'coaches', id: id, name: raw.name || raw.title || '这位教练', owner: raw.owner_id || '' },
@@ -196,31 +193,5 @@ Page({
 
     onManage() {
         wx.navigateTo({ url: `/pages/coach-edit/coach-edit?id=${this.data.id}` });
-    },
-
-    // 点击教练头像打开选择器：仅教练本人与管理员可更换，学员点击不响应。
-    onOpenPicker() {
-        if (!this.data.canManage) return;
-        this.setData({ pickerShow: true });
-    },
-
-    onClosePicker() {
-        this.setData({ pickerShow: false });
-    },
-
-    // 选择器只回传头像值，写库与旧照片清理由页面统一处理。
-    // 云端触发器对「仅改头像」保留原审核状态，已上架主页不会下架。
-    async onAvatarChange(event) {
-        const value = String(event.detail.value || '');
-        const old = this.data.avatarValue;
-        const result = await api.update('coaches', this.data.id, { avatar: value || null });
-        if (result.error) {
-            ui.toast(result.error.message);
-            return;
-        }
-        if (ui.isPhotoAvatar(old) && old !== value) await api.removeImage(old);
-        this.setData({ pickerShow: false });
-        ui.success(value ? '教练头像已更新' : '已恢复默认头像');
-        this.load();
     },
 });
