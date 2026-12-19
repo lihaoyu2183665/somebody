@@ -1207,6 +1207,10 @@ assert.deepStrictEqual(
         && calCtx.events[0].detail.value === '2027-01-08', 'calendar component emits change on pick');
     calDef.methods.onPick.call(calCtx, { currentTarget: { dataset: { key: '' } } });
     check(calCtx.events.length === 1, 'calendar component ignores blank cells');
+    const countTag = (text, re) => (text.match(re) || []).length;
+    check(countTag(coachEditWxml, /<block\b/g) === countTag(coachEditWxml, /<\/block>/g)
+        && countTag(coachEditWxml, /<view\b/g) === countTag(coachEditWxml, /<\/view>/g),
+        'coach editor wxml tags are balanced');
     check(coachEditJson.usingComponents['calendar-picker'] === '../../components/calendar-picker/calendar-picker'
         && coachEditWxml.indexOf('<calendar-picker') >= 0
         && coachEditWxml.indexOf('bind:change="onCalendarChange"') >= 0

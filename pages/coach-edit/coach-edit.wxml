@@ -121,7 +121,6 @@
     </block>
 
     <calendar-picker show="{{calendarShow}}" value="{{slotDate}}" bind:change="onCalendarChange" bind:close="onCloseCalendar" />
-    </block>
 
     <view class="mt-24" wx:if="{{id}}">
         <button class="btn btn-danger" bindtap="onDelete">删除教练资料</button>
