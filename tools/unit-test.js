@@ -1139,6 +1139,32 @@ assert.deepStrictEqual(
             && view.indexOf('status-tag status-tag--{{item.statusTone}}') >= 0,
             base + ' renders unified status tag with semantic tone');
     });
+    // 活动卡片人数进度条：与详情页 enrollment 同口径，满员转珊瑚，名额不限只显示文字。
+    const partial = ui.enrollmentProgress(8, 12);
+    eq(partial.percent, 67, 'enrollmentProgress rounds 8/12 to 67%');
+    eq(partial.text, '8 / 12 人', 'enrollmentProgress text for limited capacity');
+    eq(partial.tone, 'blue', 'enrollmentProgress blue before full');
+    const full = ui.enrollmentProgress(12, 12);
+    eq(full.percent, 100, 'enrollmentProgress caps at 100%');
+    check(full.full === true && full.tone === 'coral', 'enrollmentProgress full turns coral');
+    const over = ui.enrollmentProgress(15, 12);
+    eq(over.percent, 100, 'enrollmentProgress over capacity still caps at 100%');
+    const unlimited = ui.enrollmentProgress(8, 0);
+    check(unlimited.unlimited === true && unlimited.percent === 0
+        && unlimited.text.indexOf('名额不限') >= 0,
+        'enrollmentProgress unlimited shows text only');
+    check(themeStyle.indexOf('.enroll-track') >= 0
+        && themeStyle.indexOf('.enroll-fill--blue') >= 0
+        && themeStyle.indexOf('.enroll-fill--coral') >= 0
+        && themeStyle.indexOf('.enroll-count') >= 0,
+        'global style defines enrollment progress bar in blue with coral full state');
+    const actListJsNow = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.js'), 'utf8');
+    const actListViewNow2 = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.wxml'), 'utf8');
+    check(actListJsNow.indexOf('enroll: ui.enrollmentProgress(row.enrolled, row.capacity)') >= 0
+        && actListViewNow2.indexOf('class="enroll-progress"') >= 0
+        && actListViewNow2.indexOf('style="width: {{item.enroll.percent}}%"') >= 0
+        && actListViewNow2.indexOf('{{item.enroll.text}}') >= 0,
+        'activity-list renders enrollment progress bar from backend enrolled count');
 
     const walk = (dir, out) => {
         fs.readdirSync(dir, { withFileTypes: true }).forEach(entry => {

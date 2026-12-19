@@ -831,6 +831,12 @@ check(dataRouteSrc.indexOf('async function syncCoachAvatars') >= 0
     && dataRouteSrc.indexOf("if (table === 'coaches') shaped = await syncCoachAvatars(shaped)") >= 0
     && dataRouteSrc.indexOf("if (table === 'coaches') await syncCoachAvatars([shaped])") >= 0,
     '教练头像：读教练资料时按 owner_id 用会员真实头像覆盖，列表与单条均同步');
+check(dataRouteSrc.indexOf('async function syncTripEnrollment') >= 0
+    && dataRouteSrc.indexOf('COALESCE(SUM(quantity),0) AS enrolled') >= 0
+    && dataRouteSrc.indexOf('FROM trip_orders WHERE trip_id IN') >= 0
+    && dataRouteSrc.indexOf("if (table === 'trip_activities') shaped = await syncTripEnrollment(shaped)") >= 0
+    && dataRouteSrc.indexOf("if (table === 'trip_activities') await syncTripEnrollment([shaped])") >= 0,
+    '活动人数进度：活动列表与单条批量附带 enrolled（按 quantity 求和，与详情页同口径），无 N+1');
 check(dataRouteSrc.indexOf("if (table === 'coaches' && !req.access.isAdmin)") >= 0
     && dataRouteSrc.indexOf("patch.review_status = 'pending'") >= 0
     && dataRouteSrc.indexOf('patch.review_note = null') >= 0

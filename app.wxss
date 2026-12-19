@@ -220,6 +220,45 @@ page {
     border-top: 2rpx solid #E3F0F9;
 }
 
+/* 活动卡片人数进度条：淡蓝轨道 + 主蓝填充，满员转珊瑚强调；右侧人数文字。
+   与详情页 enrollment 同口径（已报名 / 总名额），名额不限时不画轨道只显示文字。 */
+.enroll-progress {
+    display: flex;
+    align-items: center;
+    margin-top: 16rpx;
+}
+
+.enroll-track {
+    flex: 1;
+    height: 12rpx;
+    min-width: 0;
+    margin-right: 18rpx;
+    border-radius: 999rpx;
+    background: #E3F0F9;
+    overflow: hidden;
+}
+
+.enroll-fill {
+    height: 100%;
+    border-radius: 999rpx;
+    transition: width 0.3s ease;
+}
+
+.enroll-fill--blue {
+    background: #3D78A8;
+}
+
+.enroll-fill--coral {
+    background: #C25E45;
+}
+
+.enroll-count {
+    flex: none;
+    font-size: 22rpx;
+    color: #6A8298;
+    white-space: nowrap;
+}
+
 .card-actions {
     display: flex;
     align-items: center;

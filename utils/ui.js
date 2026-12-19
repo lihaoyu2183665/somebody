@@ -98,6 +98,26 @@ function statusTone(value) {
     return 'blue';
 }
 
+// 活动卡片人数进度：与详情页 enrollment 同口径（enrolled 已报名、capacity 总名额）。
+// capacity<=0 视为不限：不画进度条，文案显示「已报名 X 人 · 名额不限」。
+// 有限名额：百分比封顶 100，文案「X / Y 人」；满员时 tone=coral 让进度条转为暖色强调。
+function enrollmentProgress(enrolled, capacity) {
+    const n = Math.max(0, Number(enrolled) || 0);
+    const cap = Number(capacity) || 0;
+    if (cap <= 0) {
+        return { unlimited: true, percent: 0, full: false, tone: 'muted', text: `已报名 ${n} 人 · 名额不限` };
+    }
+    const percent = Math.min(100, Math.round(n / cap * 100));
+    const full = n >= cap;
+    return {
+        unlimited: false,
+        percent,
+        full,
+        tone: full ? 'coral' : 'blue',
+        text: `${n} / ${cap} 人`,
+    };
+}
+
 function reviewLabel(value) {
     const map = {
         pending: '待审核',
@@ -312,6 +332,7 @@ module.exports = {
     kindLabel,
     statusLabel,
     statusTone,
+    enrollmentProgress,
     reviewLabel,
     memberStatusLabel,
     roleLabel,

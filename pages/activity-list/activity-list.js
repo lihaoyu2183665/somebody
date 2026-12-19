@@ -73,6 +73,8 @@ Page({
                 priceText: lowest === null ? '价格待定' : `¥${ui.money(lowest)}`,
                 paymentText: payment.methodLabel(row.payment_method, degraded),
                 paymentOnline: row.payment_method === 'online',
+                // 人数进度条：enrolled 由后端按报名订单人数批量附带，与详情页同口径。
+                enroll: ui.enrollmentProgress(row.enrolled, row.capacity),
             });
         });
         // 只显示与入口分类一致的活动；老数据无 category 字段归入「俱乐部参团」。
