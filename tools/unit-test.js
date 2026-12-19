@@ -1165,7 +1165,7 @@ assert.deepStrictEqual(
         && actListViewNow2.indexOf('style="width: {{item.enroll.percent}}%"') >= 0
         && actListViewNow2.indexOf('{{item.enroll.text}}') >= 0,
         'activity-list renders enrollment progress bar from backend enrolled count');
-    // 「正在发生」区块已从搭子首页迁到活动 tab 页（分类入口下方）。
+    // 「正在发生」区块已从搭子首页移除，活动 tab 页也不再展示（活动页仅保留分类入口）。
     const homeJsUp = fs.readFileSync(path.join(root, 'pages/index/index.js'), 'utf8');
     const homeViewUp = fs.readFileSync(path.join(root, 'pages/index/index.wxml'), 'utf8');
     check(homeJsUp.indexOf('buildUpcoming') < 0
@@ -1174,29 +1174,16 @@ assert.deepStrictEqual(
         'buddy home no longer renders the upcoming activities section');
     const tripsUpJs = fs.readFileSync(path.join(root, 'pages/trips/trips.js'), 'utf8');
     const tripsUpView = fs.readFileSync(path.join(root, 'pages/trips/trips.wxml'), 'utf8');
-    check(tripsUpJs.indexOf('buildUpcoming') >= 0
-        && tripsUpJs.indexOf("api.list('trip_activities'") >= 0
-        && tripsUpJs.indexOf("api.list('trip_price_options'") >= 0
-        && tripsUpJs.indexOf("row.status === 'open'") >= 0
-        && tripsUpJs.indexOf('.slice(0, 3)') >= 0
-        && tripsUpJs.indexOf('enroll: ui.enrollmentProgress(row.enrolled, row.capacity)') >= 0,
-        'trips page builds upcoming activities with lowest price and enrollment progress');
-    check(tripsUpView.indexOf('class="upcoming"') >= 0
-        && tripsUpView.indexOf('正在发生') >= 0
-        && tripsUpView.indexOf('查看更多') >= 0
-        && tripsUpView.indexOf('bindtap="onOpenUpcoming"') >= 0
-        && tripsUpView.indexOf('class="enroll-progress"') >= 0
-        && tripsUpView.indexOf('{{item.enroll.text}}') >= 0
-        && tripsUpView.indexOf('act-entries') >= 0
-        && tripsUpView.indexOf('act-entries') < tripsUpView.indexOf('class="upcoming"'),
-        'trips page renders 正在发生 below category entries with progress bars');
-    check(tripsUpJs.indexOf('onOpenActivities()') >= 0
-        && tripsUpJs.indexOf("wx.navigateTo({ url: '/pages/activity-list/activity-list' })") >= 0,
-        'trips 查看更多 navigates to activity list on user tap');
+    check(tripsUpJs.indexOf('buildUpcoming') < 0
+        && tripsUpJs.indexOf("api.list('trip_activities'") < 0
+        && tripsUpJs.indexOf('onOpenActivities()') < 0
+        && tripsUpView.indexOf('class="upcoming"') < 0
+        && tripsUpView.indexOf('正在发生') < 0,
+        'trips page no longer renders the upcoming activities section');
     check(themeStyle.indexOf('.upcoming-card') >= 0
         && themeStyle.indexOf('.upcoming-cover') >= 0
         && themeStyle.indexOf('.section-head') >= 0,
-        'global style defines 正在发生 horizontal activity card');
+        'global style still defines the reusable upcoming card styles');
     // 滑雪搭子同步人数进度：列表卡片与详情页都复用全局进度条，分母用发布时的可拼人数。
     check(homeJsUp.indexOf('enroll: ui.enrollmentProgress(row.enrolled, row.seats)') >= 0
         && homeViewUp.indexOf('style="width: {{item.enroll.percent}}%"') >= 0
