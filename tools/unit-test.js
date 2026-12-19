@@ -1243,12 +1243,14 @@ assert.deepStrictEqual(
         && themeStyle.indexOf('rgba(123, 97, 201, 0.6)') >= 0
         && themeStyle.indexOf('rgba(194, 94, 69, 0.6)') >= 0,
         'each achievement frame breathes in its own accent color');
-    // 管理员专属框：金紫双色 + 独立呼吸动画，明显区别于四款成就框。
+    // 管理员专属框：火焰燃烧环（橙红明黄火舌 + 跳动火光），明显区别于四款成就框。
     check(themeStyle.indexOf('.frame-admin::before') >= 0
-        && themeStyle.indexOf('@keyframes frame-breathe-admin') >= 0
-        && themeStyle.indexOf('conic-gradient(#6B4FA8, #D9A638') >= 0
-        && themeStyle.indexOf('rgba(217, 166, 56, 0.65)') >= 0,
-        'admin-only frame has distinct gold-purple ring and breathing glow');
+        && themeStyle.indexOf('@keyframes frame-flame-spin') >= 0
+        && themeStyle.indexOf('@keyframes frame-flame-glow') >= 0
+        && /conic-gradient\(\s*#7A1B00 0deg,\s*#FF3D00 28deg/.test(themeStyle)
+        && themeStyle.indexOf('rgba(255, 87, 34, 0.6)') >= 0
+        && themeStyle.indexOf('conic-gradient(#B71C00, #FF3D00') >= 0,
+        'admin-only frame has a burning flame ring with flickering fire glow');
     // 成就头像框卡片：五款在一行紧凑排列，头像缩小、描述收起、状态单行省略。
     const frameGridMatch = /\.frame-grid\s*\{[^}]*flex-wrap:\s*nowrap/.test(themeStyle);
     const frameOptionMatch = /\.frame-option\s*\{[^}]*flex:\s*1/.test(themeStyle);
