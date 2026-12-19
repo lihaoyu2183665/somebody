@@ -972,19 +972,25 @@ page {
 }
 
 /* 管理员专属框：冰晶羽翼框（CDN 图片，底部「雪狸Ski」立体字、银白羽翼与浪花、顶部水晶），
-   与四款渐变圆环框明显区分。图片作 ::before 铺满头像框，轻微缩放+摆动模拟冰晶微光；
-   框体 z-index 高于头像（头像 z-index:2），下部盾牌自然遮住头像下缘；图片中间镂空透明，头像仍可见。 */
+   与四款渐变圆环框明显区分。图片作 ::before 铺满头像框，无旋转/呼吸，改由一道斜向高光带
+   从左到右周期性扫过，模拟冰晶表面反光；框体 z-index 高于头像（头像 z-index:2），
+   下部盾牌自然遮住头像下缘；图片中间镂空透明，头像仍可见。 */
 .frame-admin {
-    animation: frame-ice-shine 2.4s ease-in-out infinite alternate;
+    animation: none;
 }
 
 .frame-admin::before {
     inset: -40rpx;
     z-index: 3;
     border-radius: 0;
-    background: url('https://www.xueliski.top/assets/frame-admin-ice.png?v=3') center / contain no-repeat;
+    background-image:
+        linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.06) 46%, rgba(255, 255, 255, 0.62) 50%, rgba(255, 255, 255, 0.06) 54%, transparent 60%),
+        url('https://www.xueliski.top/assets/frame-admin-ice.png?v=4');
+    background-size: 260% 100%, contain;
+    background-position: 160% 0, center;
+    background-repeat: no-repeat;
     box-shadow: none;
-    animation: frame-flame-base 2.4s ease-in-out infinite alternate;
+    animation: frame-sweep 3.2s ease-in-out infinite;
 }
 
 .frame-admin::after {
@@ -1020,15 +1026,20 @@ page {
     box-shadow: 0 0 24rpx 8rpx rgba(194, 94, 69, 0.5);
 }
 
-/* 头像墙冰晶版：覆盖 glow 的蓝色环，改用同一张冰晶羽翼框图，
+/* 头像墙冰晶版：覆盖 glow 的蓝色环，改用同一张冰晶羽翼框图与高光扫过，
    抵消 .avatar-frame-glow::before 的 inset/-12rpx 与蓝环背景。 */
 .avatar-frame-glow.frame-admin::before {
     inset: -40rpx;
     z-index: 3;
     border-radius: 0;
-    background: url('https://www.xueliski.top/assets/frame-admin-ice.png?v=3') center / contain no-repeat;
+    background-image:
+        linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.06) 46%, rgba(255, 255, 255, 0.62) 50%, rgba(255, 255, 255, 0.06) 54%, transparent 60%),
+        url('https://www.xueliski.top/assets/frame-admin-ice.png?v=4');
+    background-size: 260% 100%, contain;
+    background-position: 160% 0, center;
+    background-repeat: no-repeat;
     box-shadow: none;
-    animation: frame-flame-base 2.4s ease-in-out infinite alternate;
+    animation: frame-sweep 3.2s ease-in-out infinite;
 }
 
 .avatar-frame-glow.frame-admin::after {
@@ -1075,16 +1086,11 @@ page {
     50% { box-shadow: 0 0 34rpx 12rpx rgba(194, 94, 69, 0.6); }
 }
 
-/* 冰晶框漂移：轻微缩放 + 摆动 + 明暗变化，模拟冰晶悬浮微动的动态。 */
-@keyframes frame-flame-base {
-    0%, 100% { transform: scale(1) rotate(-1.2deg); opacity: 0.96; }
-    50% { transform: scale(1.03) rotate(1.2deg); opacity: 1; }
-}
-
-/* 整个头像框外缘的冰蓝微光呼吸。 */
-@keyframes frame-ice-shine {
-    0%, 100% { box-shadow: 0 0 10rpx 2rpx rgba(126, 190, 245, 0.35); }
-    50% { box-shadow: 0 0 26rpx 8rpx rgba(150, 210, 255, 0.6); }
+/* 冰晶框高光扫过：一道斜向白光带从左到右掠过框体表面，模拟冰晶反光。
+   背景共两层（高光带 + 框图），故 background-position 需给两个值，框图保持居中不动。 */
+@keyframes frame-sweep {
+    0%, 12% { background-position: 100% 0, center; }
+    78%, 100% { background-position: 0% 0, center; }
 }
 
 /* 成就选择卡片：资料页「成就头像框」区块。 */

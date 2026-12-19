@@ -1244,18 +1244,19 @@ assert.deepStrictEqual(
         && themeStyle.indexOf('rgba(194, 94, 69, 0.6)') >= 0,
         'each achievement frame breathes in its own accent color');
     // 管理员专属框：冰晶羽翼框 CDN 图片（底部「雪狸Ski」立体字、银白羽翼与浪花），
-    // 用 ::before 铺满头像框，配轻微缩放+摆动漂移动画；::after 内垫圈置透明。
+    // 用 ::before 铺满头像框，高光带从左到右扫过（无旋转/呼吸）；::after 内垫圈置透明。
     const ICE_CDN = 'https://www.xueliski.top/assets/frame-admin-ice.png';
     check(themeStyle.indexOf('.frame-admin::before') >= 0
         && themeStyle.indexOf(ICE_CDN) >= 0
-        && /\.frame-admin::before\s*\{[^}]*background:\s*url\('https:\/\/www\.xueliski\.top\/assets\/frame-admin-ice\.png(\?v=\d+)?'\)/.test(themeStyle)
+        && /\.frame-admin::before\s*\{[^}]*background-image:[\s\S]{0,300}url\('https:\/\/www\.xueliski\.top\/assets\/frame-admin-ice\.png(\?v=\d+)?'\)/.test(themeStyle)
         && /\.frame-admin::before\s*\{[^}]*inset:\s*-40rpx/.test(themeStyle)
         && /\.frame-admin::after\s*\{[^}]*background:\s*transparent/.test(themeStyle)
-        && themeStyle.indexOf('@keyframes frame-flame-base') >= 0
-        && themeStyle.indexOf('@keyframes frame-ice-shine') >= 0
-        && themeStyle.indexOf('animation: frame-ice-shine') >= 0
+        && themeStyle.indexOf('@keyframes frame-sweep') >= 0
+        && themeStyle.indexOf('animation: frame-sweep') >= 0
+        && /\.frame-admin\s*\{[^}]*animation:\s*none/.test(themeStyle)
+        && /\.frame-admin::before\s*\{[^}]*linear-gradient\(115deg/.test(themeStyle)
         && /\.frame-admin::before\s*\{[^}]*z-index:\s*3/.test(themeStyle),
-        'admin-only frame uses an icy winged emblem CDN image layered above the avatar');
+        'admin-only frame uses an icy winged emblem image with a sweeping highlight, no rotate/breathe');
     // 冰晶框图必须抠成透明、体积受控（主包内资源总量限制），本地 cdn 备份存在。
     const iceImg = path.join(root, 'assets/cdn/frame-admin-ice.png');
     check(fs.existsSync(iceImg) && fs.statSync(iceImg).size < 200 * 1024,
