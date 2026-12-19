@@ -4,6 +4,8 @@
 // 2) 实名、证件、电话等敏感字段只按权限投影；
 // 3) 未审核内容不对外展示（作者本人与管理员除外）。
 
+const achievements = require('./achievements');
+
 const CONTENT_TABLES = ['carpool_posts', 'coaches', 'coach_slots', 'gear_items', 'trip_activities'];
 const PERSONAL_TABLES = ['carpool_signups', 'coach_bookings', 'trip_orders'];
 // 公开资料表：所有人（含访客）可读，仅管理员可写。雪场图属于公共资料，不收藏长信息。
@@ -106,15 +108,20 @@ function canReadRow(table, row, access) {
 // 字段投影：非管理员读 members 时只保留基础字段，且其他人的实名信息不下发。
 function projectRow(table, row, access) {
     if (!row) return row;
-    if (table === 'members' && !access.isAdmin) {
+    if (table === 'members') {
+        // 管理员框卸任后自动收回，任何身份看到的值都按当前角色裁剪。
+        const frame = achievements.effectiveFrame(row.active_frame, row.role, row.status);
         const own = row.owner_id === access.openid;
-        if (own) return row;
-        // 其他会员仅可见展示型字段，绝不下发实名 / 证件 / 手机。
-        return {
-            id: row.id, owner_id: row.owner_id, display_name: row.display_name,
-            snow_level: row.snow_level, role: row.role, status: row.status,
-            avatar: row.avatar, active_frame: row.active_frame, created_at: row.created_at,
-        };
+        if (own) return Object.assign({}, row, { active_frame: frame });
+        if (!access.isAdmin) {
+            // 其他会员仅可见展示型字段，绝不下发实名 / 证件 / 手机。
+            return {
+                id: row.id, owner_id: row.owner_id, display_name: row.display_name,
+                snow_level: row.snow_level, role: row.role, status: row.status,
+                avatar: row.avatar, active_frame: frame, created_at: row.created_at,
+            };
+        }
+        return Object.assign({}, row, { active_frame: frame });
     }
     return row;
 }

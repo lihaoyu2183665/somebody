@@ -13,10 +13,12 @@ function fail(message) { return { data: null, error: { message } }; }
 router.get('/me', requireActive, async (req, res) => {
     try {
         await achievements.sync(req.openid);
-        const [list, activeFrame] = await Promise.all([
+        const [list, storedFrame] = await Promise.all([
             achievements.listFor(req.openid),
             achievements.activeFrame(req.openid),
         ]);
+        // 卸任管理员的 active_frame 可能残留，按当前解锁状态裁剪后再下发。
+        const activeFrame = list.some(item => item.key === storedFrame && item.unlocked) ? storedFrame : '';
         return res.json(ok({ list, activeFrame }));
     } catch (e) {
         return res.json(fail(e.message));
@@ -32,7 +34,12 @@ router.post('/frame', requireActive, async (req, res) => {
         if (key !== '') {
             await achievements.sync(req.openid);
             const list = await achievements.listFor(req.openid);
-            if (!list.some(item => item.key === key && item.unlocked)) {
+            const chosen = list.find(item => item.key === key);
+            // 管理员框按当前角色实时判定，卸任后不允许再选，给出明确提示。
+            if (key === achievements.ADMIN_KEY && !chosen.unlocked) {
+                return res.json(fail('仅在职管理员可使用该头像框'));
+            }
+            if (!chosen || !chosen.unlocked) {
                 return res.json(fail('尚未解锁该成就，无法使用对应头像框'));
             }
         }

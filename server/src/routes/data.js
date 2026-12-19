@@ -3,6 +3,7 @@ const { pool, normalizeRows, normalizeRow, toDbDatetime, DATETIME_COLUMNS } = re
 const policy = require('../policy');
 const { requireActive } = require('../auth');
 const seccheck = require('../seccheck');
+const achievements = require('../achievements');
 
 const router = express.Router();
 
@@ -54,14 +55,14 @@ async function syncCoachAvatars(rows) {
     if (!ownerIds.length) return rows;
     const placeholders = ownerIds.map(() => '?').join(',');
     const [members] = await pool.execute(
-        `SELECT owner_id, avatar, active_frame FROM members WHERE owner_id IN (${placeholders})`,
+        `SELECT owner_id, avatar, active_frame, role, status FROM members WHERE owner_id IN (${placeholders})`,
         ownerIds,
     );
     const avatarByOwner = {};
     const frameByOwner = {};
     members.forEach(m => {
         avatarByOwner[m.owner_id] = m.avatar || '';
-        frameByOwner[m.owner_id] = m.active_frame || '';
+        frameByOwner[m.owner_id] = achievements.effectiveFrame(m.active_frame, m.role, m.status);
     });
     rows.forEach(r => {
         r.avatar = avatarByOwner[r.owner_id] || '';

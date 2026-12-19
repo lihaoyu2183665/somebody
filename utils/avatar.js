@@ -40,6 +40,7 @@ const FRAME_CLASSES = {
     gold_coach: 'frame-gold',
     night_driver: 'frame-night',
     slope_veteran: 'frame-veteran',
+    club_admin: 'frame-admin',
 };
 
 function frameClass(key) {

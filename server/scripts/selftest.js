@@ -827,7 +827,7 @@ check(dataRouteSrc.indexOf('UGC_TEXT_FIELDS') >= 0
     && dataRouteSrc.indexOf('scanTextFields(table, patch, req.openid)') >= 0,
     '内容安全：通用数据路由新建与更新前均扫描 UGC 文本字段');
 check(dataRouteSrc.indexOf('async function syncCoachAvatars') >= 0
-    && dataRouteSrc.indexOf('SELECT owner_id, avatar, active_frame FROM members WHERE owner_id IN') >= 0
+    && dataRouteSrc.indexOf('SELECT owner_id, avatar, active_frame, role, status FROM members WHERE owner_id IN') >= 0
     && dataRouteSrc.indexOf("if (table === 'coaches') shaped = await syncCoachAvatars(shaped)") >= 0
     && dataRouteSrc.indexOf("if (table === 'coaches') await syncCoachAvatars([shaped])") >= 0,
     '教练头像：读教练资料时按 owner_id 用会员真实头像覆盖，列表与单条均同步');
@@ -843,6 +843,20 @@ check(achSrc.indexOf("key: 'first_snow'") >= 0
     && achSrc.indexOf('MAX(n) AS max_n') >= 0
     && achSrc.indexOf('INSERT IGNORE INTO member_achievements') >= 0,
     '成就机制：四款成就按支付/教练审核/官方10次/拼车发起最多判定，补发幂等且不撤销');
+// 管理员专属框：动态判定不入库，卸任后各展示位自动收回。
+check(achSrc.indexOf("const ADMIN_KEY = 'club_admin'") >= 0
+    && achSrc.indexOf('key: ADMIN_KEY') >= 0
+    && achSrc.indexOf('frameClass: \'frame-admin\'') >= 0
+    && achSrc.indexOf('dynamic: true') >= 0
+    && achSrc.indexOf('async function isActiveAdmin') >= 0
+    && achSrc.indexOf('function effectiveFrame') >= 0
+    && achSrc.indexOf("m.role === 'admin' || m.role === 'super_admin'") >= 0
+    && achSrc.indexOf("row.status === 'active'") >= 0,
+    '管理员专属框：按当前角色/状态实时判定，不写入永久成就表');
+check(achRouteSrc.indexOf('key === achievements.ADMIN_KEY') >= 0
+    && achRouteSrc.indexOf('仅在职管理员可使用该头像框') >= 0
+    && achRouteSrc.indexOf('list.some(item => item.key === storedFrame && item.unlocked)') >= 0,
+    '管理员框接口：选择时校验在职角色，卸任后清除残留 active_frame');
 check(read('db/init.sql').indexOf('CREATE TABLE IF NOT EXISTS member_achievements') >= 0
     && read('db/init.sql').indexOf('active_frame') >= 0
     && read('src/index.js').indexOf("app.use('/api/achievements'") >= 0
@@ -851,8 +865,12 @@ check(read('db/init.sql').indexOf('CREATE TABLE IF NOT EXISTS member_achievement
     && achRouteSrc.indexOf('尚未解锁该成就') >= 0,
     '成就头像框：会员表存当前选择、成就表永久保留，接口校验登录与解锁状态');
 check(read('src/routes/trips.js').indexOf('MAX(m.active_frame) AS active_frame') >= 0
-    && read('src/routes/carpool.js').indexOf('m.active_frame') >= 0,
-    '头像墙：活动与搭子报名名单附带头像框 key，权限口径不变');
+    && read('src/routes/carpool.js').indexOf('m.active_frame') >= 0
+    && read('src/routes/trips.js').indexOf('achievements.effectiveFrame') >= 0
+    && read('src/routes/carpool.js').indexOf('achievements.effectiveFrame') >= 0
+    && dataRouteSrc.indexOf('achievements.effectiveFrame') >= 0
+    && read('src/policy.js').indexOf('achievements.effectiveFrame') >= 0,
+    '头像墙：活动/搭子/教练/会员列表均按当前角色裁剪头像框，管理员卸任自动收回');
 check(dataRouteSrc.indexOf('async function syncTripEnrollment') >= 0
     && dataRouteSrc.indexOf('COALESCE(SUM(quantity),0) AS enrolled') >= 0
     && dataRouteSrc.indexOf('FROM trip_orders WHERE trip_id IN') >= 0

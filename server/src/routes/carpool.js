@@ -2,6 +2,7 @@
 const express = require('express');
 const { pool } = require('../db');
 const { requireActive } = require('../auth');
+const achievements = require('../achievements');
 
 const router = express.Router();
 const ok = data => ({ data, error: null });
@@ -88,8 +89,8 @@ router.get('/:id/roster', async (req, res) => {
                 nickname: maskNickname(nickname),
                 fullNickname: nickname,
                 avatar: row.avatar || '',
-                // 头像框只取会员正在使用的成就 key，人员名单权限口径不变。
-                frame: row.active_frame || '',
+                // 头像框只取会员正在使用的成就 key；管理员框卸任后自动收回。
+                frame: achievements.effectiveFrame(row.active_frame, row.role, row.status),
                 gender,
                 contact: row.contact || row.phone || '',
                 people: Math.max(1, Number(row.seats) || 1),

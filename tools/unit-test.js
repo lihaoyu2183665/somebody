@@ -1203,8 +1203,9 @@ assert.deepStrictEqual(
     check(achUtilSrc.indexOf("first_snow: 'frame-frost'") >= 0
         && achUtilSrc.indexOf("gold_coach: 'frame-gold'") >= 0
         && achUtilSrc.indexOf("night_driver: 'frame-night'") >= 0
-        && achUtilSrc.indexOf("slope_veteran: 'frame-veteran'") >= 0,
-        'achievement frame map lives in avatar util (no separate new module)');
+        && achUtilSrc.indexOf("slope_veteran: 'frame-veteran'") >= 0
+        && achUtilSrc.indexOf("club_admin: 'frame-admin'") >= 0,
+        'achievement frame map lives in avatar util, including admin-only frame');
     // 回归保护：所有页面都从 avatar.js 取 frameClass，不得再 require 独立 achievement 模块
     // （新增 js 文件在开发者工具增量编译中可能不被纳入模块表，导致 module is not defined）。
     const achPages = ['pages/mine/mine.js', 'pages/coaches/coaches.js', 'pages/members/members.js',
@@ -1242,6 +1243,12 @@ assert.deepStrictEqual(
         && themeStyle.indexOf('rgba(123, 97, 201, 0.6)') >= 0
         && themeStyle.indexOf('rgba(194, 94, 69, 0.6)') >= 0,
         'each achievement frame breathes in its own accent color');
+    // 管理员专属框：金紫双色 + 独立呼吸动画，明显区别于四款成就框。
+    check(themeStyle.indexOf('.frame-admin::before') >= 0
+        && themeStyle.indexOf('@keyframes frame-breathe-admin') >= 0
+        && themeStyle.indexOf('conic-gradient(#6B4FA8, #D9A638') >= 0
+        && themeStyle.indexOf('rgba(217, 166, 56, 0.65)') >= 0,
+        'admin-only frame has distinct gold-purple ring and breathing glow');
     ['pages/mine/mine.wxml', 'pages/coaches/coaches.wxml', 'pages/members/members.wxml',
         'pages/carpool-detail/carpool-detail.wxml', 'pages/trip-detail/trip-detail.wxml',
         'pages/coach-detail/coach-detail.wxml', 'pages/coach-edit/coach-edit.wxml'].forEach(page => {

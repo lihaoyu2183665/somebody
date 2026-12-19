@@ -971,6 +971,21 @@ page {
     box-shadow: inset 0 0 0 2rpx rgba(194, 94, 69, 0.45);
 }
 
+/* 管理员专属框：金紫双色 + 更宽光环 + 更强呼吸，四款之外独立辨识。 */
+.frame-admin {
+    animation-name: frame-breathe-admin;
+}
+
+.frame-admin::before {
+    background: conic-gradient(#6B4FA8, #D9A638, #FBEFC4, #B9A6F0, #6B4FA8, #E8B44A, #6B4FA8);
+    box-shadow: 0 0 26rpx 6rpx rgba(107, 79, 168, 0.55);
+    animation-duration: 2.6s;
+}
+
+.frame-admin::after {
+    box-shadow: inset 0 0 0 2rpx rgba(217, 166, 56, 0.5);
+}
+
 .avatar-frame-locked,
 .avatar-frame-locked::before,
 .avatar-frame-locked::after {
@@ -1008,6 +1023,11 @@ page {
 @keyframes frame-breathe-veteran {
     0%, 100% { box-shadow: 0 0 10rpx 2rpx rgba(194, 94, 69, 0.35); }
     50% { box-shadow: 0 0 34rpx 12rpx rgba(194, 94, 69, 0.6); }
+}
+
+@keyframes frame-breathe-admin {
+    0%, 100% { box-shadow: 0 0 12rpx 3rpx rgba(107, 79, 168, 0.4); }
+    50% { box-shadow: 0 0 40rpx 14rpx rgba(217, 166, 56, 0.65); }
 }
 
 /* 成就选择卡片：资料页「成就头像框」区块。 */

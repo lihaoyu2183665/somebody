@@ -6,6 +6,8 @@ const { pool } = require('./db');
 //   金牌教练   —— 存在管理员审核通过的教练资料。
 //   日夜兼行   —— 发起的已审核拼车信息数为全站最多（至少 1 条），并列第一也算。
 //   雪场老炮   —— 已支付的官方活动（is_official=1）订单达到 10 次。
+//   雪狸管理   —— 当前角色为管理员 / 高级管理员且状态在职（角色可变，实时判定不入库）。
+const ADMIN_KEY = 'club_admin';
 const DEFINITIONS = [
     {
         key: 'first_snow',
@@ -34,6 +36,14 @@ const DEFINITIONS = [
         desc: '参加官方活动达到10次以上',
         hint: '累计参加 10 次官方活动后解锁',
         frameClass: 'frame-veteran',
+    },
+    {
+        key: ADMIN_KEY,
+        title: '雪狸管理',
+        desc: '俱乐部管理员专属',
+        hint: '担任管理员期间可用，卸任后自动收回',
+        frameClass: 'frame-admin',
+        dynamic: true,
     },
 ];
 
@@ -75,16 +85,34 @@ async function sync(ownerId) {
     return earned;
 }
 
-// 返回四款成就的完整状态，未解锁的也带上定义，方便资料页直接渲染灰态卡片。
+// 查询当前是否为在职管理员（role 可变，status 可能停用）。
+async function isActiveAdmin(ownerId) {
+    const [rows] = await pool.execute(
+        `SELECT role, status FROM members WHERE owner_id = ? LIMIT 1`, [ownerId]);
+    const m = rows[0];
+    return !!m && (m.role === 'admin' || m.role === 'super_admin') && m.status === 'active';
+}
+
+// 返回五款成就的完整状态，未解锁的也带上定义，方便资料页直接渲染灰态卡片。
+// 管理员框是动态成就：按当前角色实时判定，不写入 member_achievements，卸任即收回。
 async function listFor(ownerId) {
     const [rows] = await pool.execute(
         `SELECT achievement_key, earned_at FROM member_achievements WHERE owner_id = ?`, [ownerId]);
     const earnedAt = {};
     rows.forEach(row => { earnedAt[row.achievement_key] = row.earned_at; });
-    return DEFINITIONS.map(item => Object.assign({}, item, {
-        unlocked: !!earnedAt[item.key],
-        earnedAt: earnedAt[item.key] ? new Date(earnedAt[item.key]).toISOString() : null,
-    }));
+    const admin = await isActiveAdmin(ownerId);
+    return DEFINITIONS.map(item => {
+        if (item.dynamic) {
+            return Object.assign({}, item, {
+                unlocked: admin,
+                earnedAt: admin ? new Date().toISOString() : null,
+            });
+        }
+        return Object.assign({}, item, {
+            unlocked: !!earnedAt[item.key],
+            earnedAt: earnedAt[item.key] ? new Date(earnedAt[item.key]).toISOString() : null,
+        });
+    });
 }
 
 async function activeFrame(ownerId) {
@@ -94,20 +122,58 @@ async function activeFrame(ownerId) {
 }
 
 // 供头像墙 / 列表批量取当前使用的头像框：只返回已解锁且仍在使用的 key，避免伪造。
+// 管理员框不入库，需联查 members 当前角色 / 状态，卸任后即使 active_frame 残留也不展示。
 async function framesFor(ownerIds) {
     const ids = Array.from(new Set((ownerIds || []).filter(Boolean)));
     if (!ids.length) return {};
     const placeholders = ids.map(() => '?').join(',');
     const [rows] = await pool.execute(
-        `SELECT m.owner_id, m.active_frame
+        `SELECT m.owner_id, m.active_frame, m.role, m.status
          FROM members m
-         JOIN member_achievements a ON a.owner_id = m.owner_id AND a.achievement_key = m.active_frame
-         WHERE m.owner_id IN (${placeholders})`,
+         WHERE m.owner_id IN (${placeholders}) AND m.active_frame IS NOT NULL`,
         ids,
     );
     const frames = {};
-    rows.forEach(row => { frames[row.owner_id] = row.active_frame; });
+    rows.forEach(row => {
+        const key = row.active_frame;
+        if (key === ADMIN_KEY) {
+            // 动态框：仅在职管理员保留，卸任 / 停用立即收回。
+            if ((row.role === 'admin' || row.role === 'super_admin') && row.status === 'active') {
+                frames[row.owner_id] = key;
+            }
+            return;
+        }
+        // 静态框：仍需在成就表里有永久解锁记录。
+        if (KEYS.indexOf(key) >= 0) frames[row.owner_id] = key;
+    });
+    // 静态框的解锁校验：批量剔除成就表里没有记录的（防止 active_frame 被直接篡改）。
+    const staticIds = Object.keys(frames).filter(id => frames[id] !== ADMIN_KEY);
+    if (staticIds.length) {
+        const ph = staticIds.map(() => '?').join(',');
+        const [unlocked] = await pool.execute(
+            `SELECT DISTINCT owner_id, achievement_key FROM member_achievements
+             WHERE owner_id IN (${ph})`,
+            staticIds,
+        );
+        const allowed = {};
+        unlocked.forEach(r => { allowed[`${r.owner_id}:${r.achievement_key}`] = true; });
+        staticIds.forEach(id => {
+            if (!allowed[`${id}:${frames[id]}`]) delete frames[id];
+        });
+    }
     return frames;
 }
 
-module.exports = { DEFINITIONS, KEYS, sync, listFor, activeFrame, framesFor };
+// 头像墙 / 名单展示时按当前角色裁剪头像框：管理员框卸任即收回，其余框原样返回。
+function effectiveFrame(key, role, status) {
+    if (!key) return '';
+    if (key === ADMIN_KEY) {
+        return (role === 'admin' || role === 'super_admin') && status === 'active' ? key : '';
+    }
+    return key;
+}
+
+module.exports = {
+    DEFINITIONS, KEYS, ADMIN_KEY, isActiveAdmin, effectiveFrame,
+    sync, listFor, activeFrame, framesFor,
+};
