@@ -20,6 +20,10 @@
       },
       {
         "type": "folder",
+        "value": "deploy-cloud"
+      },
+      {
+        "type": "folder",
         "value": "tools"
       },
       {

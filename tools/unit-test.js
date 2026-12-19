@@ -1626,6 +1626,11 @@ assert.deepStrictEqual(
     check(uiSource.indexOf('ACTIVITY_CATEGORIES') >= 0 && uiSource.indexOf("value: 'club'") >= 0
         && uiSource.indexOf("value: 'outdoor'") >= 0 && uiSource.indexOf("value: 'kids'") >= 0,
         'activity categories defined: club / outdoor / kids');
+    const projectConfig = JSON.parse(fs.readFileSync(path.join(root, 'project.config.json'), 'utf8'));
+    const ignoredFolders = ((projectConfig.packOptions && projectConfig.packOptions.ignore) || [])
+        .filter(item => item && item.type === 'folder').map(item => item.value);
+    check(['server', 'tools', 'deploy-cloud', 'node_modules'].every(name => ignoredFolders.indexOf(name) >= 0),
+        'packOptions ignores server/tools/deploy-cloud/node_modules to keep main package small');
     ['act-club.jpg', 'act-outdoor.jpg', 'act-kids.jpg'].forEach(icon => {
         const ip = path.join(root, 'assets', icon);
         check(fs.existsSync(ip) && fs.statSync(ip).size < 200 * 1024,
