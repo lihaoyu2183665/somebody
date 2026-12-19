@@ -1232,10 +1232,12 @@ assert.deepStrictEqual(
         && coachEditJs.indexOf('api.create(\'coach_slots\'') >= 0,
         'coach editor expands start/end range into daily slots');
     check(coachEditJs.indexOf('CAPACITY_OPTIONS') >= 0
-        && coachEditJs.indexOf("{ value: 0, label: '不限' }") >= 0
+        && coachEditJs.indexOf("{ value: 0, label: '不限' },") >= 0
+        && /const CAPACITY_OPTIONS = \[\s*\{ value: 0, label: '不限' \},/.test(coachEditJs)
+        && coachEditJs.indexOf('capacityIndex: 0,') >= 0
         && coachEditWxml.indexOf('range="{{capacityLabels}}"') >= 0
         && coachEditWxml.indexOf('type="number" value="{{slotCapacity}}"') < 0,
-        'coach editor capacity is a 1-10/unlimited selector, not free text');
+        'coach editor capacity is a selector with unlimited first and default, not free text');
     check(coachEditJs.indexOf("ui.success(dates.length > 1 ? `已添加 ${dates.length} 天时段` : '时段已添加')") >= 0
         && coachEditJs.indexOf('时段已提交审核') < 0
         && coachEditWxml.indexOf('可约时段保存后立即生效，无需审核') >= 0,

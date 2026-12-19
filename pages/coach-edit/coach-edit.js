@@ -8,12 +8,13 @@ const STATUSES = [
     { value: 'inactive', label: '暂停预约' },
 ];
 
-// 可约人数：1-10 人 + 不限（不限存 0，与活动名额口径一致：capacity <= 0 视为不限）。
+// 可约人数：不限放首位，其次 1-10 人（不限存 0，与活动名额口径一致：capacity <= 0 视为不限）。
 const CAPACITY_OPTIONS = [
+    { value: 0, label: '不限' },
     { value: 1, label: '1 人' }, { value: 2, label: '2 人' }, { value: 3, label: '3 人' },
     { value: 4, label: '4 人' }, { value: 5, label: '5 人' }, { value: 6, label: '6 人' },
     { value: 7, label: '7 人' }, { value: 8, label: '8 人' }, { value: 9, label: '9 人' },
-    { value: 10, label: '10 人' }, { value: 0, label: '不限' },
+    { value: 10, label: '10 人' },
 ];
 
 Page({
