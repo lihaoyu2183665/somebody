@@ -1122,9 +1122,39 @@ page {
     font-size: 24rpx;
 }
 
-/* 成就卡片头像仅 56rpx，火焰环 inset 收小避免溢出到相邻卡片。 */
+/* 成就卡片头像仅 56rpx，冰晶框 inset 收小避免溢出到相邻卡片。 */
 .frame-option .frame-admin::before {
     inset: -12rpx;
+}
+
+/* 成就卡片内四款成就框：收窄彩色环带 + 外缘径向羽化虚化，避免宽硬边压住卡片文字。
+   仅作用于 .frame-option 作用域，不改我的页大头像与报名头像墙的展示。
+   ::before 收窄内收（inset -2rpx）、内垫圈外扩（inset 2rpx）使环带变细；
+   径向遮罩从内到外渐隐，把硬边与强发光虚化。 */
+.frame-option .frame-frost::before,
+.frame-option .frame-gold::before,
+.frame-option .frame-night::before,
+.frame-option .frame-veteran::before {
+    inset: -2rpx;
+    box-shadow: none;
+    -webkit-mask-image: radial-gradient(circle, #000 62%, rgba(0, 0, 0, 0.45) 78%, transparent 92%);
+    mask-image: radial-gradient(circle, #000 62%, rgba(0, 0, 0, 0.45) 78%, transparent 92%);
+}
+
+.frame-option .frame-frost::after,
+.frame-option .frame-gold::after,
+.frame-option .frame-night::after,
+.frame-option .frame-veteran::after {
+    inset: 2rpx;
+    box-shadow: none;
+}
+
+/* 卡片内的呼吸动画只保留极淡光晕，避免外缘再次变硬变宽。 */
+.frame-option .frame-frost,
+.frame-option .frame-gold,
+.frame-option .frame-night,
+.frame-option .frame-veteran {
+    animation: none;
 }
 
 .frame-option-on {

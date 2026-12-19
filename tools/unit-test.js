@@ -1272,6 +1272,12 @@ assert.deepStrictEqual(
         'roster admin frame overrides glow blue ring with the same ice image above the avatar');
     check(/\.frame-option\s+\.frame-admin::before\s*\{[^}]*inset:\s*-12rpx/.test(themeStyle),
         'compact achievement cards shrink ice emblem inset to avoid overflow');
+    // 成就卡片内四款框：收窄环带 + 径向遮罩羽化外缘 + 取消呼吸，只在卡片作用域，不影响我的页/头像墙。
+    const cardRingFeather = /\.frame-option \.frame-frost::before,\s*\.frame-option \.frame-gold::before,\s*\.frame-option \.frame-night::before,\s*\.frame-option \.frame-veteran::before\s*\{[^}]*inset:\s*-2rpx[^}]*mask-image:\s*radial-gradient/.test(themeStyle);
+    const cardRingPad = /\.frame-option \.frame-frost::after,\s*\.frame-option \.frame-gold::after,\s*\.frame-option \.frame-night::after,\s*\.frame-option \.frame-veteran::after\s*\{[^}]*inset:\s*2rpx/.test(themeStyle);
+    const cardNoBreathe = /\.frame-option \.frame-frost,\s*\.frame-option \.frame-gold,\s*\.frame-option \.frame-night,\s*\.frame-option \.frame-veteran\s*\{[^}]*animation:\s*none/.test(themeStyle);
+    check(cardRingFeather && cardRingPad && cardNoBreathe,
+        'achievement card frames narrow the ring and feather the outer edge with a radial mask, scoped to cards only');
     // 成就头像框卡片：五款在一行紧凑排列，头像缩小、描述收起、状态单行省略。
     const frameGridMatch = /\.frame-grid\s*\{[^}]*flex-wrap:\s*nowrap/.test(themeStyle);
     const frameOptionMatch = /\.frame-option\s*\{[^}]*flex:\s*1/.test(themeStyle);
