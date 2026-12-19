@@ -973,13 +973,14 @@ page {
 
 /* 管理员专属框：写实火焰环（CDN 图片，中间镂空、顶部火苗窜高、四周火星），
    与四款渐变圆环框明显区分。图片作 ::before 铺满头像框，轻微缩放+摆动模拟燃烧跳动；
-   ::after 内垫圈置透明避免盖住火焰，头像自身背景遮住图片中心。 */
+   火焰环 z-index 高于头像（头像 z-index:2），让火苗舔到头像边缘；图片中间镂空透明，头像仍可见。 */
 .frame-admin {
     animation: frame-flame-flicker 1.4s ease-in-out infinite alternate;
 }
 
 .frame-admin::before {
     inset: -26rpx;
+    z-index: 3;
     border-radius: 0;
     background: url('https://www.xueliski.top/assets/frame-flame.png') center / contain no-repeat;
     box-shadow: none;
@@ -1023,6 +1024,7 @@ page {
    抵消 .avatar-frame-glow::before 的 inset/-12rpx 与蓝环背景。 */
 .avatar-frame-glow.frame-admin::before {
     inset: -26rpx;
+    z-index: 3;
     border-radius: 0;
     background: url('https://www.xueliski.top/assets/frame-flame.png') center / contain no-repeat;
     box-shadow: none;

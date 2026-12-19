@@ -1252,8 +1252,9 @@ assert.deepStrictEqual(
         && /\.frame-admin::after\s*\{[^}]*background:\s*transparent/.test(themeStyle)
         && themeStyle.indexOf('@keyframes frame-flame-base') >= 0
         && themeStyle.indexOf('@keyframes frame-flame-flicker') >= 0
-        && themeStyle.indexOf('animation: frame-flame-base') >= 0,
-        'admin-only frame uses a realistic hollow fire-ring CDN image with a flicker animation');
+        && themeStyle.indexOf('animation: frame-flame-base') >= 0
+        && /\.frame-admin::before\s*\{[^}]*z-index:\s*3/.test(themeStyle),
+        'admin-only frame uses a realistic hollow fire-ring CDN image layered above the avatar');
     // 火焰环图片必须抠成透明、体积受控（主包内资源总量限制），本地 cdn 备份存在。
     const flameImg = path.join(root, 'assets/cdn/frame-flame.png');
     check(fs.existsSync(flameImg) && fs.statSync(flameImg).size < 200 * 1024,
@@ -1263,8 +1264,9 @@ assert.deepStrictEqual(
         'fire ring PNG has an alpha channel so the black background is cut out');
     // 头像墙版覆盖 glow 蓝环，改用同一张火焰图；卡片内 inset 收小避免溢出。
     check(/\.avatar-frame-glow\.frame-admin::before\s*\{[^}]*frame-flame\.png/.test(themeStyle)
+        && /\.avatar-frame-glow\.frame-admin::before\s*\{[^}]*z-index:\s*3/.test(themeStyle)
         && /\.avatar-frame-glow\.frame-admin::after\s*\{[^}]*background:\s*transparent/.test(themeStyle),
-        'roster admin frame overrides glow blue ring with the same fire image');
+        'roster admin frame overrides glow blue ring with the same fire image above the avatar');
     check(/\.frame-option\s+\.frame-admin::before\s*\{[^}]*inset:\s*-12rpx/.test(themeStyle),
         'compact achievement cards shrink fire ring inset to avoid overflow');
     // 成就头像框卡片：五款在一行紧凑排列，头像缩小、描述收起、状态单行省略。
