@@ -2,6 +2,8 @@ const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const avatarUtil = require('../../utils/avatar');
+const person = require('../../utils/person');
+const profile = require('../../utils/profile');
 
 function createdText(value) {
     if (!value) return '';
@@ -25,6 +27,8 @@ async function buildWallAvatars(list) {
             nickname: row.nickname || '雪友',
             fullNickname: row.fullNickname || row.nickname || '雪友',
             ownerId: row.ownerId || '',
+            // 完整会员档案仅管理员请求时由后端附带；发起人拿不到，前端也不会展示。
+            fullProfile: row.fullProfile || null,
             contact: row.contact || '未填写',
             genderText: genderText(row.gender),
             people: row.people || 1,
@@ -181,11 +185,36 @@ Page({
         ui.success('举报已提交，管理员会尽快核实');
     },
 
-    // 头像墙点头像：发起人与管理员可查看报名人三要素（昵称/性别/联系方式）。
+    // 头像墙点头像：发起人看三要素（昵称/性别/联系方式）；管理员以上看完整会员档案。
     onOpenWallAvatar(event) {
         const key = event.currentTarget.dataset.key;
         const item = this.data.wallAvatars.find(row => row.key === key);
         if (!item) return;
+        // 管理员以上：用与活动详情一致的完整资料口径（实名/证件/角色/滑雪水平等）。
+        if (this.data.isAdmin && item.fullProfile) {
+            const fp = item.fullProfile;
+            const fullPerson = {
+                name: fp.realName || fp.nickname || '未填写',
+                nickname: fp.nickname || '',
+                genderText: profile.genderLabel(fp.gender || ''),
+                idCardText: profile.normalizeIdCard(fp.idCardNo || '') || '未填写',
+                idCardSource: fp.idCardNo ? '会员档案' : '未填写',
+                phone: fp.phone || item.contact || '未填写',
+                roleText: ui.roleLabel(fp.role),
+                roleColor: ui.roleColor(fp.role, fp.status),
+                level: ui.levelLabel(fp.snowLevel),
+                hasProfile: !!fp.hasProfile,
+            };
+            this.setData({
+                detailPerson: {
+                    title: `报名人 · ${item.nickname}`,
+                    hint: '俱乐部管理员可查看完整资料与实名信息',
+                    lines: person.detailLines(fullPerson, true),
+                },
+            });
+            return;
+        }
+        // 发起人（非管理员）：仅三要素，拿不到也不会展示完整档案。
         this.setData({
             detailPerson: {
                 title: `报名人 · ${item.nickname}`,

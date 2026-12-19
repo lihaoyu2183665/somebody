@@ -1794,6 +1794,13 @@ assert.deepStrictEqual(
         && carpoolWxmlNow.indexOf('roster-wall') >= 0
         && carpoolWxmlNow.indexOf('bindtap="onJoin"') >= 0,
         'carpool WXML drops add-person form, keeps gated roster wall and join button');
+    check(carpoolLogicNow.indexOf("const person = require('../../utils/person')") >= 0
+        && carpoolLogicNow.indexOf('fullProfile: row.fullProfile || null') >= 0
+        && carpoolLogicNow.indexOf('if (this.data.isAdmin && item.fullProfile)') >= 0
+        && carpoolLogicNow.indexOf('person.detailLines(fullPerson, true)') >= 0
+        && carpoolLogicNow.indexOf('idCardText: profile.normalizeIdCard(fp.idCardNo') >= 0
+        && carpoolLogicNow.indexOf("hint: '发起人可查看报名人的昵称、性别与联系方式'") >= 0,
+        'carpool avatar popup: admin sees full profile, host sees three fields only');
 
     // 违规举报与账户封禁（微信 UGC 第 2 点：及时处理违规内容/账户）。
     const apiNow = fs.readFileSync(path.join(root, 'utils/api.js'), 'utf8');

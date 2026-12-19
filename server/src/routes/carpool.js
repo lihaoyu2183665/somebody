@@ -66,9 +66,11 @@ router.get('/:id/roster', async (req, res) => {
         const isHost = !!openid && post.owner_id === openid;
         if (!isAdmin && !isHost) return res.json(fail('仅发起人或管理员可查看报名人员'));
 
+        // 实名/证件/角色字段只在数据库层读取，绝不进入发起人响应的 map 结果。
         const [rows] = await pool.execute(
             `SELECT s.id, s.owner_id, s.seats, s.contact, s.note, s.created_at,
-                    m.display_name, m.avatar, m.gender, m.phone
+                    m.display_name, m.avatar, m.gender, m.phone,
+                    m.real_name, m.id_card_no, m.role, m.snow_level, m.status
              FROM carpool_signups s
              LEFT JOIN members m ON m.owner_id = s.owner_id
              WHERE s.post_id = ?
@@ -90,8 +92,22 @@ router.get('/:id/roster', async (req, res) => {
                 contact: row.contact || row.phone || '',
                 people: Math.max(1, Number(row.seats) || 1),
             };
-            // 只有管理员请求才附带 ownerId，用于点头像匹配完整会员档案（发起人仅拿三要素）。
-            if (isAdmin) item.ownerId = row.owner_id || '';
+            // 仅管理员可看完整会员档案（实名/证件/角色/滑雪水平/资料状态）；
+            // 发起人（非管理员）只拿上面的三要素，拿不到实名与证件字段。
+            if (isAdmin) {
+                item.ownerId = row.owner_id || '';
+                item.fullProfile = {
+                    realName: row.real_name || '',
+                    nickname,
+                    gender,
+                    phone: row.phone || '',
+                    idCardNo: row.id_card_no || '',
+                    role: row.role || '',
+                    snowLevel: row.snow_level || '',
+                    status: row.status || '',
+                    hasProfile: !!row.owner_id,
+                };
+            }
             return item;
         });
         return res.json(ok({
