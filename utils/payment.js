@@ -91,6 +91,24 @@ const CHANNEL = {
     online: '在线支付',
 };
 
+// 退款申请状态：会员申请 → 管理员审核 → 通过后原路退回。
+// none/requesting/refunded/rejected/failed 与后端 trip_orders.refund_status 对齐。
+const REFUND_STATUS = {
+    none: { label: '', tone: '' },
+    requesting: { label: '退款审核中', tone: 'chip-warn' },
+    refunded: { label: '已退款', tone: 'chip-muted' },
+    rejected: { label: '退款已驳回', tone: 'chip-warn' },
+    failed: { label: '退款失败', tone: 'chip-warn' },
+};
+
+function refundStatusLabel(value) {
+    return (REFUND_STATUS[value] || REFUND_STATUS.none).label;
+}
+
+function refundTone(value) {
+    return (REFUND_STATUS[value] || REFUND_STATUS.none).tone;
+}
+
 // 根据俱乐部本地真实配置生成接入状态展示。
 // input（可选）：{ payeeReady, onlineRegistered, checkedAt }
 //   payeeReady      收款人 / 收款账号是否已填完整（本地数据库可确认）
@@ -262,6 +280,7 @@ module.exports = {
     paymentStatusLabel,
     paymentTone,
     paymentHint,
+    REFUND_STATUS, refundStatusLabel, refundTone,
     buildOutTradeNo,
     compareVersion, checkPayEnvironment, requestVirtualPay, requestWxPay,
     decorateOrder,

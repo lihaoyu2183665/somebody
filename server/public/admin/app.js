@@ -132,12 +132,13 @@ function setActiveSubCategory(category) {
 
 async function loadView(view) {
   CURRENT_VIEW = view; CURRENT_TABLE = '';
-  $('viewTitle').textContent = ({ overview: '数据总览', members: '会员管理', password: '修改密码', payconfig: '支付配置' })[view] || view;
+  $('viewTitle').textContent = ({ overview: '数据总览', members: '会员管理', password: '修改密码', payconfig: '支付配置', refunds: '退款审核' })[view] || view;
   $('topInfo').textContent = '';
   if (view === 'overview') return renderOverview();
   if (view === 'members') return loadTable('members');
   if (view === 'password') return renderPassword();
   if (view === 'payconfig') return renderPayConfig();
+  if (view === 'refunds') return renderRefunds();
 }
 
 // 修改后台登录密码：仅超级管理员可用（入口已按角色隐藏，接口再做强校验）。
@@ -977,6 +978,98 @@ async function setPaid(id, paid) {
   const res = await api(`/api/payment/order/${id}/paid`, { method: 'POST', body: { paid } });
   if (res.error) return toast(res.error.message);
   toast(paid ? '已确认收款' : '已撤销收款'); loadTable('trip_orders');
+}
+
+// ---------- 退款审核 ----------
+// 会员申请退款后在此审核：通过后服务端才调用微信退款接口，钱款原路退回；审核时可调实际退款金额。
+const REFUND_STATUS_LABEL = { requesting: '待审核', failed: '退款失败', refunded: '已退款', rejected: '已驳回' };
+const REFUND_STATUS_CLASS = { requesting: 'amber', failed: 'red', refunded: 'blue', rejected: 'gray' };
+
+async function renderRefunds() {
+  const content = $('content');
+  content.innerHTML = '<div class="panel"><p class="muted">正在加载退款申请…</p></div>';
+  const [listRes, readyRes] = await Promise.all([
+    api('/api/refund/applications'),
+    api('/api/refund/readiness'),
+  ]);
+  const ready = readyRes && !readyRes.error ? readyRes.data : null;
+  let notice = '';
+  if (ready && !ready.ready) {
+    notice = `<div class="panel msg-text" style="margin-bottom:12px">退款接口未就绪：${esc(ready.reason)}。请先配置商户退款证书后再审核通过；未就绪时点通过不会扣款。</div>`;
+  }
+  if (listRes.error) {
+    content.innerHTML = notice + `<div class="panel msg-text">${esc(listRes.error.message)}</div>`;
+    return;
+  }
+  const rows = listRes.data || [];
+  if (!rows.length) {
+    content.innerHTML = notice + '<div class="panel"><p class="muted">暂无退款申请。会员对已支付订单提交退款后会出现在这里。</p></div>';
+    return;
+  }
+  const cards = rows.map(r => {
+    const statusLabel = REFUND_STATUS_LABEL[r.refund_status] || r.refund_status;
+    const statusClass = REFUND_STATUS_CLASS[r.refund_status] || 'gray';
+    const requested = r.refund_requested_amount != null ? Number(r.refund_requested_amount).toFixed(2) : '—';
+    const decided = r.refund_amount != null ? Number(r.refund_amount).toFixed(2) : '';
+    const reviewable = r.refund_status === 'requesting' || r.refund_status === 'failed';
+    const actions = reviewable
+      ? `<button class="btn sm" onclick="openRefundReview(${r.id},${requested})">通过并退款</button>
+         <button class="btn sm ghost" onclick="reviewRefund(${r.id},'reject')">驳回</button>
+         <button class="btn sm ghost" onclick="queryRefund(${r.id})">查询退款状态</button>`
+      : (r.refund_status === 'refunded' ? `<button class="btn sm ghost" onclick="queryRefund(${r.id})">查询退款状态</button>` : '');
+    return `<div class="panel" style="margin-bottom:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><strong>订单 #${r.id}</strong> · ${esc(r.option_name || '')} · ${esc(r.owner_name || r.member_display_name || '雪友')}</div>
+        <span class="tag ${statusClass}">${statusLabel}</span></div>
+      <div class="muted" style="margin:6px 0">申请金额 ¥${requested}${decided ? ` · 实际退款 ¥${decided}` : ''} · 订单金额 ¥${Number(r.amount || 0).toFixed(2)} · 业务单号 ${esc(r.out_trade_no || '')}</div>
+      <div class="muted" style="margin:6px 0">退款原因：${esc(r.refund_reason || '未填写')}</div>
+      ${r.refund_review_note ? `<div class="muted" style="margin:6px 0">审核意见：${esc(r.refund_review_note)}</div>` : ''}
+      ${r.refund_failed_reason ? `<div class="msg-text" style="margin:6px 0">失败原因：${esc(r.refund_failed_reason)}</div>` : ''}
+      <div style="margin-top:10px">${actions}</div>
+    </div>`;
+  }).join('');
+  content.innerHTML = notice + cards;
+}
+
+// 打开审核弹窗：可调整实际退款金额（不超过订单金额），填写审核意见。
+function openRefundReview(orderId, requested) {
+  $('modalTitle').textContent = `审核退款 · 订单 #${orderId}`;
+  $('modalBody').innerHTML = `
+    <div style="margin-bottom:14px"><label style="display:block;margin-bottom:6px;font-size:12px;color:var(--muted)">实际退款金额（元）</label>
+      <input id="refundAmountInput" type="number" step="0.01" min="0.01" value="${requested}" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)"></div>
+    <div style="margin-bottom:14px"><label style="display:block;margin-bottom:6px;font-size:12px;color:var(--muted)">审核意见（可选，将作为退款说明）</label>
+      <input id="refundNoteInput" type="text" maxlength="200" placeholder="如：活动取消，全额退款" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)"></div>
+    <p class="muted">通过后服务端将调用微信退款接口，钱款原路退回；退款成功后订单自动退出报名名单与统计。</p>`;
+  $('modalSave').textContent = '通过并退款';
+  $('modalSave').classList.remove('hidden');
+  document.querySelector('.modal-card').classList.remove('wide');
+  $('modalSave').onclick = () => {
+    const amount = Number($('refundAmountInput').value);
+    const note = $('refundNoteInput').value || '';
+    if (!(amount > 0)) return toast('请填写有效的退款金额');
+    closeModal();
+    reviewRefund(orderId, 'approve', amount, note);
+  };
+  $('modal').classList.remove('hidden');
+}
+
+async function reviewRefund(orderId, action, amount, note) {
+  const body = { order_id: orderId, action, note: note || '' };
+  if (action === 'approve') body.refund_amount = amount;
+  if (action === 'reject' && !body.note) {
+    body.note = '管理员驳回退款申请';
+  }
+  const res = await api('/api/refund/review', { method: 'POST', body });
+  if (res.error) { toast(res.error.message); return renderRefunds(); }
+  toast(action === 'approve' ? '退款已受理，钱款将原路退回' : '已驳回退款申请');
+  renderRefunds();
+}
+
+async function queryRefund(orderId) {
+  const res = await api('/api/refund/query', { method: 'POST', body: { order_id: orderId } });
+  if (res.error) return toast(res.error.message);
+  const status = (res.data && res.data.status) || '未知';
+  const map = { SUCCESS: '退款成功', PROCESSING: '退款处理中', CLOSED: '退款关闭', ABNORMAL: '退款异常' };
+  toast('微信退款状态：' + (map[status] || status));
 }
 
 // 重新拉起付款：后端为该未付款订单生成小程序码，管理员把码发给报名人，

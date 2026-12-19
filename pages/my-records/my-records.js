@@ -55,6 +55,10 @@ Page({
         error: '',
         list: [],
         gate: null,
+        refundOrder: null,
+        refundAmount: '',
+        refundReason: '',
+        refundSubmitting: false,
     },
 
     onLoad(options) {
@@ -156,6 +160,12 @@ Page({
                 outTradeNo: row.out_trade_no || '',
                 isPaid: row.payment_status === 'paid',
                 paymentStatus: row.payment_status,
+                refundStatus: row.refund_status || 'none',
+                refundText: payment.refundStatusLabel(row.refund_status),
+                refundTone: payment.refundTone(row.refund_status),
+                refundAmountText: row.refund_amount ? ui.money(row.refund_amount) : (row.refund_requested_amount ? ui.money(row.refund_requested_amount) : ''),
+                refundReason: row.refund_reason || '',
+                refundReviewNote: row.refund_review_note || '',
                 timeText: timeText(row.created_at),
                 path: row.trip_id ? `/pages/trip-detail/trip-detail?id=${row.trip_id}` : '',
                 editPath: '',
@@ -192,6 +202,11 @@ Page({
             item.showPayment = isOrderView;
             item.showRepay = isOrderView && this.data.tab === 'orders' && !item.isPaid;
             item.showCancel = isOrderView ? (this.data.tab === 'orders' && !item.isPaid) : true;
+            // 申请退款：已支付订单（参团记录里可见），无申请/已驳回/失败可再次申请；审核中不可重复申请。
+            item.showRefund = isOrderView && item.isPaid
+                && ['none', 'rejected', 'failed'].indexOf(item.refundStatus) >= 0;
+            // 撤销退款：审核中的申请可撤销。
+            item.showCancelRefund = isOrderView && item.refundStatus === 'requesting';
         });
         this.setData({ list, loading: false });
     },
@@ -214,6 +229,60 @@ Page({
         const id = Number(event.currentTarget.dataset.id);
         if (!id) return;
         wx.navigateTo({ url: `/pages/order-pay/order-pay?order_id=${id}` });
+    },
+
+    // 申请退款：打开弹窗，金额默认取订单实付金额（管理员审核时可调整实际退款金额）。
+    onOpenRefund(event) {
+        const id = Number(event.currentTarget.dataset.id);
+        const item = this.data.list.find(row => row.id === id);
+        if (!item || !item.isPaid) return;
+        const amountText = (String(item.sub || '').match(/合计 ¥([\d.]+)/) || [])[1] || '';
+        this.setData({
+            refundOrder: { id, title: item.title },
+            refundAmount: amountText,
+            refundReason: '',
+            refundSubmitting: false,
+        });
+    },
+
+    onCloseRefund() {
+        this.setData({ refundOrder: null, refundSubmitting: false });
+    },
+
+    onRefundAmountInput(event) {
+        this.setData({ refundAmount: event.detail.value });
+    },
+
+    onRefundReasonInput(event) {
+        this.setData({ refundReason: event.detail.value });
+    },
+
+    async onSubmitRefund() {
+        const order = this.data.refundOrder;
+        if (!order || this.data.refundSubmitting) return;
+        const amount = Number(this.data.refundAmount);
+        const reason = String(this.data.refundReason || '').trim();
+        if (!(amount > 0)) { ui.toast('请填写有效的退款金额'); return; }
+        if (!reason) { ui.toast('请填写退款原因'); return; }
+        this.setData({ refundSubmitting: true });
+        const result = await api.refundApply(order.id, amount, reason);
+        this.setData({ refundSubmitting: false });
+        if (result.error) { ui.toast(result.error.message); return; }
+        this.setData({ refundOrder: null });
+        ui.success('退款申请已提交，待管理员审核');
+        this.load();
+    },
+
+    // 撤销退款申请（审核前）。
+    async onCancelRefund(event) {
+        const id = Number(event.currentTarget.dataset.id);
+        if (!id) return;
+        const agreed = await ui.confirm('确定撤销这条退款申请吗？', '撤销申请');
+        if (!agreed) return;
+        const result = await api.refundCancel(id);
+        if (result.error) { ui.toast(result.error.message); return; }
+        ui.success('已撤销退款申请');
+        this.load();
     },
 
     onOpen(event) {

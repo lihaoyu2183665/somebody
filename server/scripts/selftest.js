@@ -927,5 +927,59 @@ check(adminAppPay.indexOf('generatePayApiKey') >= 0
     && read('public/admin/style.css').indexOf('.key-row') >= 0,
     '支付配置：后台有生成/复制按钮、调用接口与配套样式');
 
+// —— 退款：会员申请 → 管理员审核 → 通过后服务端调用微信退款接口原路退回 ——
+const refundRouteSrc = read('src/routes/refund.js');
+const wxpayCoreSrc = read('src/wxpay.js');
+const migrateColumnsSrc = read('scripts/ensure-refund-columns.js');
+check(wxpayCoreSrc.indexOf('async function refund(input)') >= 0
+    && wxpayCoreSrc.indexOf('async function queryRefund(outRefundNo)') >= 0
+    && wxpayCoreSrc.indexOf('function refundReady()') >= 0
+    && wxpayCoreSrc.indexOf('function buildRefundNo(outTradeNo, attempt)') >= 0,
+    '退款核心：发起/查询/能力检测/幂等单号齐备');
+check(wxpayCoreSrc.indexOf("'/secapi/pay/refund'") >= 0
+    && wxpayCoreSrc.indexOf('cert: fs.readFileSync(paths.certPath)') >= 0
+    && wxpayCoreSrc.indexOf('key: fs.readFileSync(paths.keyPath)') >= 0
+    && wxpayCoreSrc.indexOf("'/v3/refund/domestic/refunds'") >= 0,
+    '退款核心：v2 双向证书 + v3 私钥签名两条通道');
+check(wxpayCoreSrc.indexOf('refundFen > totalFen') >= 0
+    && wxpayCoreSrc.indexOf('refundCertPaths') >= 0,
+    '退款核心：金额不超过原价、证书仅从文件读取');
+check(refundRouteSrc.indexOf("router.post('/apply', requireActive") >= 0
+    && refundRouteSrc.indexOf("router.post('/cancel', requireActive") >= 0
+    && refundRouteSrc.indexOf("router.get('/applications', requireAdmin") >= 0
+    && refundRouteSrc.indexOf("router.post('/review', requireAdmin") >= 0
+    && refundRouteSrc.indexOf("router.get('/readiness', requireAdmin") >= 0,
+    '退款路由：申请/撤销需登录，审核/列表/能力需管理员');
+check(refundRouteSrc.indexOf("if (action === 'reject')") >= 0
+    && refundRouteSrc.indexOf("const result = await wxpay.refund({") >= 0
+    && refundRouteSrc.indexOf("payment_status='refunded', refund_status='refunded'") >= 0,
+    '退款路由：驳回直接标记，通过才调退款接口并改订单为已退款');
+check(refundRouteSrc.indexOf('refundReady()') >= 0
+    && refundRouteSrc.indexOf('审核未通过，未发生扣款') >= 0
+    && refundRouteSrc.indexOf('refundAmount > orderAmount') >= 0
+    && refundRouteSrc.indexOf('order.owner_id !== req.openid') >= 0,
+    '退款路由：未就绪不扣款、金额不超订单、仅本人申请');
+check(wxpayRouteSrc.indexOf("rows[0].payment_status === 'refunded'") >= 0
+    && read('src/routes/virtualpay.js').indexOf("payment_status === 'refunded'") >= 0
+    && read('src/routes/payment.js').indexOf("该订单已退款，不能重新确认收款") >= 0,
+    '退款保护：支付回调/虚拟支付/确认收款均不会覆盖已退款订单');
+check(initSqlSrc.indexOf('refund_status') >= 0
+    && initSqlSrc.indexOf('refund_out_no') >= 0
+    && migrateColumnsSrc.indexOf('information_schema.columns') >= 0
+    && migrateColumnsSrc.indexOf('ALTER TABLE trip_orders ADD COLUMN') >= 0,
+    '退款字段：init.sql 含退款列，迁移脚本幂等补列');
+check(read('src/index.js').indexOf("app.use('/api/refund', require('./routes/refund'))") >= 0,
+    '退款路由已挂载到 /api/refund');
+const adminAppRefund = read('public/admin/app.js');
+check(read('public/admin/index.html').indexOf('data-view="refunds"') >= 0
+    && adminAppRefund.indexOf('renderRefunds') >= 0
+    && adminAppRefund.indexOf('openRefundReview') >= 0
+    && adminAppRefund.indexOf("api('/api/refund/review'") >= 0
+    && adminAppRefund.indexOf('通过并退款') >= 0,
+    '后台退款审核：菜单 + 列表 + 审核弹窗 + 审核接口');
+check(adminAppRefund.indexOf('refund_amount') >= 0
+    && adminAppRefund.indexOf('queryRefund') >= 0,
+    '后台退款审核：可调金额 + 查询退款状态');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

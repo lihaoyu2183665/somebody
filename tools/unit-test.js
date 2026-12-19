@@ -1831,7 +1831,37 @@ assert.deepStrictEqual(
         && adminViewReport.indexOf('bindtap="onHandleReport"') >= 0,
         '审核中心 WXML 渲染举报页签与处置按钮');
 
-    console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像同步会员资料、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、合规断言`);
+    // —— 退款：会员申请 → 管理员审核 → 通过后原路退回 ——
+    const apiSrcRefund = fs.readFileSync(path.join(root, 'utils/api.js'), 'utf8');
+    const paymentSrcRefund = fs.readFileSync(path.join(root, 'utils/payment.js'), 'utf8');
+    const recordsViewRefund = fs.readFileSync(path.join(root, 'pages/my-records/my-records.wxml'), 'utf8');
+    const recordsLogicRefund = fs.readFileSync(path.join(root, 'pages/my-records/my-records.js'), 'utf8');
+    check(apiSrcRefund.indexOf('async function refundApply') >= 0
+        && apiSrcRefund.indexOf('async function refundCancel') >= 0
+        && apiSrcRefund.indexOf('async function refundMine') >= 0
+        && apiSrcRefund.indexOf("'/api/refund/apply'") >= 0
+        && apiSrcRefund.indexOf("'/api/refund/cancel'") >= 0,
+        'api 暴露退款申请/撤销/查询接口');
+    check(paymentSrcRefund.indexOf('REFUND_STATUS') >= 0
+        && paymentSrcRefund.indexOf("requesting: { label: '退款审核中'") >= 0
+        && paymentSrcRefund.indexOf("refunded: { label: '已退款'") >= 0
+        && paymentSrcRefund.indexOf('function refundStatusLabel') >= 0,
+        'payment 定义退款状态标签（审核中/已退款/驳回/失败）');
+    check(recordsLogicRefund.indexOf('payment.refundStatusLabel') >= 0
+        && recordsLogicRefund.indexOf('onOpenRefund') >= 0
+        && recordsLogicRefund.indexOf('onSubmitRefund') >= 0
+        && recordsLogicRefund.indexOf('api.refundApply') >= 0
+        && recordsLogicRefund.indexOf('onCancelRefund') >= 0
+        && recordsLogicRefund.indexOf("['none', 'rejected', 'failed'].indexOf(item.refundStatus) >= 0") >= 0,
+        '我的记录：已支付订单可申请/撤销退款，审核中不重复申请');
+    check(recordsViewRefund.indexOf('bindtap="onOpenRefund"') >= 0
+        && recordsViewRefund.indexOf('bindtap="onCancelRefund"') >= 0
+        && recordsViewRefund.indexOf('{{item.refundText}}') >= 0
+        && recordsViewRefund.indexOf('{{refundOrder}}') >= 0
+        && recordsViewRefund.indexOf('bindtap="onSubmitRefund"') >= 0,
+        '我的记录 WXML：退款状态/申请撤销按钮/退款弹窗齐全');
+
+    console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像同步会员资料、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、退款审核闭环、合规断言`);
 })().catch(error => {
     console.error('FAIL', error.message);
     process.exit(1);

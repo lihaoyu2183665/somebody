@@ -53,9 +53,11 @@ async function deliver(orderId, wxOrderId, paidAt) {
     const [rows] = await pool.execute('SELECT id, payment_status FROM trip_orders WHERE id = ? LIMIT 1', [orderId]);
     if (!rows.length) return false;
     if (rows[0].payment_status === 'paid') return false;
+    // 已退款订单不再被延迟到达的支付推送重新认账。
+    if (rows[0].payment_status === 'refunded') return false;
     await pool.execute(
         `UPDATE trip_orders SET payment_status = 'paid', paid_at = ?, paid_by = 'wxpay', wx_order_id = ?, payment_method = 'online'
-         WHERE id = ? AND payment_status <> 'paid'`,
+         WHERE id = ? AND payment_status <> 'paid' AND payment_status <> 'refunded'`,
         [paidAt, wxOrderId || null, orderId]
     );
     return true;

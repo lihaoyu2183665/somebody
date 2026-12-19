@@ -32,9 +32,11 @@
                 <text class="chip chip-muted">{{item.typeText}}</text>
                 <text class="chip {{item.reviewText === '已通过' ? 'chip-ok' : 'chip-warn'}}" wx:if="{{tab === 'posts'}}">{{item.reviewText}}</text>
                 <text class="chip {{item.paymentTone}}" wx:if="{{item.showPayment}}">{{item.paymentText}}</text>
+                <text class="chip {{item.refundTone}}" wx:if="{{item.refundText}}">{{item.refundText}}</text>
             </view>
             <text class="card-desc" wx:if="{{item.reviewNote}}">审核意见：{{item.reviewNote}}</text>
             <text class="card-desc" wx:if="{{item.showPayment && item.outTradeNo}}">业务单号：{{item.outTradeNo}}</text>
+            <text class="card-desc" wx:if="{{item.refundText}}">退款金额：¥{{item.refundAmountText}}<block wx:if="{{item.refundReviewNote}}"> · {{item.refundReviewNote}}</block></text>
             <text class="card-desc">{{item.sub}}</text>
             <view class="card-foot">
                 <text class="muted">{{item.timeText}}</text>
@@ -42,10 +44,31 @@
                     <button class="btn btn-primary btn-sm" wx:if="{{item.showRepay}}" data-id="{{item.id}}" bindtap="onRepay">继续支付</button>
                     <button class="btn btn-plain btn-sm" data-path="{{item.path}}" bindtap="onOpen">查看</button>
                     <button class="btn btn-ghost btn-sm" wx:if="{{item.editPath}}" data-path="{{item.editPath}}" bindtap="onEdit">编辑</button>
+                    <button class="btn btn-danger btn-sm" wx:if="{{item.showRefund}}" data-id="{{item.id}}" bindtap="onOpenRefund">申请退款</button>
+                    <button class="btn btn-plain btn-sm" wx:if="{{item.showCancelRefund}}" data-id="{{item.id}}" bindtap="onCancelRefund">撤销申请</button>
                     <button class="btn btn-danger btn-sm" wx:if="{{item.showCancel}}" data-id="{{item.id}}" data-table="{{item.table}}" bindtap="onRemove">{{tab === 'posts' ? '删除' : '取消'}}</button>
                 </view>
             </view>
         </view>
     </view>
     </block>
+
+    <!-- 申请退款弹窗：金额默认实付，管理员审核时可调；提交后进入待审核状态。 -->
+    <view class="refund-mask" wx:if="{{refundOrder}}" bindtap="onCloseRefund"></view>
+    <view class="refund-panel" wx:if="{{refundOrder}}">
+        <view class="refund-head">
+            <text class="refund-title">申请退款</text>
+            <text class="refund-close" bindtap="onCloseRefund">✕</text>
+        </view>
+        <text class="refund-hint">{{refundOrder.title}} · 提交后需管理员审核，通过后钱款原路退回。</text>
+        <view class="refund-field">
+            <text class="refund-label">退款金额（元）</text>
+            <input class="refund-input" type="digit" value="{{refundAmount}}" bindinput="onRefundAmountInput" placeholder="不超过订单实付金额" />
+        </view>
+        <view class="refund-field">
+            <text class="refund-label">退款原因</text>
+            <textarea class="refund-textarea" value="{{refundReason}}" bindinput="onRefundReasonInput" placeholder="请说明退款原因，便于管理员审核" maxlength="200" />
+        </view>
+        <button class="btn btn-primary refund-submit" loading="{{refundSubmitting}}" disabled="{{refundSubmitting}}" bindtap="onSubmitRefund">提交申请</button>
+    </view>
 </view>

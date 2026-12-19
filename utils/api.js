@@ -181,6 +181,19 @@ async function wxpayRepay(orderId) {
     return request('/api/wxpay/repay', { method: 'POST', data: { order_id: orderId } });
 }
 
+// 退款：会员申请/撤销，管理员审核通过后服务端调用微信退款接口原路退回。
+async function refundApply(orderId, amount, reason) {
+    return request('/api/refund/apply', { method: 'POST', data: { order_id: orderId, amount, reason } });
+}
+
+async function refundCancel(orderId) {
+    return request('/api/refund/cancel', { method: 'POST', data: { order_id: orderId } });
+}
+
+async function refundMine(orderId) {
+    return request(`/api/refund/mine?order_id=${orderId}`);
+}
+
 // 活动报名人数（公开，不含任何个人信息）：{capacity, enrolled, remaining, full, unlimited}。
 async function tripEnrollment(tripId) {
     return request(`/api/trips/${tripId}/enrollment`);
@@ -311,7 +324,9 @@ module.exports = {
     reviewMember, submitForReview, withdrawReview, setMemberRole, deleteMember,
     reviewContent, setOrderPaid,
     submitReport, listReports, handleReport, deactivateMember, reactivateMember,
-    vpayReadiness, vpayOrder, vpayQuery, wxpayReadiness, wxpayOrder, wxpayQuery, wxpayRepay, tripEnrollment, tripRoster, carpoolJoin, carpoolRoster,
+    vpayReadiness, vpayOrder, vpayQuery, wxpayReadiness, wxpayOrder, wxpayQuery, wxpayRepay,
+    refundApply, refundCancel, refundMine,
+    tripEnrollment, tripRoster, carpoolJoin, carpoolRoster,
     list, get, create, update, remove,
     signInWithWechat, signOut, uploadImages, uploadAvatar, removeImage, signedUrls, signedUrlsWithThumb,
 };
