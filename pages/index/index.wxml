@@ -69,7 +69,13 @@
             <view class="chip-row">
                 <text class="chip">{{item.kindText}}</text>
                 <text class="chip chip-muted">{{item.transport}}</text>
-                <text class="chip chip-muted">余 {{item.seats}} 位</text>
+                <text class="chip chip-muted">可拼 {{item.seats}} 人</text>
+            </view>
+            <view class="enroll-progress">
+                <view class="enroll-track" wx:if="{{!item.enroll.unlimited}}">
+                    <view class="enroll-fill enroll-fill--{{item.enroll.tone}}" style="width: {{item.enroll.percent}}%"></view>
+                </view>
+                <text class="enroll-count">{{item.enroll.text}}</text>
             </view>
             <view class="info-grid">
                 <view class="info-cell">

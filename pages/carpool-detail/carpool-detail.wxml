@@ -19,6 +19,12 @@
                 <text class="chip chip-muted">{{post.transport}}</text>
                 <text class="chip chip-muted">可拼 {{post.seats}} 人</text>
             </view>
+            <view class="enroll-progress">
+                <view class="enroll-track" wx:if="{{!post.enroll.unlimited}}">
+                    <view class="enroll-fill enroll-fill--{{post.enroll.tone}}" style="width: {{post.enroll.percent}}%"></view>
+                </view>
+                <text class="enroll-count">{{post.enroll.text}}</text>
+            </view>
             <view class="divider"></view>
             <view class="info-row">
                 <image class="ico" src="/assets/ico-clock.png" mode="aspectFit" />

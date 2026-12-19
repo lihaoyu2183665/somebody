@@ -82,6 +82,25 @@ async function syncTripEnrollment(rows) {
     return rows;
 }
 
+// 滑雪搭子列表/详情附带报名人数，供卡片人数进度条展示。
+// 统计口径与详情页头像墙 totalPeople 完全一致：每条报名的 seats 至少算 1 人后求和；
+// 只返回数字，不泄露任何报名人隐私；批量查询避免 N+1。
+async function syncCarpoolEnrollment(rows) {
+    if (!rows || !rows.length) return rows;
+    const ids = Array.from(new Set(rows.map(r => r.id).filter(v => v !== undefined && v !== null)));
+    if (!ids.length) return rows;
+    const placeholders = ids.map(() => '?').join(',');
+    const [counts] = await pool.execute(
+        `SELECT post_id, COALESCE(SUM(GREATEST(1, COALESCE(seats, 0))),0) AS enrolled
+         FROM carpool_signups WHERE post_id IN (${placeholders}) GROUP BY post_id`,
+        ids,
+    );
+    const enrolledByPost = {};
+    counts.forEach(c => { enrolledByPost[c.post_id] = Number(c.enrolled) || 0; });
+    rows.forEach(r => { r.enrolled = enrolledByPost[r.id] || 0; });
+    return rows;
+}
+
 // 把前端 filters 数组转成 SQL，列名白名单校验防注入。
 function buildFilters(filters) {
     const clauses = [];
@@ -123,6 +142,7 @@ router.get('/:table', async (req, res) => {
         let shaped = normalizeRows(rows).map(row => policy.projectRow(table, row, req.access));
         if (table === 'coaches') shaped = await syncCoachAvatars(shaped);
         if (table === 'trip_activities') shaped = await syncTripEnrollment(shaped);
+        if (table === 'carpool_posts') shaped = await syncCarpoolEnrollment(shaped);
         return res.json(ok(shaped));
     } catch (e) {
         return res.json(fail(e.message));
@@ -140,6 +160,7 @@ router.get('/:table/:id', async (req, res) => {
         const shaped = policy.projectRow(table, row, req.access);
         if (table === 'coaches') await syncCoachAvatars([shaped]);
         if (table === 'trip_activities') await syncTripEnrollment([shaped]);
+        if (table === 'carpool_posts') await syncCarpoolEnrollment([shaped]);
         return res.json(ok(shaped));
     } catch (e) {
         return res.json(fail(e.message));

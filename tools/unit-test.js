@@ -1189,6 +1189,18 @@ assert.deepStrictEqual(
         && themeStyle.indexOf('.upcoming-cover') >= 0
         && themeStyle.indexOf('.section-head') >= 0,
         'global style defines 正在发生 horizontal activity card');
+    // 滑雪搭子同步人数进度：列表卡片与详情页都复用全局进度条，分母用发布时的可拼人数。
+    check(homeJsUp.indexOf('enroll: ui.enrollmentProgress(row.enrolled, row.seats)') >= 0
+        && homeViewUp.indexOf('style="width: {{item.enroll.percent}}%"') >= 0
+        && homeViewUp.indexOf('{{item.enroll.text}}') >= 0
+        && homeViewUp.indexOf('可拼 {{item.seats}} 人') >= 0,
+        'carpool list cards render enrollment progress from backend enrolled count');
+    const carpoolProgressJs = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.js'), 'utf8');
+    const carpoolProgressView = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.wxml'), 'utf8');
+    check(carpoolProgressJs.indexOf('enroll: ui.enrollmentProgress(raw.enrolled, raw.seats)') >= 0
+        && carpoolProgressView.indexOf('style="width: {{post.enroll.percent}}%"') >= 0
+        && carpoolProgressView.indexOf('{{post.enroll.text}}') >= 0,
+        'carpool detail renders enrollment progress while roster stays private');
 
     const walk = (dir, out) => {
         fs.readdirSync(dir, { withFileTypes: true }).forEach(entry => {

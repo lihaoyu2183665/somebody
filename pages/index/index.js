@@ -44,6 +44,9 @@ Page({
             resortText: row.resort || '待定',
             ownerText: row.owner_name || '雪友',
             feeShort: ui.shortText(row.fee_rule || '费用面议', 18),
+            // 搭子进度与活动卡片同口径：已报名人数由后端按报名记录批量附带，
+            // 分母用发布时填的「可拼人数」，与详情页报名人数统计一致。
+            enroll: ui.enrollmentProgress(row.enrolled, row.seats),
         }));
         this.setData({ all: rows, loading: false, upcoming: this.buildUpcoming(activityResult, optionResult) });
         this.applyFilter();

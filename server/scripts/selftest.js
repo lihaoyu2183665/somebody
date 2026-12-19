@@ -837,6 +837,12 @@ check(dataRouteSrc.indexOf('async function syncTripEnrollment') >= 0
     && dataRouteSrc.indexOf("if (table === 'trip_activities') shaped = await syncTripEnrollment(shaped)") >= 0
     && dataRouteSrc.indexOf("if (table === 'trip_activities') await syncTripEnrollment([shaped])") >= 0,
     '活动人数进度：活动列表与单条批量附带 enrolled（按 quantity 求和，与详情页同口径），无 N+1');
+check(dataRouteSrc.indexOf('async function syncCarpoolEnrollment') >= 0
+    && dataRouteSrc.indexOf('COALESCE(SUM(GREATEST(1, COALESCE(seats, 0))),0) AS enrolled') >= 0
+    && dataRouteSrc.indexOf('FROM carpool_signups WHERE post_id IN') >= 0
+    && dataRouteSrc.indexOf("if (table === 'carpool_posts') shaped = await syncCarpoolEnrollment(shaped)") >= 0
+    && dataRouteSrc.indexOf("if (table === 'carpool_posts') await syncCarpoolEnrollment([shaped])") >= 0,
+    '搭子人数进度：搭子列表与单条批量附带 enrolled（每条报名至少 1 人求和，与头像墙同口径），无 N+1');
 check(dataRouteSrc.indexOf("if (table === 'coaches' && !req.access.isAdmin)") >= 0
     && dataRouteSrc.indexOf("patch.review_status = 'pending'") >= 0
     && dataRouteSrc.indexOf('patch.review_note = null') >= 0

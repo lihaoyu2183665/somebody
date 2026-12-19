@@ -118,6 +118,8 @@ Page({
             contactText: raw.contact || '报名后与发起人联系',
             ownerText: raw.owner_name || '雪友',
             createdText: createdText(raw.created_at),
+            // 报名人数进度对所有访客可见，人员名单仍仅限发起人/管理员。
+            enroll: ui.enrollmentProgress(raw.enrolled, raw.seats),
         });
 
         let wallAvatars = [];
