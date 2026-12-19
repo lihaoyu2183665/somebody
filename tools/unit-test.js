@@ -518,6 +518,14 @@ assert.deepStrictEqual(
     check(mineSource.indexOf('/pages/members/members') >= 0, 'admin members entry');
     check(mineSource.indexOf('my-records?tab=${tab}') >= 0, 'stat quick link');
     check(mineView.indexOf('bindtap="onStat"') >= 0, 'stat cells tappable');
+    check(mineView.indexOf('data-tab="roster"') >= 0 && mineView.indexOf('参团记录') >= 0
+        && mineView.indexOf('data-tab="orders"') >= 0 && mineView.indexOf('订单管理') >= 0
+        && mineView.indexOf('参团订单') < 0, 'mine stats split into roster and orders');
+    check(mineSource.indexOf('roster: count(orders)') >= 0
+        && mineSource.indexOf("orders.data.filter(row => row.payment_status !== 'paid').length") >= 0
+        && recordsSource.indexOf("this.data.tab === 'roster' || this.data.tab === 'orders'") >= 0
+        && recordsSource.indexOf("records.data.filter(row => row.payment_status !== 'paid')") >= 0,
+        'roster counts all signups, orders lists unpaid only');
     check(mineView.indexOf('style="color:{{roleColor}}"') >= 0, 'mine role color');
     check(memberEditSource.indexOf('uploadAvatar') >= 0 && memberEditSource.indexOf('onPickPreset') >= 0, 'avatar editor wired');
     check(memberEditView.indexOf('系统头像') < 0 && memberEditView.indexOf('系统文字头像') < 0

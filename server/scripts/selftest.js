@@ -512,6 +512,22 @@ check(skiDetailJs.indexOf('onSaveOriginal') >= 0
 const indexJs = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'index', 'index.js'), 'utf8');
 const mineWxml = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'mine', 'mine.wxml'), 'utf8');
 check(indexJs.indexOf('onSkiMaps') < 0 && mineWxml.indexOf('onSkiMaps') >= 0, '雪场图入口仅在「我的」页，首页无入口');
+// 「我的」页统计入口拆分：参团订单一格拆为参团记录（自己全部报名）+订单管理（仅待支付）。
+const mineJs = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'mine', 'mine.js'), 'utf8');
+check(mineWxml.indexOf('data-tab="roster"') >= 0 && mineWxml.indexOf('参团记录') >= 0
+    && mineWxml.indexOf('data-tab="orders"') >= 0 && mineWxml.indexOf('订单管理') >= 0
+    && mineWxml.indexOf('参团订单') < 0
+    && mineJs.indexOf('roster: 0, orders: 0') >= 0
+    && mineJs.indexOf('roster: count(orders)') >= 0
+    && mineJs.indexOf("orders.data.filter(row => row.payment_status !== 'paid').length") >= 0,
+    '我的页统计入口拆分为参团记录(全部报名)与订单管理(仅待支付)');
+check(recordsJs.indexOf("'posts', 'signups', 'roster', 'orders', 'bookings'") >= 0
+    && recordsJs.indexOf("this.data.tab === 'roster' || this.data.tab === 'orders'") >= 0
+    && recordsJs.indexOf("records.data.filter(row => row.payment_status !== 'paid')") >= 0
+    && recordsJs.indexOf('item.showRepay') >= 0
+    && recordsWxml.indexOf('data-value="roster"') >= 0 && recordsWxml.indexOf('参团记录') >= 0
+    && recordsWxml.indexOf('data-value="orders"') >= 0 && recordsWxml.indexOf('订单管理') >= 0,
+    '我的记录页新增参团记录(全部只读)与订单管理(仅待支付可继续支付)两个 tab');
 
 check(compose.indexOf('mysql:8.0') >= 0, 'Compose 含 MySQL');
 check(compose.indexOf('nginx:alpine') >= 0, 'Compose 含 Nginx');

@@ -32,9 +32,13 @@
                     <text class="stat-num">{{stats.signups}}</text>
                     <text class="stat-label">拼车报名 ›</text>
                 </view>
+                <view class="stat-cell" hover-class="stat-cell-hover" data-tab="roster" bindtap="onStat">
+                    <text class="stat-num">{{stats.roster}}</text>
+                    <text class="stat-label">参团记录 ›</text>
+                </view>
                 <view class="stat-cell" hover-class="stat-cell-hover" data-tab="orders" bindtap="onStat">
                     <text class="stat-num">{{stats.orders}}</text>
-                    <text class="stat-label">参团订单 ›</text>
+                    <text class="stat-label">订单管理 ›</text>
                 </view>
                 <view class="stat-cell" hover-class="stat-cell-hover" data-tab="bookings" bindtap="onStat">
                     <text class="stat-num">{{stats.bookings}}</text>

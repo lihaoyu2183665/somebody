@@ -48,7 +48,7 @@ Page({
     },
 
     onLoad(options) {
-        const tabs = ['posts', 'signups', 'orders', 'bookings'];
+        const tabs = ['posts', 'signups', 'roster', 'orders', 'bookings'];
         if (options && tabs.indexOf(options.tab) >= 0) {
             this.setData({ tab: options.tab });
         }
@@ -120,7 +120,9 @@ Page({
                 path: row.post_id ? `/pages/carpool-detail/carpool-detail?id=${row.post_id}` : '',
                 editPath: '',
             }));
-        } else if (this.data.tab === 'orders') {
+        } else if (this.data.tab === 'roster' || this.data.tab === 'orders') {
+            // 参团记录：自己全部报名订单（含已付款，只读）；订单管理：仅待支付订单（可继续支付/取消）。
+            const isManage = this.data.tab === 'orders';
             const [records, trips] = await Promise.all([
                 api.list('trip_orders', { filters: ownerFilter, limit: 100 }),
                 api.list('trip_activities', { limit: 100 }),
@@ -131,11 +133,12 @@ Page({
             }
             const lookup = {};
             (trips.error ? [] : trips.data).forEach(row => { lookup[row.id] = row; });
-            list = records.data.map(row => ({
+            const rows = isManage ? records.data.filter(row => row.payment_status !== 'paid') : records.data;
+            list = rows.map(row => ({
                 key: `order-${row.id}`,
                 id: row.id,
                 table: 'trip_orders',
-                typeText: '参团订单',
+                typeText: isManage ? '订单管理' : '参团记录',
                 title: (lookup[row.trip_id] && lookup[row.trip_id].title) || '活动已删除',
                 sub: `${row.option_name || '标准档'} · ${row.quantity} 份 · 合计 ¥${ui.money(row.amount)}`,
                 statusText: ui.statusLabel(row.status),
@@ -172,6 +175,15 @@ Page({
                 editPath: '',
             }));
         }
+        // 统一计算展示标志，避免 WXML 里写复杂条件表达式。
+        // 参团记录（roster）：只读台账，显示支付状态但不提供继续支付/取消。
+        // 订单管理（orders）：仅待支付，提供继续支付与取消。
+        list.forEach(item => {
+            const isOrderView = item.table === 'trip_orders';
+            item.showPayment = isOrderView;
+            item.showRepay = isOrderView && this.data.tab === 'orders' && !item.isPaid;
+            item.showCancel = isOrderView ? (this.data.tab === 'orders' && !item.isPaid) : true;
+        });
         this.setData({ list, loading: false });
     },
 

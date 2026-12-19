@@ -10,7 +10,8 @@
     <view class="filters">
         <view class="filter-item {{tab === 'posts' ? 'filter-on' : ''}}" data-value="posts" bindtap="onTab">我的发布</view>
         <view class="filter-item {{tab === 'signups' ? 'filter-on' : ''}}" data-value="signups" bindtap="onTab">拼车报名</view>
-        <view class="filter-item {{tab === 'orders' ? 'filter-on' : ''}}" data-value="orders" bindtap="onTab">参团订单</view>
+        <view class="filter-item {{tab === 'roster' ? 'filter-on' : ''}}" data-value="roster" bindtap="onTab">参团记录</view>
+        <view class="filter-item {{tab === 'orders' ? 'filter-on' : ''}}" data-value="orders" bindtap="onTab">订单管理</view>
         <view class="filter-item {{tab === 'bookings' ? 'filter-on' : ''}}" data-value="bookings" bindtap="onTab">约课预约</view>
     </view>
 
@@ -34,18 +35,18 @@
             <view class="chip-row">
                 <text class="chip chip-muted">{{item.typeText}}</text>
                 <text class="chip {{item.reviewText === '已通过' ? 'chip-ok' : 'chip-warn'}}" wx:if="{{tab === 'posts'}}">{{item.reviewText}}</text>
-                <text class="chip {{item.paymentTone}}" wx:if="{{tab === 'orders'}}">{{item.paymentText}}</text>
+                <text class="chip {{item.paymentTone}}" wx:if="{{item.showPayment}}">{{item.paymentText}}</text>
             </view>
             <text class="card-desc" wx:if="{{item.reviewNote}}">审核意见：{{item.reviewNote}}</text>
-            <text class="card-desc" wx:if="{{tab === 'orders' && item.outTradeNo}}">业务单号：{{item.outTradeNo}}</text>
+            <text class="card-desc" wx:if="{{item.showPayment && item.outTradeNo}}">业务单号：{{item.outTradeNo}}</text>
             <text class="card-desc">{{item.sub}}</text>
             <view class="card-foot">
                 <text class="muted">{{item.timeText}}</text>
                 <view class="card-actions">
-                    <button class="btn btn-primary btn-sm" wx:if="{{tab === 'orders' && !item.isPaid}}" data-id="{{item.id}}" bindtap="onRepay">继续支付</button>
+                    <button class="btn btn-primary btn-sm" wx:if="{{item.showRepay}}" data-id="{{item.id}}" bindtap="onRepay">继续支付</button>
                     <button class="btn btn-plain btn-sm" data-path="{{item.path}}" bindtap="onOpen">查看</button>
                     <button class="btn btn-ghost btn-sm" wx:if="{{item.editPath}}" data-path="{{item.editPath}}" bindtap="onEdit">编辑</button>
-                    <button class="btn btn-danger btn-sm" wx:if="{{tab !== 'orders' || !item.isPaid}}" data-id="{{item.id}}" data-table="{{item.table}}" bindtap="onRemove">{{tab === 'posts' ? '删除' : '取消'}}</button>
+                    <button class="btn btn-danger btn-sm" wx:if="{{item.showCancel}}" data-id="{{item.id}}" data-table="{{item.table}}" bindtap="onRemove">{{tab === 'posts' ? '删除' : '取消'}}</button>
                 </view>
             </view>
         </view>
