@@ -1904,6 +1904,9 @@ assert.deepStrictEqual(
         && adminStyleRefund.indexOf('font-weight: 600') >= 0
         && adminStyleRefund.indexOf('box-shadow: 0 4rpx 12rpx rgba(61, 120, 168, 0.28)') >= 0,
         '审核中心主分类栏：独立样式与下方状态筛选拉开层级');
+    check(adminStyleRefund.indexOf('flex-wrap: nowrap') >= 0
+        && adminStyleRefund.indexOf('.filters-primary .filter-item:last-child') >= 0,
+        '审核中心主分类栏：四个页签等分强制一行不换行');
 
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像同步会员资料、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、退款审核闭环、合规断言`);
 })().catch(error => {
