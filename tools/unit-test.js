@@ -522,8 +522,8 @@ assert.deepStrictEqual(
         && mineView.indexOf('data-tab="orders"') >= 0 && mineView.indexOf('订单管理') >= 0
         && mineView.indexOf('参团记录') < 0 && mineView.indexOf('参团订单') < 0,
         'mine stats split into participation records and orders');
-    check(mineSource.indexOf('roster: count(orders)') >= 0
-        && mineSource.indexOf('orders: count(orders)') >= 0
+    check(/roster:\s*count\(results\[5\]\)/.test(mineSource)
+        && /orders:\s*count\(results\[5\]\)/.test(mineSource)
         && recordsSource.indexOf("this.data.tab === 'roster' || this.data.tab === 'orders'") >= 0
         && recordsSource.indexOf("const rows = records.data;") >= 0,
         'both participation records and orders list all signups');

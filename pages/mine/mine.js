@@ -80,7 +80,9 @@ Page({
             const ownerFilter = [{ column: 'owner_id', value: uid }];
             let stats = EMPTY_STATS;
             if (access.canView) {
-                const [posts, trips, gears, coach, signups, orders, bookings] = await Promise.all([
+                // 用索引取值而非数组解构，避免 SWC 注入 _sliced_to_array/_array_with_holes
+                // 辅助模块（开发者工具 3.18.2 增量编译时该模块表丢失会导致 mine 页报错）。
+                const results = await Promise.all([
                     api.list('carpool_posts', { filters: ownerFilter, limit: 100 }),
                     api.list('trip_activities', { filters: ownerFilter, limit: 100 }),
                     api.list('gear_items', { filters: ownerFilter, limit: 100 }),
@@ -91,12 +93,12 @@ Page({
                 ]);
                 const count = result => (result.error ? 0 : result.data.length);
                 stats = {
-                    posts: count(posts) + count(trips) + count(gears) + count(coach),
-                    signups: count(signups),
+                    posts: count(results[0]) + count(results[1]) + count(results[2]) + count(results[3]),
+                    signups: count(results[4]),
                     // 参与记录与订单管理均展示自己全部订单，口径一致。
-                    roster: count(orders),
-                    orders: count(orders),
-                    bookings: count(bookings),
+                    roster: count(results[5]),
+                    orders: count(results[5]),
+                    bookings: count(results[6]),
                 };
             }
             const name = (member && member.display_name) || (session.user && session.user.name) || '雪友';

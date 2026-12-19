@@ -518,8 +518,8 @@ check(mineWxml.indexOf('data-tab="roster"') >= 0 && mineWxml.indexOf('参与记�
     && mineWxml.indexOf('data-tab="orders"') >= 0 && mineWxml.indexOf('订单管理') >= 0
     && mineWxml.indexOf('参团记录') < 0 && mineWxml.indexOf('参团订单') < 0
     && mineJs.indexOf('roster: 0, orders: 0') >= 0
-    && mineJs.indexOf('roster: count(orders)') >= 0
-    && mineJs.indexOf('orders: count(orders)') >= 0,
+    && /roster:\s*count\(results\[5\]\)/.test(mineJs)
+    && /orders:\s*count\(results\[5\]\)/.test(mineJs),
     '我的页统计入口拆分为参与记录(全部报名)与订单管理(全部订单)');
 check(recordsJs.indexOf("this.data.tab === 'roster' || this.data.tab === 'orders'") >= 0
     && recordsJs.indexOf('const rows = records.data;') >= 0
