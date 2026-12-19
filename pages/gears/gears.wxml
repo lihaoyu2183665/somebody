@@ -41,8 +41,8 @@
                     <text class="gear-title">{{item.title}}</text>
                     <text class="gear-sub">{{item.category}} · {{item.conditionText}}</text>
                     <view class="chip-row">
-                        <text class="chip">{{item.statusText}}</text>
-                        <text class="chip chip-muted">{{item.tradePlaceText}}</text>
+                        <text class="status-tag status-tag--{{item.statusTone}}">{{item.statusText}}</text>
+                        <text class="status-tag status-tag--muted">{{item.tradePlaceText}}</text>
                     </view>
                 </view>
             </view>

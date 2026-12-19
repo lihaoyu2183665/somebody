@@ -33,6 +33,7 @@ Page({
         const rows = guard.approvedOnly(result.data).map(row => Object.assign({}, row, {
             kindText: ui.kindLabel(row.kind),
             statusText: ui.statusLabel(row.status),
+            statusTone: ui.statusTone(row.status),
             isOpen: row.status === 'open',
             resortText: row.resort || '待定',
             ownerText: row.owner_name || '雪友',

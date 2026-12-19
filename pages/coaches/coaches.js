@@ -52,6 +52,7 @@ Page({
                 specialtiesText: ui.shortText(row.specialties || '擅长双板 / 单板教学', 46),
                 priceText: ui.money(row.price_per_hour),
                 statusText: ui.statusLabel(row.status),
+                statusTone: ui.statusTone(row.status),
             });
         }));
         // 待审核 / 驳回的资料自己可见，但不会出现在对外列表中。

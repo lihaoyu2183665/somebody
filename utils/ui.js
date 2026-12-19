@@ -84,6 +84,20 @@ function statusLabel(value) {
     return map[value] || value || '正常';
 }
 
+// 状态语义色：coral 珊瑚=进行中/可操作（暖色强调，核心状态），blue 淡蓝=中性进行，
+// muted 灰=已结束/暂停，danger 红=失败/驳回。供列表卡片状态标签统一使用。
+function statusTone(value) {
+    const coral = ['open', 'on_sale', 'active', 'confirmed', 'joined', 'booked'];
+    const blue = ['reserved', 'pending'];
+    const danger = ['rejected', 'failed', 'cancelled'];
+    const muted = ['full', 'closed', 'sold', 'inactive'];
+    if (coral.indexOf(value) >= 0) return 'coral';
+    if (blue.indexOf(value) >= 0) return 'blue';
+    if (danger.indexOf(value) >= 0) return 'danger';
+    if (muted.indexOf(value) >= 0) return 'muted';
+    return 'blue';
+}
+
 function reviewLabel(value) {
     const map = {
         pending: '待审核',
@@ -297,6 +311,7 @@ module.exports = {
     levelLabel,
     kindLabel,
     statusLabel,
+    statusTone,
     reviewLabel,
     memberStatusLabel,
     roleLabel,

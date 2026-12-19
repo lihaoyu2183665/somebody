@@ -34,6 +34,7 @@ Page({
         const rows = guard.approvedOnly(result.data).map(row => Object.assign({}, row, {
             conditionText: row.condition_type === 'new' ? '全新' : '二手闲置',
             statusText: ui.statusLabel(row.status),
+            statusTone: ui.statusTone(row.status),
             priceText: ui.money(row.price),
             originalText: row.original_price ? ui.money(row.original_price) : '',
             tradePlaceText: row.trade_place || '面交',

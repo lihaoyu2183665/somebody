@@ -67,6 +67,7 @@ Page({
             const degraded = false;
             return Object.assign({}, row, {
                 statusText: ui.statusLabel(row.status),
+                statusTone: ui.statusTone(row.status),
                 isOpen: row.status === 'open',
                 resortText: row.resort || '待定',
                 priceText: lowest === null ? '价格待定' : `¥${ui.money(lowest)}`,

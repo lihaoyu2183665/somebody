@@ -24,14 +24,13 @@
         <view class="card" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="onOpen">
             <view class="card-head">
                 <text class="card-title">{{item.title}}</text>
-                <text class="tag-official" wx:if="{{item.isOpen}}">报名中</text>
-                <text class="chip chip-muted" wx:else>{{item.statusText}}</text>
+                <text class="status-tag status-tag--{{item.statusTone}}">{{item.statusText}}</text>
             </view>
             <view class="chip-row">
-                <text class="tag-official" wx:if="{{item.is_official}}">俱乐部官方</text>
-                <text class="chip chip-muted" wx:else>俱乐部活动</text>
-                <text class="chip chip-muted">{{item.transport}}</text>
-                <text class="chip chip-muted">限 {{item.capacity}} 人</text>
+                <text class="status-tag status-tag--coral" wx:if="{{item.is_official}}">俱乐部官方</text>
+                <text class="status-tag status-tag--muted" wx:else>俱乐部活动</text>
+                <text class="status-tag status-tag--muted">{{item.transport}}</text>
+                <text class="status-tag status-tag--muted">限 {{item.capacity}} 人</text>
             </view>
             <view class="info-grid">
                 <view class="info-cell">

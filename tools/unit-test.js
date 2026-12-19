@@ -1106,6 +1106,40 @@ assert.deepStrictEqual(
         'tab icons, page icons and hero art are drawn in muted blue');
     eq(ui.ROLE_COLORS.admin, '#B23A32', 'admin red role color stays semantic');
     eq(ui.ROLE_COLORS.coach, '#2F6FB0', 'coach blue role color stays semantic');
+
+    // 卡片状态标签统一：珊瑚=进行中/可操作，淡蓝=中性，灰=结束/暂停，红=失败/驳回。
+    eq(ui.statusTone('open'), 'coral', 'open activity is coral');
+    eq(ui.statusTone('on_sale'), 'coral', 'on-sale gear is coral');
+    eq(ui.statusTone('active'), 'coral', 'active coach is coral');
+    eq(ui.statusTone('reserved'), 'blue', 'reserved is neutral blue');
+    eq(ui.statusTone('full'), 'muted', 'full is muted');
+    eq(ui.statusTone('closed'), 'muted', 'closed is muted');
+    eq(ui.statusTone('rejected'), 'danger', 'rejected is danger red');
+    eq(ui.statusTone('unknown'), 'blue', 'unknown status defaults to blue');
+    check(themeStyle.indexOf('.status-tag {') >= 0
+        && themeStyle.indexOf('.status-tag::before') >= 0
+        && themeStyle.indexOf('.status-tag--coral') >= 0
+        && themeStyle.indexOf('.status-tag--blue') >= 0
+        && themeStyle.indexOf('.status-tag--muted') >= 0
+        && themeStyle.indexOf('.status-tag--danger') >= 0
+        && themeStyle.indexOf('.btn-coral') >= 0
+        && themeStyle.indexOf('#C25E45') >= 0
+        && themeStyle.indexOf('#C96A50') >= 0,
+        'global style defines unified status tags with coral accent and core button');
+    const cardListPages = [
+        ['pages/index/index', 'isOpen'],
+        ['pages/activity-list/activity-list', 'isOpen'],
+        ['pages/coaches/coaches', 'statusText'],
+        ['pages/gears/gears', 'statusText'],
+    ];
+    cardListPages.forEach(([base]) => {
+        const js = fs.readFileSync(path.join(root, base + '.js'), 'utf8');
+        const view = fs.readFileSync(path.join(root, base + '.wxml'), 'utf8');
+        check(js.indexOf('statusTone: ui.statusTone(row.status)') >= 0
+            && view.indexOf('status-tag status-tag--{{item.statusTone}}') >= 0,
+            base + ' renders unified status tag with semantic tone');
+    });
+
     const walk = (dir, out) => {
         fs.readdirSync(dir, { withFileTypes: true }).forEach(entry => {
             const full = path.join(dir, entry.name);

@@ -38,19 +38,19 @@
                 <view class="coach-info">
                     <view class="row between">
                         <text class="card-title">{{item.name}}</text>
-                        <text class="chip chip-muted" wx:if="{{item.isMine}}">我发布的</text>
+                        <text class="status-tag status-tag--muted" wx:if="{{item.isMine}}">我发布的</text>
                     </view>
                     <text class="gear-sub">{{item.titleText}}</text>
                     <view class="chip-row">
-                        <text class="chip">{{item.resortText}}</text>
-                        <text class="chip chip-muted">{{item.yearsText}}</text>
+                        <text class="status-tag status-tag--blue">{{item.resortText}}</text>
+                        <text class="status-tag status-tag--muted">{{item.yearsText}}</text>
                     </view>
                 </view>
             </view>
             <text class="card-desc">{{item.specialtiesText}}</text>
             <view class="card-foot">
                 <text class="price">¥{{item.priceText}}<text class="price-unit"> / 课时</text></text>
-                <text class="muted">{{item.statusText}}</text>
+                <text class="status-tag status-tag--{{item.statusTone}}">{{item.statusText}}</text>
             </view>
         </view>
     </view>
