@@ -1243,32 +1243,34 @@ assert.deepStrictEqual(
         && themeStyle.indexOf('rgba(123, 97, 201, 0.6)') >= 0
         && themeStyle.indexOf('rgba(194, 94, 69, 0.6)') >= 0,
         'each achievement frame breathes in its own accent color');
-    // 管理员专属框：写实火焰环 CDN 图片（中间镂空、顶部火苗、四周火星），
-    // 用 ::before 铺满头像框，配轻微缩放+摆动跳动动画；::after 内垫圈置透明。
-    const FLAME_CDN = 'https://www.xueliski.top/assets/frame-flame.png';
+    // 管理员专属框：冰晶羽翼框 CDN 图片（底部「雪狸Ski」立体字、银白羽翼与浪花），
+    // 用 ::before 铺满头像框，配轻微缩放+摆动漂移动画；::after 内垫圈置透明。
+    const ICE_CDN = 'https://www.xueliski.top/assets/frame-admin-ice.png';
     check(themeStyle.indexOf('.frame-admin::before') >= 0
-        && themeStyle.indexOf(FLAME_CDN) >= 0
-        && /\.frame-admin::before\s*\{[^}]*background:\s*url\('https:\/\/www\.xueliski\.top\/assets\/frame-flame\.png'\)/.test(themeStyle)
+        && themeStyle.indexOf(ICE_CDN) >= 0
+        && /\.frame-admin::before\s*\{[^}]*background:\s*url\('https:\/\/www\.xueliski\.top\/assets\/frame-admin-ice\.png'\)/.test(themeStyle)
+        && /\.frame-admin::before\s*\{[^}]*inset:\s*-90rpx/.test(themeStyle)
         && /\.frame-admin::after\s*\{[^}]*background:\s*transparent/.test(themeStyle)
         && themeStyle.indexOf('@keyframes frame-flame-base') >= 0
-        && themeStyle.indexOf('@keyframes frame-flame-flicker') >= 0
-        && themeStyle.indexOf('animation: frame-flame-base') >= 0
+        && themeStyle.indexOf('@keyframes frame-ice-shine') >= 0
+        && themeStyle.indexOf('animation: frame-ice-shine') >= 0
         && /\.frame-admin::before\s*\{[^}]*z-index:\s*3/.test(themeStyle),
-        'admin-only frame uses a realistic hollow fire-ring CDN image layered above the avatar');
-    // 火焰环图片必须抠成透明、体积受控（主包内资源总量限制），本地 cdn 备份存在。
-    const flameImg = path.join(root, 'assets/cdn/frame-flame.png');
-    check(fs.existsSync(flameImg) && fs.statSync(flameImg).size < 200 * 1024,
-        'fire ring image exists in cdn backup and stays under 200KB');
-    const flamePng = fs.readFileSync(flameImg);
-    check(flamePng.readUInt32BE(0) === 0x89504e47 && flamePng[25] === 6,
-        'fire ring PNG has an alpha channel so the black background is cut out');
-    // 头像墙版覆盖 glow 蓝环，改用同一张火焰图；卡片内 inset 收小避免溢出。
-    check(/\.avatar-frame-glow\.frame-admin::before\s*\{[^}]*frame-flame\.png/.test(themeStyle)
+        'admin-only frame uses an icy winged emblem CDN image layered above the avatar');
+    // 冰晶框图必须抠成透明、体积受控（主包内资源总量限制），本地 cdn 备份存在。
+    const iceImg = path.join(root, 'assets/cdn/frame-admin-ice.png');
+    check(fs.existsSync(iceImg) && fs.statSync(iceImg).size < 200 * 1024,
+        'ice emblem image exists in cdn backup and stays under 200KB');
+    const icePng = fs.readFileSync(iceImg);
+    check(icePng.readUInt32BE(0) === 0x89504e47 && icePng[25] === 6,
+        'ice emblem PNG has an alpha channel so the black background is cut out');
+    // 头像墙版覆盖 glow 蓝环，改用同一张冰晶框图；卡片内 inset 收小避免溢出。
+    check(/\.avatar-frame-glow\.frame-admin::before\s*\{[^}]*frame-admin-ice\.png/.test(themeStyle)
+        && /\.avatar-frame-glow\.frame-admin::before\s*\{[^}]*inset:\s*-90rpx/.test(themeStyle)
         && /\.avatar-frame-glow\.frame-admin::before\s*\{[^}]*z-index:\s*3/.test(themeStyle)
         && /\.avatar-frame-glow\.frame-admin::after\s*\{[^}]*background:\s*transparent/.test(themeStyle),
-        'roster admin frame overrides glow blue ring with the same fire image above the avatar');
+        'roster admin frame overrides glow blue ring with the same ice image above the avatar');
     check(/\.frame-option\s+\.frame-admin::before\s*\{[^}]*inset:\s*-12rpx/.test(themeStyle),
-        'compact achievement cards shrink fire ring inset to avoid overflow');
+        'compact achievement cards shrink ice emblem inset to avoid overflow');
     // 成就头像框卡片：五款在一行紧凑排列，头像缩小、描述收起、状态单行省略。
     const frameGridMatch = /\.frame-grid\s*\{[^}]*flex-wrap:\s*nowrap/.test(themeStyle);
     const frameOptionMatch = /\.frame-option\s*\{[^}]*flex:\s*1/.test(themeStyle);

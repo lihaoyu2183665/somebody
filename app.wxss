@@ -971,20 +971,20 @@ page {
     box-shadow: inset 0 0 0 2rpx rgba(194, 94, 69, 0.45);
 }
 
-/* 管理员专属框：写实火焰环（CDN 图片，中间镂空、顶部火苗窜高、四周火星），
-   与四款渐变圆环框明显区分。图片作 ::before 铺满头像框，轻微缩放+摆动模拟燃烧跳动；
-   火焰环 z-index 高于头像（头像 z-index:2），让火苗舔到头像边缘；图片中间镂空透明，头像仍可见。 */
+/* 管理员专属框：冰晶羽翼框（CDN 图片，底部「雪狸Ski」立体字、银白羽翼与浪花、顶部水晶），
+   与四款渐变圆环框明显区分。图片作 ::before 铺满头像框，轻微缩放+摆动模拟冰晶微光；
+   框体 z-index 高于头像（头像 z-index:2），下部盾牌自然遮住头像下缘；图片中间镂空透明，头像仍可见。 */
 .frame-admin {
-    animation: frame-flame-flicker 1.4s ease-in-out infinite alternate;
+    animation: frame-ice-shine 2.4s ease-in-out infinite alternate;
 }
 
 .frame-admin::before {
-    inset: -26rpx;
+    inset: -90rpx;
     z-index: 3;
     border-radius: 0;
-    background: url('https://www.xueliski.top/assets/frame-flame.png') center / contain no-repeat;
+    background: url('https://www.xueliski.top/assets/frame-admin-ice.png') center / contain no-repeat;
     box-shadow: none;
-    animation: frame-flame-base 1.4s ease-in-out infinite alternate;
+    animation: frame-flame-base 2.4s ease-in-out infinite alternate;
 }
 
 .frame-admin::after {
@@ -1020,15 +1020,15 @@ page {
     box-shadow: 0 0 24rpx 8rpx rgba(194, 94, 69, 0.5);
 }
 
-/* 头像墙火焰版：覆盖 glow 的蓝色环，改用同一张写实火焰环图，
+/* 头像墙冰晶版：覆盖 glow 的蓝色环，改用同一张冰晶羽翼框图，
    抵消 .avatar-frame-glow::before 的 inset/-12rpx 与蓝环背景。 */
 .avatar-frame-glow.frame-admin::before {
-    inset: -26rpx;
+    inset: -90rpx;
     z-index: 3;
     border-radius: 0;
-    background: url('https://www.xueliski.top/assets/frame-flame.png') center / contain no-repeat;
+    background: url('https://www.xueliski.top/assets/frame-admin-ice.png') center / contain no-repeat;
     box-shadow: none;
-    animation: frame-flame-base 1.4s ease-in-out infinite alternate;
+    animation: frame-flame-base 2.4s ease-in-out infinite alternate;
 }
 
 .avatar-frame-glow.frame-admin::after {
@@ -1075,16 +1075,16 @@ page {
     50% { box-shadow: 0 0 34rpx 12rpx rgba(194, 94, 69, 0.6); }
 }
 
-/* 火焰环跳动：轻微缩放 + 摆动 + 明暗变化，模拟火焰燃烧的动态。 */
+/* 冰晶框漂移：轻微缩放 + 摆动 + 明暗变化，模拟冰晶悬浮微动的动态。 */
 @keyframes frame-flame-base {
-    0%, 100% { transform: scale(1) rotate(-1.5deg); opacity: 0.94; }
-    50% { transform: scale(1.05) rotate(1.5deg); opacity: 1; }
+    0%, 100% { transform: scale(1) rotate(-1.2deg); opacity: 0.96; }
+    50% { transform: scale(1.03) rotate(1.2deg); opacity: 1; }
 }
 
-/* 整个头像框外缘的火光呼吸。 */
-@keyframes frame-flame-flicker {
-    0%, 100% { box-shadow: 0 0 10rpx 2rpx rgba(255, 61, 0, 0.35); }
-    50% { box-shadow: 0 0 24rpx 7rpx rgba(255, 109, 0, 0.55); }
+/* 整个头像框外缘的冰蓝微光呼吸。 */
+@keyframes frame-ice-shine {
+    0%, 100% { box-shadow: 0 0 10rpx 2rpx rgba(126, 190, 245, 0.35); }
+    50% { box-shadow: 0 0 26rpx 8rpx rgba(150, 210, 255, 0.6); }
 }
 
 /* 成就选择卡片：资料页「成就头像框」区块。 */
