@@ -1881,6 +1881,27 @@ assert.deepStrictEqual(
         'trips category buttons navigate to activity-list page');
     check(tripView.indexOf('wx:for="{{list}}"') < 0 && tripView.indexOf('bindtap="onOpen"') < 0,
         'trips no longer renders the activity detail list');
+    // 分类入口下方报名滚动播报：胶囊条逐条轮播（昵称打码、公开可读），每条 GO 直达活动详情。
+    const apiFeedSrc = fs.readFileSync(path.join(root, 'utils/api.js'), 'utf8');
+    check(apiFeedSrc.indexOf('async function tripFeed()') >= 0
+        && apiFeedSrc.indexOf("request('/api/trips/feed')") >= 0
+        && apiFeedSrc.indexOf('tripEnrollment, tripRoster, tripFeed,') >= 0,
+        'api exposes public trip feed for activity signup broadcast');
+    check(tripLogic.indexOf('api.tripFeed()') >= 0
+        && tripLogic.indexOf('startFeedTimer()') >= 0
+        && tripLogic.indexOf('stopFeedTimer()') >= 0
+        && tripLogic.indexOf('onFeedGo()') >= 0
+        && tripLogic.indexOf('/pages/trip-detail/trip-detail?id=${item.tripId}') >= 0,
+        'trips loads signup feed, rotates entries and GO navigates to the activity');
+    check(tripView.indexOf('class="signup-feed"') >= 0
+        && tripView.indexOf('class="feed-text"') >= 0
+        && tripView.indexOf('bindtap="onFeedGo"') >= 0
+        && tripView.indexOf('{{item.text}}') >= 0,
+        'trips renders signup broadcast bar under category entries with GO button');
+    check(tripStyle.indexOf('.signup-feed') >= 0
+        && tripStyle.indexOf('.feed-go') >= 0
+        && tripStyle.indexOf('@keyframes feed-fade-in') >= 0,
+        'trips signup broadcast has capsule styling and fade-in animation');
     check(tabCfg.pages.indexOf('pages/activity-list/activity-list') >= 0,
         'activity-list page is registered in app.json');
     check(actListLogicNow.indexOf('options.category') >= 0

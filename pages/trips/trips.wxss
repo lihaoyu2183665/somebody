@@ -50,3 +50,70 @@
     color: #3D78A8;
     font-weight: 600;
 }
+
+/* 报名滚动播报：淡蓝胶囊条，左侧标签 + 中间逐条轮播文字 + 右侧 GO 直达。 */
+.signup-feed {
+    display: flex;
+    align-items: center;
+    margin: 22rpx 0 8rpx;
+    padding: 14rpx 16rpx;
+    background: #E9F3FA;
+    border: 2rpx solid #DCEAF5;
+    border-radius: 999rpx;
+    box-sizing: border-box;
+}
+
+.feed-badge {
+    flex-shrink: 0;
+    padding: 6rpx 14rpx;
+    margin-right: 14rpx;
+    border-radius: 999rpx;
+    background: #3D78A8;
+    color: #F7FBFD;
+    font-size: 20rpx;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.feed-stage {
+    flex: 1;
+    min-width: 0;
+    height: 34rpx;
+    overflow: hidden;
+}
+
+.feed-text {
+    display: block;
+    font-size: 24rpx;
+    color: #31475C;
+    line-height: 34rpx;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    animation: feed-fade-in 0.5s ease;
+}
+
+@keyframes feed-fade-in {
+    from { opacity: 0; transform: translateY(8rpx); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.feed-go {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    margin-left: 12rpx;
+    padding: 6rpx 16rpx;
+    border-radius: 999rpx;
+    background: #C25E45;
+    color: #FFFFFF;
+    font-size: 22rpx;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.feed-go-arrow {
+    margin-left: 2rpx;
+    font-size: 26rpx;
+    line-height: 1;
+}

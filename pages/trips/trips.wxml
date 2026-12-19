@@ -20,5 +20,14 @@
         </view>
     </view>
 
+    <!-- 报名滚动播报：最近谁报名了哪个活动，昵称已打码；GO 直达该活动详情。 -->
+    <view class="signup-feed" wx:if="{{feed.length > 0}}">
+        <view class="feed-badge">报名动态</view>
+        <view class="feed-stage">
+            <text class="feed-text" wx:for="{{feed}}" wx:key="tripId" wx:if="{{index === feedIndex}}">{{item.text}}</text>
+        </view>
+        <view class="feed-go" bindtap="onFeedGo">GO<text class="feed-go-arrow">›</text></view>
+    </view>
+
     </block>
 </view>

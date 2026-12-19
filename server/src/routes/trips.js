@@ -14,6 +14,63 @@ function displayNickname(name) {
     return s || '雪友';
 }
 
+// 报名播报昵称打码：中文保留首字 + **，英文/数字保留首字符 + ***，与拼车头像墙口径一致。
+// 公开播报只展示脱敏昵称，绝不返回实名、手机号、openid。
+function maskNickname(name) {
+    const s = String(name || '').trim();
+    if (!s) return '雪友';
+    const zh = s.match(/[\u4e00-\u9fa5]/);
+    if (zh) return `${zh[0]}**`;
+    return `${s.slice(0, 1)}***`;
+}
+
+// 出发时间播报文案：depart_time 形如 "2026-12-20 08:00"，取日期部分压成「周日（20号）」。
+const WEEK_LABELS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+function feedDateText(departTime) {
+    const m = String(departTime || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return '';
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const week = WEEK_LABELS[d.getDay()] || '';
+    return `${week}（${Number(m[3])}号）`;
+}
+
+// GET /api/trips/feed —— 活动页报名滚动播报：最近支付成功的报名，公开可读。
+// 只取已审核通过且仍在报名中的活动，昵称脱敏、不含任何实名 / 联系方式 / openid。
+// 每条带 tripId 供前端 GO 直接跳转活动详情。
+router.get('/feed', async (req, res) => {
+    try {
+        const [rows] = await pool.execute(
+            `SELECT o.trip_id AS tripId,
+                    COALESCE(m.display_name, o.owner_name) AS nick,
+                    a.title AS title,
+                    a.depart_time AS departTime,
+                    o.unit_price AS unitPrice,
+                    (SELECT MIN(p.price) FROM trip_price_options p WHERE p.trip_id = a.id) AS minPrice
+             FROM trip_orders o
+             JOIN trip_activities a ON a.id = o.trip_id
+             LEFT JOIN members m ON m.owner_id = o.owner_id
+             WHERE o.payment_status = 'paid'
+               AND a.review_status = 'approved'
+               AND a.status = 'open'
+             ORDER BY COALESCE(o.paid_at, o.created_at) DESC
+             LIMIT 20`
+        );
+        const list = rows.map(row => {
+            const price = Number(row.unitPrice) > 0 ? Number(row.unitPrice) : Number(row.minPrice);
+            return {
+                tripId: Number(row.tripId) || 0,
+                nick: maskNickname(row.nick),
+                title: String(row.title || '活动').slice(0, 24),
+                dateText: feedDateText(row.departTime),
+                priceText: Number.isFinite(price) && price > 0 ? `¥${price.toFixed(2)}` : '',
+            };
+        });
+        return res.json(ok({ list }));
+    } catch (e) {
+        return res.json(fail(e.message));
+    }
+});
+
 // GET /api/trips/:id/enrollment —— 报名界面展示「已报名 X / 限 Y 人」。
 router.get('/:id/enrollment', async (req, res) => {
     try {

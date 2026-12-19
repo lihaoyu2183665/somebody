@@ -225,6 +225,11 @@ async function tripRoster(tripId) {
     return request(`/api/trips/${tripId}/roster`);
 }
 
+// 活动页报名滚动播报（公开，匿名）：{list:[{tripId,nick,title,dateText,priceText}]}。
+async function tripFeed() {
+    return request('/api/trips/feed');
+}
+
 // 拼车 / 拼搭子：一键加入（服务端用本人档案报名）与头像墙（仅发起人/管理员可读）。
 async function carpoolJoin(postId) {
     return request(`/api/carpool/${postId}/join`, { method: 'POST' });
@@ -357,7 +362,7 @@ module.exports = {
     vpayReadiness, vpayOrder, vpayQuery, wxpayReadiness, wxpayOrder, wxpayQuery, wxpayRepay,
     refundApply, refundCancel, refundMine,
     refundApplications, refundReview, refundQuery, refundReadiness,
-    tripEnrollment, tripRoster, carpoolJoin, carpoolRoster,
+    tripEnrollment, tripRoster, tripFeed, carpoolJoin, carpoolRoster,
     list, get, create, update, remove,
     signInWithWechat, signOut, uploadImages, uploadAvatar, removeImage, signedUrls, signedUrlsWithThumb,
     achievements, setAchievementFrame,

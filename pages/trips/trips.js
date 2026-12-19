@@ -1,9 +1,10 @@
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
+const api = require('../../utils/api');
 const ACTIVITY_CATEGORIES = ui.ACTIVITY_CATEGORIES;
 
 // 活动入口页：三个图片按钮分类，点击跳转到 activity-list 查看该分类活动。
-// 本页不再渲染活动详情列表；权限概览与说明卡片仍对访客开放。
+// 分类入口下方滚动播报最近报名动态（昵称打码、公开可读），每条 GO 直达对应活动详情。
 Page({
     data: {
         categories: ACTIVITY_CATEGORIES,
@@ -13,10 +14,76 @@ Page({
         canView: false,
         guest: false,
         actHint: '',
+        feed: [],
+        feedIndex: 0,
     },
 
     onShow() {
         this.loadAccess();
+        this.loadFeed();
+    },
+
+    onHide() {
+        this.stopFeedTimer();
+    },
+
+    onUnload() {
+        this.stopFeedTimer();
+    },
+
+    // 报名播报：公开接口，失败时静默（不遮挡分类入口）；逐条轮播，每条带活动 id 供 GO 跳转。
+    async loadFeed() {
+        try {
+            const result = await api.tripFeed();
+            const rows = result && !result.error && result.data && result.data.list ? result.data.list : [];
+            if (!rows.length) {
+                this.stopFeedTimer();
+                this.setData({ feed: [], feedIndex: 0 });
+                return;
+            }
+            const feed = rows
+                .filter(row => row && Number(row.tripId) > 0)
+                .map(row => {
+                    let text = `${row.nick}报名了${row.title}`;
+                    if (row.dateText) text += `｜${row.dateText}`;
+                    if (row.priceText) text += `，${row.priceText}`;
+                    return { tripId: Number(row.tripId), text };
+                });
+            if (!feed.length) {
+                this.stopFeedTimer();
+                this.setData({ feed: [], feedIndex: 0 });
+                return;
+            }
+            this.setData({ feed, feedIndex: 0 });
+            this.startFeedTimer();
+        } catch (e) {
+            this.stopFeedTimer();
+            this.setData({ feed: [], feedIndex: 0 });
+        }
+    },
+
+    startFeedTimer() {
+        this.stopFeedTimer();
+        if (this.data.feed.length <= 1) return;
+        this._feedTimer = setInterval(() => {
+            this.setData({ feedIndex: (this.data.feedIndex + 1) % this.data.feed.length });
+        }, 4000);
+    },
+
+    stopFeedTimer() {
+        if (this._feedTimer) {
+            clearInterval(this._feedTimer);
+            this._feedTimer = null;
+        }
+    },
+
+    // GO：直接跳到当前这条播报对应的活动详情。
+    onFeedGo() {
+        const item = this.data.feed[this.data.feedIndex];
+        if (!item || !item.tripId) return;
+        wx.navigateTo({
+            url: `/pages/trip-detail/trip-detail?id=${item.tripId}`,
+        });
     },
 
     async loadAccess() {

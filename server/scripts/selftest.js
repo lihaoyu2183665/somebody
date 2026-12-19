@@ -696,11 +696,23 @@ check(tripsRouteSrc.indexOf("WHERE o.trip_id = ? AND o.payment_status = 'paid'")
     '报名者头像墙：仅统计支付成功的报名，只报名未支付的不显示也不计入人数');
 check(tripsRouteSrc.indexOf('function displayNickname') >= 0
     && tripsRouteSrc.indexOf('nickname: displayNickname') >= 0
-    && tripsRouteSrc.indexOf('maskNickname') < 0
     && tripsRouteSrc.indexOf('real_name') < 0
     && tripsRouteSrc.indexOf('id_card') < 0
     && tripsRouteSrc.indexOf('phone') < 0,
-    '报名者头像墙：昵称完整展示不脱敏，仍不返回实名/身份证/手机号');
+    '报名者头像墙：昵称完整展示不脱敏（打码仅用于公开 feed），仍不返回实名/身份证/手机号');
+// 活动页报名滚动播报：公开只读、昵称打码、仅已支付 + 已审核 + 报名中的活动，带 tripId 供 GO 跳转。
+check(tripsRouteSrc.indexOf("router.get('/feed'") >= 0
+    && tripsRouteSrc.indexOf("o.payment_status = 'paid'") >= 0
+    && tripsRouteSrc.indexOf("a.review_status = 'approved'") >= 0
+    && tripsRouteSrc.indexOf("a.status = 'open'") >= 0
+    && tripsRouteSrc.indexOf('ORDER BY COALESCE(o.paid_at, o.created_at) DESC') >= 0
+    && tripsRouteSrc.indexOf('LIMIT 20') >= 0,
+    '报名播报 feed：公开只读，仅已支付/已审核/报名中的活动，按最近支付排序取 20 条');
+check(tripsRouteSrc.indexOf('function maskNickname') >= 0
+    && tripsRouteSrc.indexOf('nick: maskNickname(row.nick)') >= 0
+    && tripsRouteSrc.indexOf('feedDateText(row.departTime)') >= 0
+    && tripsRouteSrc.indexOf('tripId: Number(row.tripId)') >= 0,
+    '报名播报 feed：昵称打码、日期压成周几+号、带 tripId 供 GO 直达，不含实名');
 check(tripsRouteSrc.indexOf('MAX(m.gender) AS gender') >= 0
     && tripsRouteSrc.indexOf("gender: row.gender === 'male' || row.gender === 'female' ? row.gender : ''") >= 0,
     '报名者头像墙：返回会员性别(male/female/空)供头像修饰圈着色，非实名信息');
