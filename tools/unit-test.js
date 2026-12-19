@@ -1258,10 +1258,16 @@ assert.deepStrictEqual(
     check(frameGridMatch && frameOptionMatch && frameAvatarMatch && frameDescMatch && frameEllipsisMatch,
         'achievement frame cards render in one compact row with small avatars and hidden descriptions');
     ['pages/mine/mine.wxml', 'pages/coaches/coaches.wxml', 'pages/members/members.wxml',
-        'pages/carpool-detail/carpool-detail.wxml', 'pages/trip-detail/trip-detail.wxml',
         'pages/coach-detail/coach-detail.wxml', 'pages/coach-edit/coach-edit.wxml'].forEach(page => {
         const view = fs.readFileSync(path.join(root, page), 'utf8');
         check(view.indexOf('class="avatar-frame {{') >= 0, page + ' renders achievement frame on avatars');
+    });
+    // 报名头像墙：头像素净展示，不套成就头像框发光环，保留性别修饰圈。
+    ['pages/carpool-detail/carpool-detail.wxml', 'pages/trip-detail/trip-detail.wxml'].forEach(page => {
+        const view = fs.readFileSync(path.join(root, page), 'utf8');
+        check(view.indexOf('class="avatar-frame {{') < 0
+            && view.indexOf('class="avatar roster-avatar {{item.avatarClass}} {{item.ringClass}}"') >= 0,
+            page + ' roster avatars show no achievement frame glow');
     });
 
     const walk = (dir, out) => {
