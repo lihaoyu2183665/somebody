@@ -1229,6 +1229,19 @@ assert.deepStrictEqual(
         && themeStyle.indexOf('.frame-night::before') >= 0
         && themeStyle.indexOf('.frame-veteran::before') >= 0,
         'global style defines four animated achievement frames');
+    // 头像框增强：加粗光环 + 高光扫过 + 每款独立呼吸光晕色，视觉更醒目。
+    check(themeStyle.indexOf('inset: -6rpx') >= 0
+        && themeStyle.indexOf('inset: 5rpx') >= 0
+        && themeStyle.indexOf('conic-gradient(#2E6DA4, #C8E6FA, #F4FAFF') >= 0
+        && /\.avatar-frame::before\s*\{[^}]*box-shadow: 0 0 20rpx/.test(themeStyle),
+        'achievement frame ring is widened with highlight sweep and glow');
+    check(themeStyle.indexOf('@keyframes frame-breathe-gold') >= 0
+        && themeStyle.indexOf('@keyframes frame-breathe-night') >= 0
+        && themeStyle.indexOf('@keyframes frame-breathe-veteran') >= 0
+        && themeStyle.indexOf('rgba(201, 150, 46, 0.6)') >= 0
+        && themeStyle.indexOf('rgba(123, 97, 201, 0.6)') >= 0
+        && themeStyle.indexOf('rgba(194, 94, 69, 0.6)') >= 0,
+        'each achievement frame breathes in its own accent color');
     ['pages/mine/mine.wxml', 'pages/coaches/coaches.wxml', 'pages/members/members.wxml',
         'pages/carpool-detail/carpool-detail.wxml', 'pages/trip-detail/trip-detail.wxml',
         'pages/coach-detail/coach-detail.wxml', 'pages/coach-edit/coach-edit.wxml'].forEach(page => {
