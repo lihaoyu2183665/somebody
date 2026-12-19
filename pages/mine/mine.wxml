@@ -34,7 +34,7 @@
                 </view>
                 <view class="stat-cell" hover-class="stat-cell-hover" data-tab="roster" bindtap="onStat">
                     <text class="stat-num">{{stats.roster}}</text>
-                    <text class="stat-label">参团记录 ›</text>
+                    <text class="stat-label">参与记录 ›</text>
                 </view>
                 <view class="stat-cell" hover-class="stat-cell-hover" data-tab="orders" bindtap="onStat">
                     <text class="stat-num">{{stats.orders}}</text>

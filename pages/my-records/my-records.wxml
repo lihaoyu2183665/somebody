@@ -46,6 +46,7 @@
                     <button class="btn btn-ghost btn-sm" wx:if="{{item.editPath}}" data-path="{{item.editPath}}" bindtap="onEdit">编辑</button>
                     <button class="btn btn-danger btn-sm" wx:if="{{item.showRefund}}" data-id="{{item.id}}" bindtap="onOpenRefund">申请退款</button>
                     <button class="btn btn-plain btn-sm" wx:if="{{item.showCancelRefund}}" data-id="{{item.id}}" bindtap="onCancelRefund">撤销申请</button>
+                    <button class="btn btn-danger btn-sm" wx:if="{{item.showCancelAttend}}" data-id="{{item.id}}" data-table="{{item.table}}" bindtap="onCancelAttend">取消参加</button>
                     <button class="btn btn-danger btn-sm" wx:if="{{item.showCancel}}" data-id="{{item.id}}" data-table="{{item.table}}" bindtap="onRemove">{{tab === 'posts' ? '删除' : '取消'}}</button>
                 </view>
             </view>

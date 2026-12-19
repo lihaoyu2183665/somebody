@@ -518,14 +518,15 @@ assert.deepStrictEqual(
     check(mineSource.indexOf('/pages/members/members') >= 0, 'admin members entry');
     check(mineSource.indexOf('my-records?tab=${tab}') >= 0, 'stat quick link');
     check(mineView.indexOf('bindtap="onStat"') >= 0, 'stat cells tappable');
-    check(mineView.indexOf('data-tab="roster"') >= 0 && mineView.indexOf('参团记录') >= 0
+    check(mineView.indexOf('data-tab="roster"') >= 0 && mineView.indexOf('参与记录') >= 0
         && mineView.indexOf('data-tab="orders"') >= 0 && mineView.indexOf('订单管理') >= 0
-        && mineView.indexOf('参团订单') < 0, 'mine stats split into roster and orders');
+        && mineView.indexOf('参团记录') < 0 && mineView.indexOf('参团订单') < 0,
+        'mine stats split into participation records and orders');
     check(mineSource.indexOf('roster: count(orders)') >= 0
-        && mineSource.indexOf("orders.data.filter(row => row.payment_status !== 'paid').length") >= 0
+        && mineSource.indexOf('orders: count(orders)') >= 0
         && recordsSource.indexOf("this.data.tab === 'roster' || this.data.tab === 'orders'") >= 0
-        && recordsSource.indexOf("records.data.filter(row => row.payment_status !== 'paid')") >= 0,
-        'roster counts all signups, orders lists unpaid only');
+        && recordsSource.indexOf("const rows = records.data;") >= 0,
+        'both participation records and orders list all signups');
     const recordsViewNow = fs.readFileSync(path.join(root, 'pages/my-records/my-records.wxml'), 'utf8');
     check(recordsSource.indexOf('const TAB_TITLES = {') >= 0
         && recordsSource.indexOf('tabTitle: TAB_TITLES.posts') >= 0
@@ -1860,6 +1861,17 @@ assert.deepStrictEqual(
         && recordsViewRefund.indexOf('{{refundOrder}}') >= 0
         && recordsViewRefund.indexOf('bindtap="onSubmitRefund"') >= 0,
         '我的记录 WXML：退款状态/申请撤销按钮/退款弹窗齐全');
+    check(recordsLogicRefund.indexOf('item.showRefund = isOrderView && isManage && item.isPaid') >= 0
+        && recordsLogicRefund.indexOf('item.showCancelRefund = isOrderView && isManage') >= 0,
+        '退款入口只在订单管理 tab（isManage）显示');
+    check(recordsLogicRefund.indexOf('item.showCancelAttend = isOrderView && this.data.tab === \'roster\'') >= 0
+        && recordsLogicRefund.indexOf('onCancelAttend(event)') >= 0
+        && recordsLogicRefund.indexOf('请先到「订单管理」申请退款') >= 0
+        && recordsLogicRefund.indexOf("url: '/pages/my-records/my-records?tab=orders'") >= 0,
+        '参与记录：取消参加按钮 + 已支付引导先退款');
+    check(recordsViewRefund.indexOf('bindtap="onCancelAttend"') >= 0
+        && recordsViewRefund.indexOf('>取消参加</button>') >= 0,
+        '我的记录 WXML：取消参加按钮');
 
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像同步会员资料、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、退款审核闭环、合规断言`);
 })().catch(error => {

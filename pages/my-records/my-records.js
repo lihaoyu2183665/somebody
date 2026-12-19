@@ -15,7 +15,7 @@ function timeText(value) {
 const TAB_TITLES = {
     posts: '我的发布',
     signups: '拼车报名',
-    roster: '参团记录',
+    roster: '参与记录',
     orders: '订单管理',
     bookings: '约课预约',
 };
@@ -134,7 +134,7 @@ Page({
                 editPath: '',
             }));
         } else if (this.data.tab === 'roster' || this.data.tab === 'orders') {
-            // 参团记录：自己全部报名订单（含已付款，只读）；订单管理：仅待支付订单（可继续支付/取消）。
+            // 参与记录：自己全部报名订单（含已付款，只读台账 + 取消参加）；订单管理：全部订单（已付可退款/未付可继续支付）。
             const isManage = this.data.tab === 'orders';
             const [records, trips] = await Promise.all([
                 api.list('trip_orders', { filters: ownerFilter, limit: 100 }),
@@ -146,12 +146,12 @@ Page({
             }
             const lookup = {};
             (trips.error ? [] : trips.data).forEach(row => { lookup[row.id] = row; });
-            const rows = isManage ? records.data.filter(row => row.payment_status !== 'paid') : records.data;
+            const rows = records.data;
             list = rows.map(row => ({
                 key: `order-${row.id}`,
                 id: row.id,
                 table: 'trip_orders',
-                typeText: isManage ? '订单管理' : '参团记录',
+                typeText: isManage ? '订单管理' : '参与记录',
                 title: (lookup[row.trip_id] && lookup[row.trip_id].title) || '活动已删除',
                 sub: `${row.option_name || '标准档'} · ${row.quantity} 份 · 合计 ¥${ui.money(row.amount)}`,
                 statusText: ui.statusLabel(row.status),
@@ -195,18 +195,23 @@ Page({
             }));
         }
         // 统一计算展示标志，避免 WXML 里写复杂条件表达式。
-        // 参团记录（roster）：只读台账，显示支付状态但不提供继续支付/取消。
-        // 订单管理（orders）：仅待支付，提供继续支付与取消。
+        // 参与记录（roster）：全部报名的只读台账，提供「取消参加」；已支付的引导先去订单管理退款。
+        // 订单管理（orders）：全部订单，已支付可申请退款/撤销申请，未支付可继续支付/取消。
         list.forEach(item => {
             const isOrderView = item.table === 'trip_orders';
+            const isManage = this.data.tab === 'orders';
             item.showPayment = isOrderView;
-            item.showRepay = isOrderView && this.data.tab === 'orders' && !item.isPaid;
-            item.showCancel = isOrderView ? (this.data.tab === 'orders' && !item.isPaid) : true;
-            // 申请退款：已支付订单（参团记录里可见），无申请/已驳回/失败可再次申请；审核中不可重复申请。
-            item.showRefund = isOrderView && item.isPaid
+            // 继续支付：仅订单管理的未支付订单。
+            item.showRepay = isOrderView && isManage && !item.isPaid;
+            // 取消订单：订单管理的未支付订单；非订单记录保持可取消。
+            item.showCancel = isOrderView ? (isManage && !item.isPaid) : true;
+            // 取消参加：仅参与记录的订单，已支付点击后引导先退款。
+            item.showCancelAttend = isOrderView && this.data.tab === 'roster';
+            // 申请退款：仅订单管理的已支付订单；无申请/已驳回/失败可再次申请；审核中不可重复申请。
+            item.showRefund = isOrderView && isManage && item.isPaid
                 && ['none', 'rejected', 'failed'].indexOf(item.refundStatus) >= 0;
-            // 撤销退款：审核中的申请可撤销。
-            item.showCancelRefund = isOrderView && item.refundStatus === 'requesting';
+            // 撤销退款：仅订单管理中审核中的申请可撤销。
+            item.showCancelRefund = isOrderView && isManage && item.refundStatus === 'requesting';
         });
         this.setData({ list, loading: false });
     },
@@ -298,13 +303,32 @@ Page({
         wx.navigateTo({ url: event.currentTarget.dataset.path });
     },
 
+    // 参与记录里的「取消参加」：已支付订单引导先到订单管理申请退款，避免钱收了记录却删除造成账实不符。
+    onCancelAttend(event) {
+        const id = Number(event.currentTarget.dataset.id);
+        const target = this.data.list.find(row => row.id === id);
+        if (target && target.isPaid) {
+            wx.showModal({
+                title: '已支付订单',
+                content: '该订单已付款，请先到「订单管理」申请退款，审核通过、钱款退回后再取消参加。',
+                confirmText: '去订单管理',
+                cancelText: '知道了',
+                success: res => {
+                    if (res.confirm) wx.navigateTo({ url: '/pages/my-records/my-records?tab=orders' });
+                },
+            });
+            return;
+        }
+        return this.onRemove(event);
+    },
+
     async onRemove(event) {
         const table = event.currentTarget.dataset.table;
         const id = Number(event.currentTarget.dataset.id);
         const isPost = this.data.tab === 'posts';
         const target = this.data.list.find(row => row.id === id);
         if (target && target.isPaid) {
-            ui.toast('已支付订单请联系管理员处理');
+            ui.toast('已支付订单请先到订单管理申请退款');
             return;
         }
         const agreed = await ui.confirm(

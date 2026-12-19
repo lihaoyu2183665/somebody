@@ -89,13 +89,12 @@ Page({
                     api.list('coach_bookings', { filters: ownerFilter, limit: 100 }),
                 ]);
                 const count = result => (result.error ? 0 : result.data.length);
-                const unpaidOrders = orders.error ? 0 : orders.data.filter(row => row.payment_status !== 'paid').length;
                 stats = {
                     posts: count(posts) + count(trips) + count(gears) + count(coach),
                     signups: count(signups),
-                    // 参团记录：自己全部报名订单；订单管理：仅待支付订单。
+                    // 参与记录与订单管理均展示自己全部订单，口径一致。
                     roster: count(orders),
-                    orders: unpaidOrders,
+                    orders: count(orders),
                     bookings: count(bookings),
                 };
             }
