@@ -42,6 +42,7 @@
             <view class="card-foot">
                 <text class="muted">{{item.timeText}}</text>
                 <view class="card-actions">
+                    <button class="btn btn-primary btn-sm" wx:if="{{tab === 'orders' && !item.isPaid}}" data-id="{{item.id}}" bindtap="onRepay">继续支付</button>
                     <button class="btn btn-plain btn-sm" data-path="{{item.path}}" bindtap="onOpen">查看</button>
                     <button class="btn btn-ghost btn-sm" wx:if="{{item.editPath}}" data-path="{{item.editPath}}" bindtap="onEdit">编辑</button>
                     <button class="btn btn-danger btn-sm" wx:if="{{tab !== 'orders' || !item.isPaid}}" data-id="{{item.id}}" data-table="{{item.table}}" bindtap="onRemove">{{tab === 'posts' ? '删除' : '取消'}}</button>

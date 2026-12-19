@@ -17,6 +17,7 @@
     "pages/coach-edit/coach-edit",
     "pages/member-edit/member-edit",
     "pages/my-records/my-records",
+    "pages/order-pay/order-pay",
     "pages/admin/admin",
     "pages/members/members",
     "pages/ski-maps/ski-maps",

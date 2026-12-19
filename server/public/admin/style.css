@@ -143,3 +143,8 @@ tr:hover td { background: #fafcff; }
 .region-selects select { flex: 1; min-width: 0; }
 .inline-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); cursor: pointer; }
 .inline-check input { width: auto; }
+/* 重新拉起付款：小程序码弹窗 */
+.repay-qr-body { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.repay-qr-body #repayQrBody { width: 100%; text-align: center; }
+.repay-qr-img { width: 240px; height: 240px; object-fit: contain; }
+.repay-qr-img:not([src]) { display: none; }

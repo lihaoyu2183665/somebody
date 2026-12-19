@@ -186,6 +186,13 @@ Page({
         this.load();
     },
 
+    // 未付款订单继续支付：进入补付落地页，由该页重新下单并拉起微信支付。
+    onRepay(event) {
+        const id = Number(event.currentTarget.dataset.id);
+        if (!id) return;
+        wx.navigateTo({ url: `/pages/order-pay/order-pay?order_id=${id}` });
+    },
+
     onOpen(event) {
         const path = event.currentTarget.dataset.path;
         if (!path) {

@@ -176,6 +176,11 @@ async function wxpayQuery(orderId) {
     return request('/api/wxpay/query', { method: 'POST', data: { order_id: orderId } });
 }
 
+// 未付款订单重新拉起支付：服务端按订单快照重新下单，返回 payParams 供 payment 封装拉起收银台。
+async function wxpayRepay(orderId) {
+    return request('/api/wxpay/repay', { method: 'POST', data: { order_id: orderId } });
+}
+
 // 活动报名人数（公开，不含任何个人信息）：{capacity, enrolled, remaining, full, unlimited}。
 async function tripEnrollment(tripId) {
     return request(`/api/trips/${tripId}/enrollment`);
@@ -297,7 +302,7 @@ module.exports = {
     reviewMember, submitForReview, withdrawReview, setMemberRole, deleteMember,
     reviewContent, setOrderPaid,
     submitReport, listReports, handleReport, deactivateMember, reactivateMember,
-    vpayReadiness, vpayOrder, vpayQuery, wxpayReadiness, wxpayOrder, wxpayQuery, tripEnrollment, tripRoster,
+    vpayReadiness, vpayOrder, vpayQuery, wxpayReadiness, wxpayOrder, wxpayQuery, wxpayRepay, tripEnrollment, tripRoster,
     list, get, create, update, remove,
     signInWithWechat, signOut, uploadImages, uploadAvatar, removeImage, signedUrls, signedUrlsWithThumb,
 };

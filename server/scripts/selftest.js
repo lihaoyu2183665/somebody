@@ -179,10 +179,29 @@ check(demoServerJs.indexOf("path.join(publicDir, 'admin', 'index.html')") >= 0
     '演示服务与云端副本：根路径首页 + /admin/ 后台结构已同步');
 const adminHtml = read('public/admin/index.html');
 const adminJs = read('public/admin/app.js');
-['数据总览','会员管理','参团订单'].forEach(t => check(adminHtml.indexOf(t) >= 0, `后台页面含 ${t}`));
+['数据总览','会员管理','参团记录','订单管理'].forEach(t => check(adminHtml.indexOf(t) >= 0, `后台页面含 ${t}`));
 check(adminJs.indexOf('/api/stats/overview') >= 0, '后台调用总览接口');
 check(adminJs.indexOf('/api/members/review/') >= 0, '后台可审核会员');
 check(adminJs.indexOf('/api/payment/order/') >= 0, '后台可确认收款');
+// 参团订单拆分：参团记录（按人展开只读）与订单管理（一单一行，未付款可重新拉起付款）。
+check(adminHtml.indexOf('data-table="trip_roster"') >= 0 && adminHtml.indexOf('data-table="trip_orders"') >= 0
+    && adminJs.indexOf("trip_roster: '参团记录'") >= 0 && adminJs.indexOf("trip_orders: '订单管理'") >= 0
+    && adminJs.indexOf('const VIRTUAL_TABLES = { trip_roster: \'trip_orders\' }') >= 0
+    && adminJs.indexOf('function realTable(table)') >= 0,
+    '后台业务记录拆分为参团记录（按人展开）与订单管理（一单一行），虚拟表映射到真实表');
+check(adminJs.indexOf("if (table === 'trip_roster') return '';") >= 0
+    && adminJs.indexOf("  trip_roster: [") >= 0
+    && adminJs.indexOf('function repayOrder(id)') >= 0
+    && adminJs.indexOf('重新拉起付款') >= 0
+    && adminJs.indexOf("api('/api/wxpay/repay-code'") >= 0,
+    '参团记录只读，订单管理未付款订单可生成小程序码重新拉起付款');
+check(adminHtml.indexOf('id="repayModal"') >= 0 && read('public/admin/style.css').indexOf('.repay-qr-img') >= 0
+    && adminJs.indexOf('function closeRepayModal()') >= 0,
+    '后台支付码弹窗与样式存在');
+check(read('../deploy-cloud/public/admin/index.html').indexOf('data-table="trip_roster"') >= 0
+    && read('../deploy-cloud/public/admin/app.js').indexOf('function repayOrder(id)') >= 0
+    && read('../deploy-cloud/public/admin/style.css').indexOf('.repay-qr-img') >= 0,
+    '支付码弹窗与菜单拆分已同步到云端副本');
 check(adminJs.indexOf('viewDetail(') >= 0 && adminJs.indexOf('onclick="viewDetail') >= 0, '后台列表有查看详情入口');
 check(adminJs.indexOf('function detailFields') >= 0 && adminJs.indexOf('detail-text') >= 0, '后台详情展示完整字段不截断');
 check(adminJs.indexOf('完整值，绝不截断') >= 0
@@ -426,6 +445,32 @@ check(storageRouteJs.indexOf('function removeImageFiles') >= 0
 const appJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'app.json'), 'utf8'));
 check(appJson.pages.indexOf('pages/ski-maps/ski-maps') >= 0
     && appJson.pages.indexOf('pages/ski-map-detail/ski-map-detail') >= 0, '小程序注册雪场图列表与详情页');
+// 小程序补付：app.json 注册落地页，api.js 暴露 repay，我的记录加「继续支付」，落地页解析 scene/order_id 并查单确认。
+const orderPayDir = path.join(__dirname, '..', '..', 'pages', 'order-pay');
+check(appJson.pages.indexOf('pages/order-pay/order-pay') >= 0
+    && fs.existsSync(path.join(orderPayDir, 'order-pay.wxml'))
+    && fs.existsSync(path.join(orderPayDir, 'order-pay.wxss'))
+    && fs.existsSync(path.join(orderPayDir, 'order-pay.json')),
+    '小程序注册补付落地页 order-pay 且页面文件齐全');
+const orderPayJs = fs.readFileSync(path.join(orderPayDir, 'order-pay.js'), 'utf8');
+const orderPayWxml = fs.readFileSync(path.join(orderPayDir, 'order-pay.wxml'), 'utf8');
+const recordsJs = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'my-records', 'my-records.js'), 'utf8');
+const recordsWxml = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'my-records', 'my-records.wxml'), 'utf8');
+check(apiJs.indexOf('async function wxpayRepay(orderId)') >= 0
+    && apiJs.indexOf("'/api/wxpay/repay'") >= 0
+    && apiJs.indexOf('wxpayRepay,') >= 0,
+    '小程序 api.js 暴露 wxpayRepay 重新支付接口');
+check(orderPayJs.indexOf('function parseOrderId(options)') >= 0
+    && orderPayJs.indexOf('/^o(\\d+)$/') >= 0
+    && orderPayJs.indexOf('api.wxpayRepay(') >= 0
+    && orderPayJs.indexOf('payment.requestWxPay(') >= 0
+    && orderPayJs.indexOf('api.wxpayQuery(') >= 0,
+    '补付落地页解析扫码 scene/order_id，经 payment 封装拉起支付并查单确认');
+check(orderPayWxml.indexOf('确认支付') >= 0 && orderPayWxml.indexOf('支付成功') >= 0
+    && recordsJs.indexOf('onRepay(event)') >= 0
+    && recordsJs.indexOf('/pages/order-pay/order-pay?order_id=') >= 0
+    && recordsWxml.indexOf('bindtap="onRepay"') >= 0 && recordsWxml.indexOf('继续支付') >= 0,
+    '我的记录-未付款订单提供继续支付入口，落地页有支付成功态');
 const skiMapsJs = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'ski-maps', 'ski-maps.js'), 'utf8');
 const skiDetailJs = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'ski-map-detail', 'ski-map-detail.js'), 'utf8');
 const skiDetailWxml = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'ski-map-detail', 'ski-map-detail.wxml'), 'utf8');
@@ -654,6 +699,20 @@ check(wxpayRouteSrc.indexOf('capacity.checkCapacity(tripId, quantity)') >= 0
     && wxpayRouteSrc.indexOf('verifyNotify') >= 0
     && wxpayRouteSrc.indexOf("payment_status='paid'") >= 0,
     '普通支付：下单校验名额、回调验签后幂等发货');
+// 未付款订单重新拉起付款：服务端按订单快照定价、本人/管理员校验、复用原业务单号；管理员生成小程序码带订单 scene。
+check(wxpayRouteSrc.indexOf("router.post('/repay'") >= 0
+    && wxpayRouteSrc.indexOf("router.post('/repay-code'") >= 0
+    && wxpayRouteSrc.indexOf("const totalFen = Math.round(Number(order.amount) * 100)") >= 0
+    && wxpayRouteSrc.indexOf("order.owner_id !== req.openid") >= 0
+    && wxpayRouteSrc.indexOf("openidRaw: payerOpenid") >= 0
+    && wxpayRouteSrc.indexOf("payment_status === 'paid'") >= 0,
+    '重新拉起付款：服务端按订单定价、本人或管理员可用、已付款拒绝、复用原单号');
+check(wxpayRouteSrc.indexOf("requireAdmin, async (req, res)") >= 0
+    && wxpayRouteSrc.indexOf("const scene = `o${orderId}`") >= 0
+    && wxpayRouteSrc.indexOf("page: 'pages/order-pay/order-pay'") >= 0
+    && wxpayRouteSrc.indexOf('getwxacodeunlimit') >= 0
+    && wxpayRouteSrc.indexOf('seccheck.getAccessToken()') >= 0,
+    '重新拉起付款：管理员生成小程序码，scene 带订单 id，复用 access_token 缓存');
 // v2 签名与 XML 解析纯函数（固定向量，不依赖真实密钥）。
 const sample = { appid: 'wx123', mch_id: '123', total_fee: '100', nonce_str: 'abc' };
 const signed = wxpay._v2Sign(sample, 'testkey');

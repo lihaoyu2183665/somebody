@@ -280,6 +280,7 @@ async function renderOverview() {
   if (res.error) return toast(res.error.message);
   const d = res.data;
   const names = { members: '会员', carpool_posts: '拼车信息', carpool_signups: '拼车报名', coaches: '教练', coach_slots: '可约时段', coach_bookings: '课程预约', gear_items: '二手装备', trip_activities: '参团活动', trip_price_options: '价格档位', trip_orders: '参团订单', ski_resorts: '雪场图' };
+  // 注：总览统计沿用数据库真实表名 trip_orders（参团订单），与「业务记录」里的展示拆分无关。
   const metrics = Object.keys(names).map(k =>
     `<div class="metric"><div class="label">${names[k]}</div><div class="num">${d.counts[k]}</div></div>`).join('');
   const maxCount = Math.max(1, ...Object.values(d.counts));
@@ -296,9 +297,13 @@ async function renderOverview() {
 
 const TABLE_TITLES = {
   members: '会员管理', carpool_posts: '滑雪搭子', trip_activities: '活动管理',
-  coaches: '教练平台', gear_items: '二手交易', trip_orders: '参团订单',
+  coaches: '教练平台', gear_items: '二手交易', trip_orders: '订单管理',
+  trip_roster: '参团记录',
   carpool_signups: '拼车报名', coach_bookings: '课程预约', ski_resorts: '雪场图',
 };
+// 参团记录与订单管理共用同一张表 trip_orders：前者按人展开只读，后者按订单一行可做支付操作。
+const VIRTUAL_TABLES = { trip_roster: 'trip_orders' };
+function realTable(table) { return VIRTUAL_TABLES[table] || table; }
 
 // 详情弹窗的字段中文名（未列出的字段回退显示原始 key）。
 const FIELD_LABELS = {
@@ -358,8 +363,9 @@ const COLUMNS = {
 
 // 报名名单展开：一条订单/报名可能含多名报名人（participants_json），管理后台按人一行展示。
 // 金额、人数、支付状态等整单字段只在首行显示，续行标记「同上」，避免重复统计或重复操作。
+// 参团记录（trip_roster）按人展开只读；订单管理（trip_orders）走 COLUMNS 一单一行、带支付操作。
 const ROSTER_COLUMNS = {
-  trip_orders: [
+  trip_roster: [
     ['id','订单ID'],['trip_id','活动'],['option_name','档位'],['amount','金额(整单)'],
     ['person_name','姓名'],['person_gender','性别'],['person_id','身份证号'],['person_phone','手机'],
     ['payment_status','支付'],['created_at','报名'],
@@ -455,7 +461,8 @@ async function loadTable(table) {
     ? (TRIP_CATEGORY_TITLES[TRIP_CATEGORY_FILTER] || '全部活动')
     : (TABLE_TITLES[table] || table);
   const search = $('tableSearch') ? $('tableSearch').value : '';
-  const res = await api(`/api/data/${table}?options=${encodeURIComponent(JSON.stringify({ limit: 1000 }))}`);
+  // 参团记录是 trip_orders 的只读视图，数据仍从真实表 trip_orders 读取。
+  const res = await api(`/api/data/${realTable(table)}?options=${encodeURIComponent(JSON.stringify({ limit: 1000 }))}`);
   if (res.error) return toast(res.error.message);
   TABLE_CACHE = res.data || [];
   renderTable(table, search);
@@ -735,11 +742,16 @@ function actions(table, row) {
       : `<button class="btn sm" onclick="reviewContent('${table}',${row.id},'approved')">通过</button>`;
     return `${rev} <button class="btn sm danger" onclick="delRow('${table}',${row.id})">删除</button>`;
   }
+  // 参团记录：按人展开的报名台账，只读，不提供收款/删除等操作。
+  if (table === 'trip_roster') return '';
   if (table === 'trip_orders') {
+    // 订单管理：一单一行。未付款订单可「重新拉起付款」（生成小程序码供报名人扫码补付）。
+    const repay = row.payment_status === 'paid' ? ''
+      : `<button class="btn sm" onclick="repayOrder(${row.id})">重新拉起付款</button> `;
     const pay = row.payment_status === 'paid'
       ? `<button class="btn sm" onclick="setPaid(${row.id},false)">撤销收款</button>`
       : `<button class="btn sm" onclick="setPaid(${row.id},true)">确认收款</button>`;
-    return `${pay} <button class="btn sm danger" onclick="delRow('${table}',${row.id})">删除</button>`;
+    return `${repay}${pay} <button class="btn sm danger" onclick="delRow('${table}',${row.id})">删除</button>`;
   }
   if (table === 'ski_resorts') {
     return `<button class="btn sm" onclick="editSkiResort(${row.id})">编辑</button> <button class="btn sm danger" onclick="delRow('${table}',${row.id})">删除</button>`;
@@ -771,7 +783,7 @@ async function reviewContent(table, id, status) {
 }
 async function delRow(table, id) {
   if (!confirm('确认删除这条记录？此操作不可恢复。')) return;
-  const res = await api(`/api/data/${table}/${id}`, { method: 'DELETE' });
+  const res = await api(`/api/data/${realTable(table)}/${id}`, { method: 'DELETE' });
   if (res.error) return toast(res.error.message);
   toast('已删除'); loadTable(table);
 }
@@ -966,6 +978,23 @@ async function setPaid(id, paid) {
   if (res.error) return toast(res.error.message);
   toast(paid ? '已确认收款' : '已撤销收款'); loadTable('trip_orders');
 }
+
+// 重新拉起付款：后端为该未付款订单生成小程序码，管理员把码发给报名人，
+// 报名人用自己的微信扫码进入小程序支付页完成补付（JSAPI 要求付款人与订单归属人一致）。
+async function repayOrder(id) {
+  $('repayQrImg').src = '';
+  $('repayQrBody').innerHTML = '<p class="muted">正在生成支付码…</p>';
+  $('modalSave').classList.add('hidden');
+  $('repayModal').classList.remove('hidden');
+  const res = await api('/api/wxpay/repay-code', { method: 'POST', body: { order_id: id } });
+  if (res.error) {
+    $('repayQrBody').innerHTML = `<p class="msg-text">${esc(res.error.message)}</p>`;
+    return;
+  }
+  $('repayQrImg').src = res.data.image;
+  $('repayQrBody').innerHTML = `<p class="muted">订单 #${id} · 请让报名人用其本人微信扫码完成支付。付款成功后订单会自动变为「已付」。</p>`;
+}
+function closeRepayModal() { $('repayModal').classList.add('hidden'); }
 
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
 function closeModal() {

@@ -1,0 +1,34 @@
+<view class="page page-no-tab">
+    <view class="hero hero-plain">
+        <text class="hero-kicker">ORDER PAYMENT</text>
+        <text class="hero-title">订单支付</text>
+        <text class="hero-sub">正在为未付款订单重新拉起支付</text>
+    </view>
+
+    <view wx:if="{{loading}}" class="state">正在准备支付…</view>
+
+    <view wx:elif="{{paid}}" class="state state-ok">
+        <text class="state-title">支付成功</text>
+        <text>订单 #{{orderId}} 已完成付款，可在「我的记录」中查看。</text>
+        <view class="state-action" bindtap="goRecords">查看我的记录</view>
+    </view>
+
+    <view wx:elif="{{error}}" class="state">
+        <text class="state-title">支付未完成</text>
+        <text>{{error}}</text>
+        <view class="state-action" bindtap="retry">重新支付</view>
+        <view class="state-action subtle" bindtap="goRecords">返回我的记录</view>
+    </view>
+
+    <view wx:else class="card">
+        <view class="card-head">
+            <text class="card-title">{{title || '参团活动'}}</text>
+            <text class="chip chip-warn">待支付</text>
+        </view>
+        <text class="card-desc">订单 #{{orderId}}</text>
+        <text class="card-desc">{{sub}}</text>
+        <view class="pay-amount"><text class="pay-label">应付金额</text><text class="pay-num">¥{{amountText}}</text></view>
+        <button class="btn btn-primary" loading="{{paying}}" bindtap="pay">确认支付</button>
+        <text class="pay-tip">请使用订单报名人本人的微信支付</text>
+    </view>
+</view>

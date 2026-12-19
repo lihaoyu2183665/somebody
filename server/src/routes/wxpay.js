@@ -11,6 +11,7 @@ const { pool, normalizeRow } = require('../db');
 const { requireActive, requireAdmin } = require('../auth');
 const wxpay = require('../wxpay');
 const capacity = require('../capacity');
+const seccheck = require('../seccheck');
 
 const router = express.Router();
 const ok = data => ({ data, error: null });
@@ -193,6 +194,94 @@ router.post('/query', requireActive, async (req, res) => {
     } catch (e) {
         console.error('[wxpay query] ' + e.message);
         return res.json(fail(e.message || '查单失败'));
+    }
+});
+
+// POST /api/wxpay/repay —— 未付款订单重新拉起支付（本人或管理员）。
+// 用原订单的业务单号与金额重新向微信下单，返回 payParams 供 wx.requestPayment；
+// 服务端定价（金额取自订单 amount），不信任前端传入；不新建订单、不重复占名额。
+router.post('/repay', requireActive, async (req, res) => {
+    try {
+        if (!wxpay.ready()) return res.json(fail('在线支付尚未配置，请联系管理员'));
+        const orderId = Number((req.body || {}).order_id);
+        if (!orderId) return res.json(fail('缺少订单 id'));
+        const [rows] = await pool.execute('SELECT * FROM trip_orders WHERE id = ? LIMIT 1', [orderId]);
+        if (!rows.length) return res.json(fail('订单不存在'));
+        const order = rows[0];
+        if (order.payment_status === 'paid') return res.json(fail('该订单已支付，无需重复付款'));
+        // 本人或管理员可重新拉起；避免他人为自己订单以外的单号下单。
+        const isAdmin = !!(req.access && req.access.isAdmin);
+        if (!isAdmin && order.owner_id !== req.openid) return res.json(fail('无权为该订单付款'));
+        // 金额来自订单快照（服务端定价），防止前端改价。
+        const totalFen = Math.round(Number(order.amount) * 100);
+        if (!(totalFen > 0)) return res.json(fail('订单金额无效，无法重新支付'));
+        const outTradeNo = order.out_trade_no || buildOutTradeNo(`R${orderId}`);
+        // 老订单可能没有业务单号：补写一次，保证回调能按单号幂等发货。
+        if (!order.out_trade_no) {
+            await pool.execute('UPDATE trip_orders SET out_trade_no = ? WHERE id = ?', [outTradeNo, orderId]);
+        }
+        // 用订单归属人（报名人）的 openid 下单，扫码者微信支付时须为同一账号（微信 JSAPI 约束）。
+        const payerOpenid = order.owner_id;
+        const result = await wxpay.createOrder({
+            description: `滑雪活动报名-补付#${orderId}`,
+            outTradeNo,
+            totalFen,
+            openidRaw: payerOpenid,
+            attach: `repay:${orderId}`,
+        });
+        return res.json(ok({
+            order: normalizeRow(order),
+            payParams: result.payParams,
+            mode: result.mode,
+            payableAmount: Number(order.amount),
+        }));
+    } catch (e) {
+        console.error('[wxpay repay] ' + e.message);
+        return res.json(fail(e.message || '重新支付失败，请稍后再试'));
+    }
+});
+
+// POST /api/wxpay/repay-code —— 管理员为未付款订单生成小程序码，scene 携带订单 id。
+// 扫码进入小程序 pages/order-pay/order-pay，该页读取 scene 后调用 /repay 拉起支付。
+// 需要 WX_APPID/WX_SECRET（复用内容安全的 access_token 缓存）；失败时返回明确原因，不生成假码。
+router.post('/repay-code', requireAdmin, async (req, res) => {
+    try {
+        const orderId = Number((req.body || {}).order_id);
+        if (!orderId) return res.json(fail('缺少订单 id'));
+        const [rows] = await pool.execute('SELECT id, payment_status FROM trip_orders WHERE id = ? LIMIT 1', [orderId]);
+        if (!rows.length) return res.json(fail('订单不存在'));
+        if (rows[0].payment_status === 'paid') return res.json(fail('该订单已支付，无需重新拉起'));
+        if (!wxpay.ready()) return res.json(fail('在线支付尚未配置，无法生成支付码'));
+        const token = await seccheck.getAccessToken();
+        if (!token) return res.json(fail('小程序凭证未配置或获取失败，无法生成支付码'));
+        const scene = `o${orderId}`;
+        const payload = {
+            scene,
+            page: 'pages/order-pay/order-pay',
+            check_path: false,
+            width: 280,
+        };
+        const resp = await fetch(`https://api.weixin.qq.com/wxa/getwxacodeunlimit?access_token=${encodeURIComponent(token)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        const contentType = resp.headers.get('content-type') || '';
+        const buf = Buffer.from(await resp.arrayBuffer());
+        if (contentType.indexOf('application/json') >= 0 || (buf.length && buf[0] === 0x7b)) {
+            let err = {};
+            try { err = JSON.parse(buf.toString('utf8')); } catch (e) { /* ignore */ }
+            console.error('[wxpay repay-code] wxcode err=' + (err && err.errcode) + ' msg=' + (err && err.errmsg));
+            return res.json(fail('小程序码生成失败：' + ((err && err.errmsg) || '微信接口返回异常')));
+        }
+        return res.json(ok({
+            image: 'data:image/png;base64,' + buf.toString('base64'),
+            orderId,
+            scene,
+        }));
+    } catch (e) {
+        console.error('[wxpay repay-code] ' + e.message);
+        return res.json(fail(e.message || '生成支付码失败，请稍后再试'));
     }
 });
 
