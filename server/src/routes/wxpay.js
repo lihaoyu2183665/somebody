@@ -261,6 +261,10 @@ router.post('/repay-code', requireAdmin, async (req, res) => {
             check_path: false,
             width: 280,
         };
+        // 小程序码默认指向线上正式版；未发布前可设 WXACODE_ENV=trial 用体验版测试
+        // （体验版码仅项目成员/体验者可扫）；正式发布后改回 release 或留空。
+        const envVersion = process.env.WXACODE_ENV || '';
+        if (['trial', 'develop', 'release'].indexOf(envVersion) >= 0) payload.env_version = envVersion;
         const resp = await fetch(`https://api.weixin.qq.com/wxa/getwxacodeunlimit?access_token=${encodeURIComponent(token)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

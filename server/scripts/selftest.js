@@ -711,8 +711,9 @@ check(wxpayRouteSrc.indexOf("requireAdmin, async (req, res)") >= 0
     && wxpayRouteSrc.indexOf("const scene = `o${orderId}`") >= 0
     && wxpayRouteSrc.indexOf("page: 'pages/order-pay/order-pay'") >= 0
     && wxpayRouteSrc.indexOf('getwxacodeunlimit') >= 0
-    && wxpayRouteSrc.indexOf('seccheck.getAccessToken()') >= 0,
-    '重新拉起付款：管理员生成小程序码，scene 带订单 id，复用 access_token 缓存');
+    && wxpayRouteSrc.indexOf('seccheck.getAccessToken()') >= 0
+    && wxpayRouteSrc.indexOf('process.env.WXACODE_ENV') >= 0,
+    '重新拉起付款：管理员生成小程序码，scene 带订单 id，复用 access_token 缓存且支持体验版环境');
 // v2 签名与 XML 解析纯函数（固定向量，不依赖真实密钥）。
 const sample = { appid: 'wx123', mch_id: '123', total_fee: '100', nonce_str: 'abc' };
 const signed = wxpay._v2Sign(sample, 'testkey');
