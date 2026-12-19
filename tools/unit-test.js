@@ -1243,14 +1243,24 @@ assert.deepStrictEqual(
         && themeStyle.indexOf('rgba(123, 97, 201, 0.6)') >= 0
         && themeStyle.indexOf('rgba(194, 94, 69, 0.6)') >= 0,
         'each achievement frame breathes in its own accent color');
-    // 管理员专属框：火焰燃烧环（橙红明黄火舌 + 跳动火光），明显区别于四款成就框。
+    // 管理员专属框：火焰燃烧——底座环 + 向上窜动的水滴形火苗簇（非圆环换色），
+    // 火苗用多重 box-shadow 复制成一圈火舌，配跳动动画，明显区别于四款成就框。
     check(themeStyle.indexOf('.frame-admin::before') >= 0
-        && themeStyle.indexOf('@keyframes frame-flame-spin') >= 0
-        && themeStyle.indexOf('@keyframes frame-flame-glow') >= 0
-        && /conic-gradient\(\s*#7A1B00 0deg,\s*#FF3D00 28deg/.test(themeStyle)
-        && themeStyle.indexOf('rgba(255, 87, 34, 0.6)') >= 0
+        && /\.frame-admin::after\s*\{[^}]*border-radius:\s*0 50% 50% 50%/.test(themeStyle)
+        && /\.frame-admin::after\s*\{[^}]*box-shadow:[\s\S]{0,400}#FFB300/.test(themeStyle)
+        && themeStyle.indexOf('@keyframes frame-flame-dance') >= 0
+        && themeStyle.indexOf('@keyframes frame-flame-base') >= 0
+        && themeStyle.indexOf('@keyframes frame-flame-flicker') >= 0
+        && themeStyle.indexOf('animation: frame-flame-dance') >= 0
         && themeStyle.indexOf('conic-gradient(#B71C00, #FF3D00') >= 0,
-        'admin-only frame has a burning flame ring with flickering fire glow');
+        'admin-only frame burns with upward flame tongues built from box-shadow, not a recolored ring');
+    // 头像墙版必须抵消 .avatar-frame-glow::after 的清空规则，否则火苗在报名墙消失。
+    check(/\.avatar-frame-glow\.frame-admin::after\s*\{[^}]*border-radius:\s*0 50% 50% 50%/.test(themeStyle)
+        && /\.avatar-frame-glow\.frame-admin::after\s*\{[^}]*animation:\s*frame-flame-dance/.test(themeStyle),
+        'roster admin frame keeps the flame tongues by overriding glow base ::after reset');
+    // 资料页 56rpx 成就卡片里火苗偏移会溢出到邻卡，卡片内只保留火焰底座环。
+    check(/\.frame-option\s+\.frame-admin::after\s*\{[^}]*display:\s*none/.test(themeStyle),
+        'compact achievement cards hide flame tongues to avoid overflow');
     // 成就头像框卡片：五款在一行紧凑排列，头像缩小、描述收起、状态单行省略。
     const frameGridMatch = /\.frame-grid\s*\{[^}]*flex-wrap:\s*nowrap/.test(themeStyle);
     const frameOptionMatch = /\.frame-option\s*\{[^}]*flex:\s*1/.test(themeStyle);
