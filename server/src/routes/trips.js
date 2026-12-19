@@ -7,13 +7,10 @@ const router = express.Router();
 const ok = data => ({ data, error: null });
 const fail = message => ({ data: null, error: { message } });
 
-// 昵称脱敏：中文保留首字 + **，英文/数字保留首字符 + ***，空值给通用称呼。
-function maskNickname(name) {
+// 昵称完整展示：取会员昵称，无昵称时回退下单姓名，再无则通用称呼。不做脱敏。
+function displayNickname(name) {
     const s = String(name || '').trim();
-    if (!s) return '雪友';
-    const zh = s.match(/[\u4e00-\u9fa5]/);
-    if (zh) return `${zh[0]}**`;
-    return `${s.slice(0, 1)}***`;
+    return s || '雪友';
 }
 
 // GET /api/trips/:id/enrollment —— 报名界面展示「已报名 X / 限 Y 人」。
@@ -31,7 +28,7 @@ router.get('/:id/enrollment', async (req, res) => {
 
 // GET /api/trips/:id/roster —— 报名者头像墙：仅统计支付成功的报名（payment_status='paid'），
 // 只报名未支付的不显示也不计入人数；按报名用户聚合，人数含代报名总人数。
-// 只返回头像与脱敏昵称，绝不返回实名、身份证、手机号、openid。
+// 只返回头像与昵称（昵称不脱敏），绝不返回实名、身份证、手机号、openid。
 router.get('/:id/roster', async (req, res) => {
     try {
         const tripId = Number(req.params.id);
@@ -58,7 +55,7 @@ router.get('/:id/roster', async (req, res) => {
         const list = rows.map((row, i) => {
             const item = {
                 key: `r${i}`,
-                nickname: maskNickname(row.display_name || row.owner_name),
+                nickname: displayNickname(row.display_name || row.owner_name),
                 avatar: row.avatar || '',
                 // 性别仅用于头像修饰圈着色（男深蓝/女粉红），取值限定 male/female，非敏感实名信息。
                 gender: row.gender === 'male' || row.gender === 'female' ? row.gender : '',

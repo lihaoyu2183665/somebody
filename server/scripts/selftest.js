@@ -692,12 +692,13 @@ check(tripsRouteSrc.indexOf('/:id/roster') >= 0
     '报名者头像墙：按报名用户聚合人数（含代报名），公开只读');
 check(tripsRouteSrc.indexOf("WHERE o.trip_id = ? AND o.payment_status = 'paid'") >= 0,
     '报名者头像墙：仅统计支付成功的报名，只报名未支付的不显示也不计入人数');
-check(tripsRouteSrc.indexOf('function maskNickname') >= 0
-    && tripsRouteSrc.indexOf('nickname: maskNickname') >= 0
+check(tripsRouteSrc.indexOf('function displayNickname') >= 0
+    && tripsRouteSrc.indexOf('nickname: displayNickname') >= 0
+    && tripsRouteSrc.indexOf('maskNickname') < 0
     && tripsRouteSrc.indexOf('real_name') < 0
     && tripsRouteSrc.indexOf('id_card') < 0
     && tripsRouteSrc.indexOf('phone') < 0,
-    '报名者头像墙：昵称脱敏，不返回实名/身份证/手机号');
+    '报名者头像墙：昵称完整展示不脱敏，仍不返回实名/身份证/手机号');
 check(tripsRouteSrc.indexOf('MAX(m.gender) AS gender') >= 0
     && tripsRouteSrc.indexOf("gender: row.gender === 'male' || row.gender === 'female' ? row.gender : ''") >= 0,
     '报名者头像墙：返回会员性别(male/female/空)供头像修饰圈着色，非实名信息');
