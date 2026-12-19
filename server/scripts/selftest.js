@@ -707,6 +707,13 @@ check(wxpayRouteSrc.indexOf("router.post('/repay'") >= 0
     && wxpayRouteSrc.indexOf("openidRaw: payerOpenid") >= 0
     && wxpayRouteSrc.indexOf("payment_status === 'paid'") >= 0,
     '重新拉起付款：服务端按订单定价、本人或管理员可用、已付款拒绝、复用原单号');
+// 同单号重复下单必须复刻首次下单参数，否则微信 v2 报「商户订单号重复，但下单参数 description 不一致」。
+check(wxpayRouteSrc.indexOf('const repayDescription = `滑雪活动报名-${String(order.option_name || order.trip_id).slice(0, 40)}`') >= 0
+    && wxpayRouteSrc.indexOf('description: repayDescription') >= 0
+    && wxpayRouteSrc.indexOf('与首次下单一致（首次为空），避免参数不一致被微信拒绝') >= 0
+    && wxpayRouteSrc.indexOf('if (q.paid)') >= 0
+    && wxpayRouteSrc.indexOf('await wxpay.queryOrder(outTradeNo)') >= 0,
+    '重新拉起付款：同单号复刻首次下单 description/attach 避免参数不一致，且查单兜底防止重复扣款');
 check(wxpayRouteSrc.indexOf("requireAdmin, async (req, res)") >= 0
     && wxpayRouteSrc.indexOf("const scene = `o${orderId}`") >= 0
     && wxpayRouteSrc.indexOf("page: 'pages/order-pay/order-pay'") >= 0

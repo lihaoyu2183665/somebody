@@ -222,12 +222,25 @@ router.post('/repay', requireActive, async (req, res) => {
         }
         // 用订单归属人（报名人）的 openid 下单，扫码者微信支付时须为同一账号（微信 JSAPI 约束）。
         const payerOpenid = order.owner_id;
+        // 关键：同一 out_trade_no 重复下单时，微信 v2 要求 description/attach 等参数与首次下单完全一致，
+        // 否则报 INVALID_REQUEST「商户订单号重复，但下单参数 description 不一致」。
+        // 首次下单 description = `滑雪活动报名-${option.name||tripId}`、attach 为空（前端未传 attach_seed），
+        // 订单快照存了 option_name/trip_id，据此原样复刻，保证同单号参数一致。
+        const repayDescription = `滑雪活动报名-${String(order.option_name || order.trip_id).slice(0, 40)}`;
+        // 幂等兜底：若原单在微信侧已支付（本地回调尚未同步），直接补发货并提示，避免重复扣款。
+        try {
+            const q = await wxpay.queryOrder(outTradeNo);
+            if (q.paid) {
+                await deliver(outTradeNo, q.transactionId, new Date().toISOString().slice(0, 23).replace('T', ' '));
+                return res.json(fail('该订单已完成支付，正在同步状态，请稍后在「我的记录」查看'));
+            }
+        } catch (qErr) { /* 查单失败不阻断，继续下单 */ }
         const result = await wxpay.createOrder({
-            description: `滑雪活动报名-补付#${orderId}`,
+            description: repayDescription,
             outTradeNo,
             totalFen,
             openidRaw: payerOpenid,
-            attach: `repay:${orderId}`,
+            // 不传 attach：与首次下单一致（首次为空），避免参数不一致被微信拒绝。
         });
         return res.json(ok({
             order: normalizeRow(order),
