@@ -1269,9 +1269,13 @@ assert.deepStrictEqual(
             page + ' roster avatars keep the glow frame with soft no-border modifier');
     });
     const glowStyleMatch = /\.avatar-frame-glow::after\s*\{[^}]*background:\s*transparent/.test(themeStyle)
-        && /\.avatar-frame-glow::before\s*\{[^}]*filter:\s*blur\(/.test(themeStyle);
+        && /\.avatar-frame-glow::before\s*\{[^}]*box-shadow:\s*0 0 24rpx/.test(themeStyle)
+        && themeStyle.indexOf('.avatar-frame-glow.frame-gold::before') >= 0
+        && themeStyle.indexOf('.avatar-frame-glow.frame-night::before') >= 0
+        && themeStyle.indexOf('.avatar-frame-glow.frame-veteran::before') >= 0
+        && themeStyle.indexOf('.avatar-frame-glow.frame-admin::before') >= 0;
     check(glowStyleMatch,
-        'roster glow frame drops solid inner ring and blurs outward, no hard border');
+        'roster glow frame uses even saturated gradient per frame color with outward soft glow, no near-white gap');
 
     const walk = (dir, out) => {
         fs.readdirSync(dir, { withFileTypes: true }).forEach(entry => {
