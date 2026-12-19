@@ -1249,6 +1249,14 @@ assert.deepStrictEqual(
         && themeStyle.indexOf('conic-gradient(#6B4FA8, #D9A638') >= 0
         && themeStyle.indexOf('rgba(217, 166, 56, 0.65)') >= 0,
         'admin-only frame has distinct gold-purple ring and breathing glow');
+    // 成就头像框卡片：五款在一行紧凑排列，头像缩小、描述收起、状态单行省略。
+    const frameGridMatch = /\.frame-grid\s*\{[^}]*flex-wrap:\s*nowrap/.test(themeStyle);
+    const frameOptionMatch = /\.frame-option\s*\{[^}]*flex:\s*1/.test(themeStyle);
+    const frameAvatarMatch = /\.frame-option\s+\.avatar\s*\{[^}]*width:\s*56rpx/.test(themeStyle);
+    const frameDescMatch = /\.frame-desc\s*\{[^}]*display:\s*none/.test(themeStyle);
+    const frameEllipsisMatch = /\.frame-state\s*\{[^}]*text-overflow:\s*ellipsis/.test(themeStyle);
+    check(frameGridMatch && frameOptionMatch && frameAvatarMatch && frameDescMatch && frameEllipsisMatch,
+        'achievement frame cards render in one compact row with small avatars and hidden descriptions');
     ['pages/mine/mine.wxml', 'pages/coaches/coaches.wxml', 'pages/members/members.wxml',
         'pages/carpool-detail/carpool-detail.wxml', 'pages/trip-detail/trip-detail.wxml',
         'pages/coach-detail/coach-detail.wxml', 'pages/coach-edit/coach-edit.wxml'].forEach(page => {

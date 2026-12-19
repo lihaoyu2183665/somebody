@@ -1031,23 +1031,32 @@ page {
 }
 
 /* 成就选择卡片：资料页「成就头像框」区块。 */
+/* 成就头像框：五款在一行紧凑排列，头像与文案同步缩小，长描述收起避免撑高。 */
 .frame-grid {
     display: flex;
-    flex-wrap: wrap;
-    gap: 18rpx;
-    margin: 20rpx 0 12rpx;
+    flex-wrap: nowrap;
+    gap: 8rpx;
+    margin: 16rpx 0 10rpx;
 }
 
 .frame-option {
-    width: calc(50% - 9rpx);
-    padding: 20rpx 12rpx;
+    flex: 1;
+    min-width: 0;
+    padding: 14rpx 4rpx 12rpx;
     display: flex;
     flex-direction: column;
     align-items: center;
     background: #F7FBFD;
     border: 2rpx solid #DCEAF5;
-    border-radius: 20rpx;
+    border-radius: 14rpx;
     box-sizing: border-box;
+}
+
+.frame-option .avatar {
+    width: 56rpx;
+    height: 56rpx;
+    line-height: 56rpx;
+    font-size: 24rpx;
 }
 
 .frame-option-on {
@@ -1060,24 +1069,29 @@ page {
 }
 
 .frame-name {
-    margin-top: 14rpx;
-    font-size: 26rpx;
+    margin-top: 10rpx;
+    max-width: 100%;
+    font-size: 20rpx;
     font-weight: 700;
     color: #31475C;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .frame-desc {
-    margin-top: 6rpx;
-    font-size: 22rpx;
-    color: #6A8298;
-    text-align: center;
+    display: none;
 }
 
 .frame-state {
-    margin-top: 8rpx;
-    font-size: 20rpx;
+    margin-top: 6rpx;
+    max-width: 100%;
+    font-size: 18rpx;
     color: #3D78A8;
     text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .frame-option-locked .frame-state {
