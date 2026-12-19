@@ -982,7 +982,7 @@ page {
     inset: -90rpx;
     z-index: 3;
     border-radius: 0;
-    background: url('https://www.xueliski.top/assets/frame-admin-ice.png') center / contain no-repeat;
+    background: url('https://www.xueliski.top/assets/frame-admin-ice.png?v=2') center / contain no-repeat;
     box-shadow: none;
     animation: frame-flame-base 2.4s ease-in-out infinite alternate;
 }
@@ -1026,7 +1026,7 @@ page {
     inset: -90rpx;
     z-index: 3;
     border-radius: 0;
-    background: url('https://www.xueliski.top/assets/frame-admin-ice.png') center / contain no-repeat;
+    background: url('https://www.xueliski.top/assets/frame-admin-ice.png?v=2') center / contain no-repeat;
     box-shadow: none;
     animation: frame-flame-base 2.4s ease-in-out infinite alternate;
 }

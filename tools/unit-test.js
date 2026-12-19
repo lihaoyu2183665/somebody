@@ -1248,7 +1248,7 @@ assert.deepStrictEqual(
     const ICE_CDN = 'https://www.xueliski.top/assets/frame-admin-ice.png';
     check(themeStyle.indexOf('.frame-admin::before') >= 0
         && themeStyle.indexOf(ICE_CDN) >= 0
-        && /\.frame-admin::before\s*\{[^}]*background:\s*url\('https:\/\/www\.xueliski\.top\/assets\/frame-admin-ice\.png'\)/.test(themeStyle)
+        && /\.frame-admin::before\s*\{[^}]*background:\s*url\('https:\/\/www\.xueliski\.top\/assets\/frame-admin-ice\.png(\?v=\d+)?'\)/.test(themeStyle)
         && /\.frame-admin::before\s*\{[^}]*inset:\s*-90rpx/.test(themeStyle)
         && /\.frame-admin::after\s*\{[^}]*background:\s*transparent/.test(themeStyle)
         && themeStyle.indexOf('@keyframes frame-flame-base') >= 0
