@@ -698,6 +698,9 @@ check(tripsRouteSrc.indexOf('function maskNickname') >= 0
     && tripsRouteSrc.indexOf('id_card') < 0
     && tripsRouteSrc.indexOf('phone') < 0,
     '报名者头像墙：昵称脱敏，不返回实名/身份证/手机号');
+check(tripsRouteSrc.indexOf('MAX(m.gender) AS gender') >= 0
+    && tripsRouteSrc.indexOf("gender: row.gender === 'male' || row.gender === 'female' ? row.gender : ''") >= 0,
+    '报名者头像墙：返回会员性别(male/female/空)供头像修饰圈着色，非实名信息');
 check(tripsRouteSrc.indexOf('req.access.isAdmin') >= 0
     && tripsRouteSrc.indexOf('if (isAdmin) item.ownerId') >= 0,
     '报名者头像墙：ownerId 仅管理员请求附带，普通访客拿不到（点头像查报名信息的权限边界）');

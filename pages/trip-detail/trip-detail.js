@@ -44,6 +44,9 @@ async function buildRosterAvatars(list) {
             avatarClass: info.className || '',
             glyph: info.glyph || '雪',
             isPhoto: !!info.isPhoto,
+            // 性别修饰圈：男深蓝 / 女粉红 / 未知中性。仅用于着色，不涉及实名信息。
+            ringClass: row.gender === 'male' ? 'roster-ring-male'
+                : row.gender === 'female' ? 'roster-ring-female' : 'roster-ring-default',
         };
     }));
 }

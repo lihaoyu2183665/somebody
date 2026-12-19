@@ -1707,6 +1707,28 @@ assert.deepStrictEqual(
         && detailViewNow.indexOf('rosterExpanded && !wallCollapsed') >= 0,
         'trip detail shows collapsed summary and hides expanded list when wall collapsed');
 
+    // 已报名人员头像墙：实时会员头像(无则默认首字) + 昵称 + 性别修饰圈(男深蓝/女粉红/未知中性)。
+    check(detailLogicNow.indexOf("row.gender === 'male' ? 'roster-ring-male'") >= 0
+        && detailLogicNow.indexOf("row.gender === 'female' ? 'roster-ring-female'") >= 0
+        && detailLogicNow.indexOf("'roster-ring-default'") >= 0
+        && detailLogicNow.indexOf('ringClass:') >= 0,
+        'roster avatars map gender to decorative ring class (male/female/default)');
+    check(detailLogicNow.indexOf('avatarUtil.resolve(row.avatar') >= 0
+        && detailLogicNow.indexOf('photoUrl: info.photoUrl') >= 0
+        && detailLogicNow.indexOf("glyph: info.glyph || '雪'") >= 0,
+        'roster avatar links to live member avatar, falls back to nickname glyph');
+    check(detailViewNow.indexOf('{{item.ringClass}}') >= 0
+        && detailViewNow.indexOf('class="roster-ring"') >= 0
+        && detailViewNow.indexOf('class="roster-nickname"') >= 0,
+        'trip detail renders gender ring, live avatar and nickname in wall');
+    const detailWxssNow = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.wxss'), 'utf8');
+    check(detailWxssNow.indexOf('.roster-ring-male') >= 0
+        && detailWxssNow.indexOf('border-color: #2F6FB0') >= 0
+        && detailWxssNow.indexOf('.roster-ring-female') >= 0
+        && detailWxssNow.indexOf('border-color: #E8549A') >= 0
+        && detailWxssNow.indexOf('.roster-ring-default') >= 0,
+        'roster gender ring styles: male deep blue, female pink, neutral default');
+
     // 多人报名（一条订单多人，整单一次付）：解析、名单按人展开、前端/后端接线。
     const multiRow = {
         id: 99, trip_id: 8, owner_id: 'u1', owner_name: '代报名',
