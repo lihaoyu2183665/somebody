@@ -1298,13 +1298,18 @@ assert.deepStrictEqual(
             page + ' roster avatars keep the glow frame with soft no-border modifier');
     });
     const glowStyleMatch = /\.avatar-frame-glow::after\s*\{[^}]*background:\s*transparent/.test(themeStyle)
-        && /\.avatar-frame-glow::before\s*\{[^}]*box-shadow:\s*0 0 24rpx/.test(themeStyle)
+        && /\.avatar-frame-glow::before\s*\{[^}]*inset:\s*-3rpx/.test(themeStyle)
+        && /\.avatar-frame-glow::before\s*\{[^}]*box-shadow:\s*0 0 10rpx/.test(themeStyle)
+        && /\.avatar-frame-glow::before\s*\{[^}]*mask-image:\s*radial-gradient/.test(themeStyle)
         && themeStyle.indexOf('.avatar-frame-glow.frame-gold::before') >= 0
         && themeStyle.indexOf('.avatar-frame-glow.frame-night::before') >= 0
         && themeStyle.indexOf('.avatar-frame-glow.frame-veteran::before') >= 0
         && themeStyle.indexOf('.avatar-frame-glow.frame-admin::before') >= 0;
     check(glowStyleMatch,
-        'roster glow frame uses even saturated gradient per frame color with outward soft glow, no near-white gap');
+        'roster glow frame narrows the ring with a feathered outer edge via radial mask, no near-white gap');
+    // 管理员冰晶框必须显式取消基础 glow 的径向羽化遮罩，否则羽翼/文字被裁掉。
+    check(/\.avatar-frame-glow\.frame-admin::before\s*\{[^}]*mask-image:\s*none/.test(themeStyle),
+        'roster admin frame opts out of the glow radial mask so the ice emblem stays intact');
     // 头像墙容器不得裁剪光环：overflow-x:auto 会连带把 overflow-y 算成 auto，四边都裁，
     // 导致首行头像的左侧 / 上侧光晕被切平。两页均改为换行布局并留出光晕扩散空间。
     const carpoolWallCss = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.wxss'), 'utf8');

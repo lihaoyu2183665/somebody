@@ -999,35 +999,39 @@ page {
 }
 
 /* 报名头像墙柔光环：用整圈均匀饱和的渐变，避免近白高光段转到浅色卡片上"消失"像被遮挡；
-   柔光用 box-shadow 向外扩散（不受伪元素边界裁剪），去掉实色内垫圈这道硬边。 */
+   环带收窄（inset -3rpx）+ 径向遮罩羽化外缘，弱化强发光，避免宽硬边。
+   注：管理员冰晶框由 .avatar-frame-glow.frame-admin::before 单独覆盖，不受这里影响。 */
 .avatar-frame-glow::after {
     background: transparent;
     box-shadow: none;
 }
 
 .avatar-frame-glow::before {
-    inset: -12rpx;
+    inset: -3rpx;
     background: conic-gradient(#2E6DA4, #8FC7EE, #5C9BCF, #A8D4F2, #2E6DA4, #7FB4DE, #2E6DA4);
-    box-shadow: 0 0 24rpx 8rpx rgba(61, 120, 168, 0.5);
+    box-shadow: 0 0 10rpx 2rpx rgba(61, 120, 168, 0.28);
+    -webkit-mask-image: radial-gradient(circle, #000 66%, rgba(0, 0, 0, 0.4) 82%, transparent 96%);
+    mask-image: radial-gradient(circle, #000 66%, rgba(0, 0, 0, 0.4) 82%, transparent 96%);
 }
 
 .avatar-frame-glow.frame-gold::before {
     background: conic-gradient(#C9962E, #E5B44A, #D9A638, #F0C96A, #C9962E, #E5B44A, #C9962E);
-    box-shadow: 0 0 24rpx 8rpx rgba(201, 150, 46, 0.5);
+    box-shadow: 0 0 10rpx 2rpx rgba(201, 150, 46, 0.28);
 }
 
 .avatar-frame-glow.frame-night::before {
     background: conic-gradient(#7B61C9, #B9A6F0, #9A82DE, #C9B6F5, #7B61C9, #9A82DE, #7B61C9);
-    box-shadow: 0 0 24rpx 8rpx rgba(123, 97, 201, 0.5);
+    box-shadow: 0 0 10rpx 2rpx rgba(123, 97, 201, 0.28);
 }
 
 .avatar-frame-glow.frame-veteran::before {
     background: conic-gradient(#C25E45, #E8916F, #D97658, #F0A98C, #C25E45, #D97658, #C25E45);
-    box-shadow: 0 0 24rpx 8rpx rgba(194, 94, 69, 0.5);
+    box-shadow: 0 0 10rpx 2rpx rgba(194, 94, 69, 0.28);
 }
 
 /* 头像墙冰晶版：覆盖 glow 的蓝色环，改用同一张冰晶羽翼框图与高光扫过，
-   抵消 .avatar-frame-glow::before 的 inset/-12rpx 与蓝环背景。 */
+   抵消 .avatar-frame-glow::before 的 inset/蓝环背景/径向羽化遮罩。
+   必须显式 mask-image:none，否则会继承基础 glow 的羽化遮罩，把羽翼与文字边缘裁掉。 */
 .avatar-frame-glow.frame-admin::before {
     inset: -20rpx;
     z-index: 3;
@@ -1039,6 +1043,8 @@ page {
     background-position: 160% 0, center;
     background-repeat: no-repeat;
     box-shadow: none;
+    -webkit-mask-image: none;
+    mask-image: none;
     animation: frame-sweep 3.2s ease-in-out infinite;
 }
 
