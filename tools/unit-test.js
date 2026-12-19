@@ -1249,7 +1249,7 @@ assert.deepStrictEqual(
     check(themeStyle.indexOf('.frame-admin::before') >= 0
         && themeStyle.indexOf(ICE_CDN) >= 0
         && /\.frame-admin::before\s*\{[^}]*background:\s*url\('https:\/\/www\.xueliski\.top\/assets\/frame-admin-ice\.png(\?v=\d+)?'\)/.test(themeStyle)
-        && /\.frame-admin::before\s*\{[^}]*inset:\s*-90rpx/.test(themeStyle)
+        && /\.frame-admin::before\s*\{[^}]*inset:\s*-40rpx/.test(themeStyle)
         && /\.frame-admin::after\s*\{[^}]*background:\s*transparent/.test(themeStyle)
         && themeStyle.indexOf('@keyframes frame-flame-base') >= 0
         && themeStyle.indexOf('@keyframes frame-ice-shine') >= 0
@@ -1265,7 +1265,7 @@ assert.deepStrictEqual(
         'ice emblem PNG has an alpha channel so the black background is cut out');
     // 头像墙版覆盖 glow 蓝环，改用同一张冰晶框图；卡片内 inset 收小避免溢出。
     check(/\.avatar-frame-glow\.frame-admin::before\s*\{[^}]*frame-admin-ice\.png/.test(themeStyle)
-        && /\.avatar-frame-glow\.frame-admin::before\s*\{[^}]*inset:\s*-90rpx/.test(themeStyle)
+        && /\.avatar-frame-glow\.frame-admin::before\s*\{[^}]*inset:\s*-40rpx/.test(themeStyle)
         && /\.avatar-frame-glow\.frame-admin::before\s*\{[^}]*z-index:\s*3/.test(themeStyle)
         && /\.avatar-frame-glow\.frame-admin::after\s*\{[^}]*background:\s*transparent/.test(themeStyle),
         'roster admin frame overrides glow blue ring with the same ice image above the avatar');

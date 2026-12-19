@@ -979,10 +979,10 @@ page {
 }
 
 .frame-admin::before {
-    inset: -90rpx;
+    inset: -40rpx;
     z-index: 3;
     border-radius: 0;
-    background: url('https://www.xueliski.top/assets/frame-admin-ice.png?v=2') center / contain no-repeat;
+    background: url('https://www.xueliski.top/assets/frame-admin-ice.png?v=3') center / contain no-repeat;
     box-shadow: none;
     animation: frame-flame-base 2.4s ease-in-out infinite alternate;
 }
@@ -1023,10 +1023,10 @@ page {
 /* 头像墙冰晶版：覆盖 glow 的蓝色环，改用同一张冰晶羽翼框图，
    抵消 .avatar-frame-glow::before 的 inset/-12rpx 与蓝环背景。 */
 .avatar-frame-glow.frame-admin::before {
-    inset: -90rpx;
+    inset: -40rpx;
     z-index: 3;
     border-radius: 0;
-    background: url('https://www.xueliski.top/assets/frame-admin-ice.png?v=2') center / contain no-repeat;
+    background: url('https://www.xueliski.top/assets/frame-admin-ice.png?v=3') center / contain no-repeat;
     box-shadow: none;
     animation: frame-flame-base 2.4s ease-in-out infinite alternate;
 }
