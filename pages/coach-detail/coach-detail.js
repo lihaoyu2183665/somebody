@@ -78,11 +78,12 @@ Page({
             return;
         }
         this.setData({ gate: null });
-        const [coachResult, slotResult, bookingResult] = await Promise.all([
+        const __swc3 = await Promise.all([
             api.get('coaches', id),
             api.list('coach_slots', { filters: [{ column: 'coach_id', value: id }], order: 'date', ascending: true, limit: 100 }),
             api.list('coach_bookings', { filters: [{ column: 'coach_id', value: id }], order: 'created_at', ascending: true, limit: 100 }),
         ]);
+        const coachResult = __swc3[0], slotResult = __swc3[1], bookingResult = __swc3[2];
         if (coachResult.error || !coachResult.data) {
             this.setData({ loading: false, error: coachResult.error ? coachResult.error.message : '教练资料已不存在' });
             return;

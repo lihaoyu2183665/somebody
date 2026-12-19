@@ -45,10 +45,11 @@ Page({
             gate: null, isAdmin: access.isAdmin,
             canAct, canView: visitor.canView, guest: visitor.guest, actHint: visitor.actHint,
         });
-        const [activityResult, optionResult] = await Promise.all([
+        const __swc0 = await Promise.all([
             api.list('trip_activities', { limit: 100 }),
             api.list('trip_price_options', { limit: 300 }),
         ]);
+        const activityResult = __swc0[0], optionResult = __swc0[1];
         if (activityResult.error) {
             this.setData({ loading: false, error: activityResult.error.message });
             return;

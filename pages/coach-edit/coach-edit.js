@@ -89,10 +89,11 @@ Page({
     },
 
     async load(id) {
-        const [coachResult, slotResult] = await Promise.all([
+        const __swc4 = await Promise.all([
             api.get('coaches', id),
             api.list('coach_slots', { filters: [{ column: 'coach_id', value: id }], order: 'date', ascending: true, limit: 100 }),
         ]);
+        const coachResult = __swc4[0], slotResult = __swc4[1];
         const patch = {
             slots: (slotResult.error ? [] : slotResult.data).map(row => Object.assign({}, row, {
                 resortText: row.resort || '雪场待定',

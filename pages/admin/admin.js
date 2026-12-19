@@ -335,10 +335,11 @@ Page({
 
     // 退款管理：管理员列出全部退款申请；状态筛选由服务端按待审核优先排序。
     async loadRefunds(status) {
-        const [applications, readiness] = await Promise.all([
+        const __swc1 = await Promise.all([
             api.refundApplications(status || ''),
             api.refundReadiness(),
         ]);
+        const applications = __swc1[0], readiness = __swc1[1];
         if (applications.error) {
             this.setData({ loading: false, error: applications.error.message });
             return;

@@ -29,10 +29,11 @@ Page({
         const access = await guard.access();
         // 教练平台的内容概览对访客公开；教练主页详情、可约时段与预约仍由详情页门禁管控。
         this.setData(Object.assign({ gate: null }, guard.visitorState(access)));
-        const [result, session] = await Promise.all([
+        const __swc5 = await Promise.all([
             api.list('coaches', { limit: 100 }),
             api.getSession(),
         ]);
+        const result = __swc5[0], session = __swc5[1];
         if (result.error) {
             this.setData({ loading: false, error: result.error.message });
             return;

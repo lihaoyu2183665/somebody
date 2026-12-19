@@ -111,10 +111,11 @@ Page({
             });
             list.sort((a, b) => (a.timeText < b.timeText ? 1 : -1));
         } else if (this.data.tab === 'signups') {
-            const [records, posts] = await Promise.all([
+            const __swc6 = await Promise.all([
                 api.list('carpool_signups', { filters: ownerFilter, limit: 100 }),
                 api.list('carpool_posts', { limit: 100 }),
             ]);
+            const records = __swc6[0], posts = __swc6[1];
             if (records.error) {
                 this.setData({ loading: false, error: records.error.message });
                 return;
@@ -136,10 +137,11 @@ Page({
         } else if (this.data.tab === 'roster' || this.data.tab === 'orders') {
             // 参与记录：自己全部报名订单（含已付款，只读台账 + 取消参加）；订单管理：全部订单（已付可退款/未付可继续支付）。
             const isManage = this.data.tab === 'orders';
-            const [records, trips] = await Promise.all([
+            const __swc7 = await Promise.all([
                 api.list('trip_orders', { filters: ownerFilter, limit: 100 }),
                 api.list('trip_activities', { limit: 100 }),
             ]);
+            const records = __swc7[0], trips = __swc7[1];
             if (records.error) {
                 this.setData({ loading: false, error: records.error.message });
                 return;
@@ -171,10 +173,11 @@ Page({
                 editPath: '',
             }));
         } else {
-            const [records, coaches] = await Promise.all([
+            const __swc8 = await Promise.all([
                 api.list('coach_bookings', { filters: ownerFilter, limit: 100 }),
                 api.list('coaches', { limit: 100 }),
             ]);
+            const records = __swc8[0], coaches = __swc8[1];
             if (records.error) {
                 this.setData({ loading: false, error: records.error.message });
                 return;

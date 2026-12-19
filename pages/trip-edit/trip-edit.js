@@ -77,10 +77,11 @@ Page({
     },
 
     async load(id) {
-        const [activityResult, optionResult] = await Promise.all([
+        const __swc11 = await Promise.all([
             api.get('trip_activities', id),
             api.list('trip_price_options', { filters: [{ column: 'trip_id', value: id }], order: 'sort_order', ascending: true }),
         ]);
+        const activityResult = __swc11[0], optionResult = __swc11[1];
         if (activityResult.error || !activityResult.data) {
             ui.toast(activityResult.error ? activityResult.error.message : '活动不存在');
             return;

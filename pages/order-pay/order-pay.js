@@ -47,10 +47,11 @@ Page({
             return;
         }
         // 读取订单快照用于展示（服务端 repay 时会再次以订单金额定价，前端金额只作展示）。
-        const [orderRes, tripsRes] = await Promise.all([
+        const __swc9 = await Promise.all([
             api.get('trip_orders', this.data.orderId),
             api.list('trip_activities', { limit: 100 }),
         ]);
+        const orderRes = __swc9[0], tripsRes = __swc9[1];
         if (orderRes.error || !orderRes.data) {
             this.setData({ loading: false, error: (orderRes.error && orderRes.error.message) || '订单不存在或无权查看' });
             return;

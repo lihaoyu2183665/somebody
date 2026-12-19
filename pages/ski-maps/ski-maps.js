@@ -49,13 +49,17 @@ Page({
             if (!byProvince.has(province)) byProvince.set(province, []);
             byProvince.get(province).push(row);
         });
-        const groups = Array.from(byProvince.entries()).map(([province, resorts]) => ({
-            province,
-            count: resorts.length,
-            indoorCount: resorts.filter(r => r.isIndoor).length,
-            expanded: previous[province] !== false, // 默认展开
-            resorts,
-        }));
+        const groups = Array.from(byProvince.entries()).map(entry => {
+            const province = entry[0];
+            const resorts = entry[1];
+            return {
+                province,
+                count: resorts.length,
+                indoorCount: resorts.filter(r => r.isIndoor).length,
+                expanded: previous[province] !== false, // 默认展开
+                resorts,
+            };
+        });
         this.setData({
             groups,
             totalCount: rows.length,

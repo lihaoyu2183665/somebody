@@ -93,12 +93,13 @@ Page({
         const isAdmin = access.isAdmin;
         const postFilter = [{ column: 'post_id', value: id }];
         // 报名人员名单只对发起人 / 管理员开放；普通会员只读自己的报名记录用于判断是否已加入。
-        const [postResult, mineResult] = await Promise.all([
+        const __swc2 = await Promise.all([
             api.get('carpool_posts', id),
             api.list('carpool_signups', {
                 filters: postFilter.concat([{ column: 'owner_id', value: userId }]), limit: 1,
             }),
         ]);
+        const postResult = __swc2[0], mineResult = __swc2[1];
         if (postResult.error || !postResult.data) {
             this.setData({ loading: false, error: postResult.error ? postResult.error.message : '这条信息已不存在' });
             return;

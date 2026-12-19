@@ -246,7 +246,7 @@ Page({
         const isAdmin = access.isAdmin;
         // 先读取活动本身：青少年儿童（kids）活动是开放页面，未注册访客也可浏览详情与价格，
         // 但报名、收款与名单信息一律不下发，报名入口保持门禁。其余活动仍沿用详情门禁。
-        const [tripResult, optionResult, orderResult, memberResult, vpayResult, wxpayResult, enrollmentResult, rosterResult] = await Promise.all([
+        const __swc10 = await Promise.all([
             api.get('trip_activities', id),
             api.list('trip_price_options', { filters: [{ column: 'trip_id', value: id }], order: 'sort_order', ascending: true, limit: 50 }),
             api.list('trip_orders', { filters: [{ column: 'trip_id', value: id }], order: 'created_at', ascending: true, limit: 100 }),
@@ -256,6 +256,7 @@ Page({
             api.tripEnrollment(id),
             api.tripRoster(id),
         ]);
+        const tripResult = __swc10[0], optionResult = __swc10[1], orderResult = __swc10[2], memberResult = __swc10[3], vpayResult = __swc10[4], wxpayResult = __swc10[5], enrollmentResult = __swc10[6], rosterResult = __swc10[7];
         const vpayReady = !vpayResult.error && !!(vpayResult.data && vpayResult.data.ready);
         // 优先普通微信支付（线下服务，iOS 也走收银台）；未就绪时回退虚拟支付。
         const wxpayReady = !wxpayResult.error && !!(wxpayResult.data && wxpayResult.data.ready);
@@ -312,7 +313,7 @@ Page({
             roleKindText: '拼团人 · 活动发布人', subText: '', statusText: '发布人',
             statusTone: 'chip-muted', orderId: null, isPaid: false,
             person: publisher,
-        }].concat(...orders.map(row => orderPeople(row, memberMap[row.owner_id]))) : [];
+        }].concat(orders.reduce((acc, row) => acc.concat(orderPeople(row, memberMap[row.owner_id])), [])) : [];
         const selected = options.length > 0 ? options[0].id : null;
         const rosterCounts = {
             orders: orders.length,
