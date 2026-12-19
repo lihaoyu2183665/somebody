@@ -31,6 +31,7 @@ app.use('/api/storage', require('./routes/storage'));
 app.use('/api/stats', require('./routes/stats'));
 app.use('/api/seccheck', require('./routes/seccheck'));
 app.use('/api/reports', require('./routes/reports'));
+app.use('/api/achievements', require('./routes/achievements'));
 app.use('/api/admin/payment-config', require('./routes/payment-config'));
 
 app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date().toISOString() }));

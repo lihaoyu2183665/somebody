@@ -69,7 +69,7 @@ router.get('/:id/roster', async (req, res) => {
         // 实名/证件/角色字段只在数据库层读取，绝不进入发起人响应的 map 结果。
         const [rows] = await pool.execute(
             `SELECT s.id, s.owner_id, s.seats, s.contact, s.note, s.created_at,
-                    m.display_name, m.avatar, m.gender, m.phone,
+                    m.display_name, m.avatar, m.gender, m.phone, m.active_frame,
                     m.real_name, m.id_card_no, m.role, m.snow_level, m.status
              FROM carpool_signups s
              LEFT JOIN members m ON m.owner_id = s.owner_id
@@ -88,6 +88,8 @@ router.get('/:id/roster', async (req, res) => {
                 nickname: maskNickname(nickname),
                 fullNickname: nickname,
                 avatar: row.avatar || '',
+                // 头像框只取会员正在使用的成就 key，人员名单权限口径不变。
+                frame: row.active_frame || '',
                 gender,
                 contact: row.contact || row.phone || '',
                 people: Math.max(1, Number(row.seats) || 1),

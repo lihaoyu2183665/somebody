@@ -55,9 +55,11 @@
     <view wx:else>
         <view class="card" wx:for="{{list}}" wx:key="key">
             <view class="user-row">
-                <view class="avatar {{item.avatarClass}}">
-                    <image wx:if="{{item.avatarPhotoUrl}}" class="avatar-photo" src="{{item.avatarPhotoUrl}}" mode="aspectFill" />
-                    <text wx:else>{{item.avatarGlyph}}</text>
+                <view class="avatar-frame {{item.frameClass}}">
+                    <view class="avatar {{item.avatarClass}}">
+                        <image wx:if="{{item.avatarPhotoUrl}}" class="avatar-photo" src="{{item.avatarPhotoUrl}}" mode="aspectFill" />
+                        <text wx:else>{{item.avatarGlyph}}</text>
+                    </view>
                 </view>
                 <view class="user-row-info">
                     <text class="card-title">{{item.name}}</text>

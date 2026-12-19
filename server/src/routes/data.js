@@ -54,12 +54,19 @@ async function syncCoachAvatars(rows) {
     if (!ownerIds.length) return rows;
     const placeholders = ownerIds.map(() => '?').join(',');
     const [members] = await pool.execute(
-        `SELECT owner_id, avatar FROM members WHERE owner_id IN (${placeholders})`,
+        `SELECT owner_id, avatar, active_frame FROM members WHERE owner_id IN (${placeholders})`,
         ownerIds,
     );
     const avatarByOwner = {};
-    members.forEach(m => { avatarByOwner[m.owner_id] = m.avatar || ''; });
-    rows.forEach(r => { r.avatar = avatarByOwner[r.owner_id] || ''; });
+    const frameByOwner = {};
+    members.forEach(m => {
+        avatarByOwner[m.owner_id] = m.avatar || '';
+        frameByOwner[m.owner_id] = m.active_frame || '';
+    });
+    rows.forEach(r => {
+        r.avatar = avatarByOwner[r.owner_id] || '';
+        r.activeFrame = frameByOwner[r.owner_id] || '';
+    });
     return rows;
 }
 
@@ -235,6 +242,11 @@ router.put('/:table/:id', requireActive, async (req, res) => {
         if (unsafe) return res.json(fail(unsafe));
         const sql = `UPDATE \`${table}\` SET ${keys.map(k => `\`${k}\` = ?`).join(',')} WHERE id = ?`;
         await pool.execute(sql, keys.map(k => patch[k]).concat([req.params.id]));
+        // 管理员审核通过教练资料 / 拼车信息时补发对应成就；成就失败不影响审核本身。
+        if (req.access.isAdmin && patch.review_status === 'approved' && existing.owner_id
+            && (table === 'coaches' || table === 'carpool_posts')) {
+            try { await require('../achievements').sync(existing.owner_id); } catch (e) { /* 成就补发失败不影响主流程 */ }
+        }
         const [after] = await pool.execute(`SELECT * FROM \`${table}\` WHERE id = ?`, [req.params.id]);
         return res.json(ok(normalizeRow(after[0])));
     } catch (e) {

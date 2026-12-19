@@ -46,9 +46,11 @@
         <text class="form-title">我的头像</text>
         <text class="form-hint">在这里选用内置卡通头像，也可以上传一张照片并缩放、框选出头像区域。设置后立即保存在云端，重新打开小程序依然生效。</text>
         <view class="avatar-current">
-            <view class="avatar avatar-lg {{avatarClass}}">
-                <image wx:if="{{avatarPhotoUrl}}" class="avatar-photo" src="{{avatarPhotoUrl}}" mode="aspectFill" />
-                <text wx:else>{{avatarGlyph}}</text>
+            <view class="avatar-frame {{frameClass}}">
+                <view class="avatar avatar-lg {{avatarClass}}">
+                    <image wx:if="{{avatarPhotoUrl}}" class="avatar-photo" src="{{avatarPhotoUrl}}" mode="aspectFill" />
+                    <text wx:else>{{avatarGlyph}}</text>
+                </view>
             </view>
             <view class="avatar-current-info">
                 <text class="form-label">当前头像</text>
@@ -66,6 +68,29 @@
         <view class="btn-row btn-row-wrap">
             <button class="btn btn-ghost btn-sm" loading="{{uploading}}" disabled="{{uploading}}" bindtap="onUploadAvatar">上传照片作为头像</button>
             <button class="btn btn-plain btn-sm" wx:if="{{avatar}}" bindtap="onResetAvatar">恢复默认</button>
+        </view>
+    </view>
+
+    <view class="form-card">
+        <text class="form-title">成就头像框</text>
+        <text class="form-hint">解锁成就后即可自由选用对应头像框，头像框会跟随你的头像展示在俱乐部各页面。已解锁 {{unlockedCount}}/{{achievementList.length}}。</text>
+        <view class="frame-grid">
+            <view wx:for="{{achievementList}}" wx:key="key"
+                  class="frame-option {{item.unlocked ? '' : 'frame-option-locked'}} {{activeFrame === item.key ? 'frame-option-on' : ''}}"
+                  data-key="{{item.key}}" bindtap="onPickFrame">
+                <view class="avatar-frame {{item.frameClass}} {{item.unlocked ? '' : 'avatar-frame-locked'}}">
+                    <view class="avatar avatar-md {{avatarClass}}">
+                        <image wx:if="{{avatarPhotoUrl}}" class="avatar-photo" src="{{avatarPhotoUrl}}" mode="aspectFill" />
+                        <text wx:else>{{avatarGlyph}}</text>
+                    </view>
+                </view>
+                <text class="frame-name">{{item.title}}</text>
+                <text class="frame-desc">{{item.desc}}</text>
+                <text class="frame-state">{{item.unlocked ? (activeFrame === item.key ? '使用中' : '点击使用') : item.hint}}</text>
+            </view>
+        </view>
+        <view class="btn-row btn-row-wrap" wx:if="{{activeFrame}}">
+            <button class="btn btn-plain btn-sm" loading="{{frameSaving}}" disabled="{{frameSaving}}" bindtap="onClearFrame">不使用头像框</button>
         </view>
     </view>
 

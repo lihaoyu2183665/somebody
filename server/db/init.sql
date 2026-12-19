@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS members (
   reviewed_at     DATETIME(6)  NULL,
   reviewed_by     VARCHAR(255) NULL,
   avatar          VARCHAR(512) NULL,
+  active_frame    VARCHAR(32)  NULL DEFAULT NULL,
   real_name       VARCHAR(128) NULL,
   id_card_no      VARCHAR(64)  NULL,
   gender          VARCHAR(16)  NULL,
@@ -83,6 +84,17 @@ CREATE TABLE IF NOT EXISTS carpool_signups (
   PRIMARY KEY (id),
   KEY idx_carpool_signup_post (post_id),
   KEY idx_carpool_signup_owner (owner_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 成就：达成条件后永久保留；active_frame 是会员当前选择的成就头像框（空表示不展示框）。
+CREATE TABLE IF NOT EXISTS member_achievements (
+  id              BIGINT      NOT NULL AUTO_INCREMENT,
+  owner_id        VARCHAR(255) NOT NULL,
+  achievement_key VARCHAR(32)  NOT NULL,
+  earned_at       DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_member_achievement (owner_id, achievement_key),
+  KEY idx_achievement_owner (owner_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 安全视图：普通正式会员只能看到报名人的姓名 / 电话 / 性别三要素，

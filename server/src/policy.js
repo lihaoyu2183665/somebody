@@ -113,7 +113,7 @@ function projectRow(table, row, access) {
         return {
             id: row.id, owner_id: row.owner_id, display_name: row.display_name,
             snow_level: row.snow_level, role: row.role, status: row.status,
-            avatar: row.avatar, created_at: row.created_at,
+            avatar: row.avatar, active_frame: row.active_frame, created_at: row.created_at,
         };
     }
     return row;

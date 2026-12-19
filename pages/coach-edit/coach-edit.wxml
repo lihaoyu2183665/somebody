@@ -11,9 +11,11 @@
     <view class="form-card">
         <text class="form-title">教练资料</text>
         <view class="coach-avatar-row">
-            <view class="avatar avatar-lg {{avatarClass}}">
-                <image wx:if="{{avatarUrl}}" class="avatar-photo" src="{{avatarUrl}}" mode="aspectFill" />
-                <text wx:else>{{avatarInitial}}</text>
+            <view class="avatar-frame {{frameClass}}">
+                <view class="avatar avatar-lg {{avatarClass}}">
+                    <image wx:if="{{avatarUrl}}" class="avatar-photo" src="{{avatarUrl}}" mode="aspectFill" />
+                    <text wx:else>{{avatarInitial}}</text>
+                </view>
             </view>
             <view class="coach-avatar-info">
                 <text class="form-label">教练头像</text>

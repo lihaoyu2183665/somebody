@@ -340,6 +340,15 @@ async function signedUrlsWithThumb(paths) {
     });
 }
 
+// 成就与头像框：进入资料页时同步并读取四款成就状态；选择框由服务端二次校验解锁。
+async function achievements() {
+    return request('/api/achievements/me');
+}
+
+async function setAchievementFrame(key) {
+    return request('/api/achievements/frame', { method: 'POST', data: { key: key || '' } });
+}
+
 module.exports = {
     cloud, database, getSession, ensureMember, updateMember,
     reviewMember, submitForReview, withdrawReview, setMemberRole, deleteMember,
@@ -351,4 +360,5 @@ module.exports = {
     tripEnrollment, tripRoster, carpoolJoin, carpoolRoster,
     list, get, create, update, remove,
     signInWithWechat, signOut, uploadImages, uploadAvatar, removeImage, signedUrls, signedUrlsWithThumb,
+    achievements, setAchievementFrame,
 };

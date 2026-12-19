@@ -2,6 +2,7 @@ const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const avatarUtil = require('../../utils/avatar');
+const achievement = require('../../utils/achievement');
 
 const EMPTY_STATS = { posts: 0, signups: 0, roster: 0, orders: 0, bookings: 0 };
 
@@ -31,6 +32,7 @@ Page({
         avatarPhotoUrl: '',
         avatarClass: '',
         avatarGlyph: '雪',
+        frameClass: '',
         levelText: '未填写水平',
         statusText: '未注册',
         statusDesc: '',
@@ -116,6 +118,7 @@ Page({
                 avatarPhotoUrl: avatarInfo.photoUrl,
                 avatarClass: avatarInfo.className,
                 avatarGlyph: avatarInfo.glyph,
+                frameClass: achievement.frameClass(member && member.active_frame),
                 levelText: member ? ui.levelLabel(member.snow_level) : '未填写水平',
                 statusText: access.isSuperAdmin ? '高级管理员' : stateInfo.text,
                 statusDesc: access.isSuperAdmin

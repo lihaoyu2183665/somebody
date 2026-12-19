@@ -50,7 +50,7 @@ async function loadSessionKey(openid) {
 
 // 幂等发货：同一 wx_order_id 重复推送只落一次。返回是否新发货。
 async function deliver(orderId, wxOrderId, paidAt) {
-    const [rows] = await pool.execute('SELECT id, payment_status FROM trip_orders WHERE id = ? LIMIT 1', [orderId]);
+    const [rows] = await pool.execute('SELECT id, owner_id, payment_status FROM trip_orders WHERE id = ? LIMIT 1', [orderId]);
     if (!rows.length) return false;
     if (rows[0].payment_status === 'paid') return false;
     // 已退款订单不再被延迟到达的支付推送重新认账。
@@ -60,6 +60,9 @@ async function deliver(orderId, wxOrderId, paidAt) {
          WHERE id = ? AND payment_status <> 'paid' AND payment_status <> 'refunded'`,
         [paidAt, wxOrderId || null, orderId]
     );
+    if (rows[0].owner_id) {
+        try { await require('../achievements').sync(rows[0].owner_id); } catch (e) { /* 成就失败不影响发货 */ }
+    }
     return true;
 }
 

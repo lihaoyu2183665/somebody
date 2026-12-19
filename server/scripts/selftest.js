@@ -827,10 +827,32 @@ check(dataRouteSrc.indexOf('UGC_TEXT_FIELDS') >= 0
     && dataRouteSrc.indexOf('scanTextFields(table, patch, req.openid)') >= 0,
     '内容安全：通用数据路由新建与更新前均扫描 UGC 文本字段');
 check(dataRouteSrc.indexOf('async function syncCoachAvatars') >= 0
-    && dataRouteSrc.indexOf('SELECT owner_id, avatar FROM members WHERE owner_id IN') >= 0
+    && dataRouteSrc.indexOf('SELECT owner_id, avatar, active_frame FROM members WHERE owner_id IN') >= 0
     && dataRouteSrc.indexOf("if (table === 'coaches') shaped = await syncCoachAvatars(shaped)") >= 0
     && dataRouteSrc.indexOf("if (table === 'coaches') await syncCoachAvatars([shaped])") >= 0,
     '教练头像：读教练资料时按 owner_id 用会员真实头像覆盖，列表与单条均同步');
+const achSrc = read('src/achievements.js');
+const achRouteSrc = read('src/routes/achievements.js');
+check(achSrc.indexOf("key: 'first_snow'") >= 0
+    && achSrc.indexOf("key: 'gold_coach'") >= 0
+    && achSrc.indexOf("key: 'night_driver'") >= 0
+    && achSrc.indexOf("key: 'slope_veteran'") >= 0
+    && achSrc.indexOf("payment_status = 'paid'") >= 0
+    && achSrc.indexOf("review_status = 'approved'") >= 0
+    && achSrc.indexOf('a.is_official = 1') >= 0
+    && achSrc.indexOf('MAX(n) AS max_n') >= 0
+    && achSrc.indexOf('INSERT IGNORE INTO member_achievements') >= 0,
+    '成就机制：四款成就按支付/教练审核/官方10次/拼车发起最多判定，补发幂等且不撤销');
+check(read('db/init.sql').indexOf('CREATE TABLE IF NOT EXISTS member_achievements') >= 0
+    && read('db/init.sql').indexOf('active_frame') >= 0
+    && read('src/index.js').indexOf("app.use('/api/achievements'") >= 0
+    && achRouteSrc.indexOf("router.get('/me', requireActive") >= 0
+    && achRouteSrc.indexOf("router.post('/frame', requireActive") >= 0
+    && achRouteSrc.indexOf('尚未解锁该成就') >= 0,
+    '成就头像框：会员表存当前选择、成就表永久保留，接口校验登录与解锁状态');
+check(read('src/routes/trips.js').indexOf('MAX(m.active_frame) AS active_frame') >= 0
+    && read('src/routes/carpool.js').indexOf('m.active_frame') >= 0,
+    '头像墙：活动与搭子报名名单附带头像框 key，权限口径不变');
 check(dataRouteSrc.indexOf('async function syncTripEnrollment') >= 0
     && dataRouteSrc.indexOf('COALESCE(SUM(quantity),0) AS enrolled') >= 0
     && dataRouteSrc.indexOf('FROM trip_orders WHERE trip_id IN') >= 0

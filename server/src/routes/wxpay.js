@@ -34,7 +34,7 @@ function normalizeParticipants(list) {
 
 // 幂等发货：同一订单重复通知只落一次。
 async function deliver(outTradeNo, transactionId, paidAt) {
-    const [rows] = await pool.execute('SELECT id, payment_status FROM trip_orders WHERE out_trade_no = ? LIMIT 1', [outTradeNo]);
+    const [rows] = await pool.execute('SELECT id, owner_id, payment_status FROM trip_orders WHERE out_trade_no = ? LIMIT 1', [outTradeNo]);
     if (!rows.length) return false;
     if (rows[0].payment_status === 'paid') return false;
     // 已退款订单不再被延迟到达的支付回调重新认账，避免钱退回后报名又生效。
@@ -44,6 +44,9 @@ async function deliver(outTradeNo, transactionId, paidAt) {
          WHERE id=? AND payment_status<>'paid' AND payment_status<>'refunded'`,
         [paidAt, transactionId || null, rows[0].id]
     );
+    if (rows[0].owner_id) {
+        try { await require('../achievements').sync(rows[0].owner_id); } catch (e) { /* 成就失败不影响发货 */ }
+    }
     return true;
 }
 

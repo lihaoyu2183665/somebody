@@ -2,6 +2,7 @@ const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const avatarUtil = require('../../utils/avatar');
+const achievement = require('../../utils/achievement');
 
 Page({
     data: {
@@ -44,6 +45,7 @@ Page({
             return Object.assign({}, row, {
                 avatarUrl: avatar.photoUrl,
                 avatarClass: avatar.className,
+                frameClass: achievement.frameClass(row.activeFrame),
                 initial: avatar.glyph,
                 isMine: !!userId && row.owner_id === userId,
                 titleText: row.title || '滑雪教练',

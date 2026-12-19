@@ -78,6 +78,11 @@ Page({
         avatarClass: '',
         avatarGlyph: '雪',
         avatarHint: '尚未设置头像',
+        frameClass: '',
+        achievementList: [],
+        activeFrame: '',
+        unlockedCount: 0,
+        frameSaving: false,
         artPresets: ui.AVATAR_ILLUSTRATIONS,
         uploading: false,
         cropShow: false,
@@ -157,6 +162,52 @@ Page({
             this.setData({ agreementVisible: true, agreementChecked: false });
         }
         this.refreshReview();
+        this.loadAchievements();
+    },
+
+    // 成就在资料页进入时由服务端补算一次，老会员也能拿到历史数据对应的头像框。
+    async loadAchievements() {
+        const result = await api.achievements();
+        if (result.error) return;
+        const list = (result.data && result.data.list) || [];
+        const activeFrame = (result.data && result.data.activeFrame) || '';
+        const chosen = list.find(item => item.key === activeFrame && item.unlocked);
+        this.setData({
+            achievementList: list,
+            activeFrame,
+            unlockedCount: list.filter(item => item.unlocked).length,
+            frameClass: chosen ? chosen.frameClass : '',
+        });
+    },
+
+    async applyFrame(key) {
+        if (this.data.frameSaving) return;
+        if (key === this.data.activeFrame) return;
+        const item = this.data.achievementList.find(row => row.key === key);
+        if (key && (!item || !item.unlocked)) {
+            ui.toast('该成就尚未解锁');
+            return;
+        }
+        this.setData({ frameSaving: true });
+        const result = await api.setAchievementFrame(key);
+        this.setData({ frameSaving: false });
+        if (result.error) {
+            ui.toast(result.error.message);
+            return;
+        }
+        this.setData({
+            activeFrame: key,
+            frameClass: key && item ? item.frameClass : '',
+        });
+        ui.success(key ? '头像框已更换' : '已取消头像框');
+    },
+
+    onPickFrame(event) {
+        this.applyFrame(event.currentTarget.dataset.key || '');
+    },
+
+    onClearFrame() {
+        this.applyFrame('');
     },
 
     // 每次输入都刷新审核清单：列出还缺哪些基本信息，实时决定能否提交审核。

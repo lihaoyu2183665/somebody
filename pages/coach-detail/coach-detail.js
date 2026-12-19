@@ -2,6 +2,7 @@ const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const avatarUtil = require('../../utils/avatar');
+const achievement = require('../../utils/achievement');
 
 function decorateBooking(row) {
     return Object.assign({}, row, {
@@ -104,6 +105,7 @@ Page({
             coach: Object.assign({}, raw, {
                 avatarUrl: avatarInfo.photoUrl,
                 avatarClass: avatarInfo.className,
+                frameClass: achievement.frameClass(raw.activeFrame),
                 initial: avatarInfo.glyph,
                 titleText: raw.title || '滑雪教练',
                 certificatesText: raw.certificates || '未填写',

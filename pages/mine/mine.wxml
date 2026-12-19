@@ -3,9 +3,11 @@
 
     <view wx:else>
         <view class="profile-card" wx:if="{{signedIn}}">
-            <view class="avatar avatar-lg {{avatarClass}}" bindtap="onEditMember">
-                <image wx:if="{{avatarPhotoUrl}}" class="avatar-photo" src="{{avatarPhotoUrl}}" mode="aspectFill" />
-                <text wx:else>{{avatarGlyph}}</text>
+            <view class="avatar-frame {{frameClass}}" bindtap="onEditMember">
+                <view class="avatar avatar-lg {{avatarClass}}">
+                    <image wx:if="{{avatarPhotoUrl}}" class="avatar-photo" src="{{avatarPhotoUrl}}" mode="aspectFill" />
+                    <text wx:else>{{avatarGlyph}}</text>
+                </view>
             </view>
             <view class="profile-info">
                 <text class="profile-name">{{displayName}}</text>

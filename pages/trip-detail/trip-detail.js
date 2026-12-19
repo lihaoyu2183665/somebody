@@ -7,6 +7,7 @@ const roster = require('../../utils/roster');
 const exporter = require('../../utils/export-file');
 const person = require('../../utils/person');
 const avatarUtil = require('../../utils/avatar');
+const achievement = require('../../utils/achievement');
 
 // 订单卡片同时带收款展示字段与名单字段：管理员在活动详情里即可查看报名人员资料并导出名单。
 function decorateOrder(row, trip, member) {
@@ -42,6 +43,7 @@ async function buildRosterAvatars(list) {
             peopleText: `已报 ${row.people || 1} 人`,
             photoUrl: info.photoUrl || '',
             avatarClass: info.className || '',
+            frameClass: achievement.frameClass(row.frame),
             glyph: info.glyph || '雪',
             isPhoto: !!info.isPhoto,
             // 性别修饰圈：男深蓝 / 女粉红 / 未知中性。仅用于着色，不涉及实名信息。

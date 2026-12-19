@@ -1196,6 +1196,34 @@ assert.deepStrictEqual(
         && carpoolProgressView.indexOf('style="width: {{post.enroll.percent}}%"') >= 0
         && carpoolProgressView.indexOf('{{post.enroll.text}}') >= 0,
         'carpool detail renders enrollment progress while roster stays private');
+    // 成就头像框：四款动态框 + 资料页选择入口 + 全站头像展示位。
+    const achUtilSrc = fs.readFileSync(path.join(root, 'utils/achievement.js'), 'utf8');
+    const editJsAch = fs.readFileSync(path.join(root, 'pages/member-edit/member-edit.js'), 'utf8');
+    const editViewAch = fs.readFileSync(path.join(root, 'pages/member-edit/member-edit.wxml'), 'utf8');
+    check(achUtilSrc.indexOf("first_snow: 'frame-frost'") >= 0
+        && achUtilSrc.indexOf("gold_coach: 'frame-gold'") >= 0
+        && achUtilSrc.indexOf("night_driver: 'frame-night'") >= 0
+        && achUtilSrc.indexOf("slope_veteran: 'frame-veteran'") >= 0,
+        'achievement util maps four achievement keys to dynamic frame classes');
+    check(editJsAch.indexOf('api.achievements()') >= 0
+        && editJsAch.indexOf('api.setAchievementFrame(key)') >= 0
+        && editJsAch.indexOf('onPickFrame(event)') >= 0
+        && editViewAch.indexOf('成就头像框') >= 0
+        && editViewAch.indexOf('bindtap="onPickFrame"') >= 0
+        && editViewAch.indexOf('{{unlockedCount}}/{{achievementList.length}}') >= 0,
+        'member profile exposes achievement frame picker');
+    check(themeStyle.indexOf('@keyframes frame-spin') >= 0
+        && themeStyle.indexOf('@keyframes frame-breathe') >= 0
+        && themeStyle.indexOf('.frame-gold::before') >= 0
+        && themeStyle.indexOf('.frame-night::before') >= 0
+        && themeStyle.indexOf('.frame-veteran::before') >= 0,
+        'global style defines four animated achievement frames');
+    ['pages/mine/mine.wxml', 'pages/coaches/coaches.wxml', 'pages/members/members.wxml',
+        'pages/carpool-detail/carpool-detail.wxml', 'pages/trip-detail/trip-detail.wxml',
+        'pages/coach-detail/coach-detail.wxml', 'pages/coach-edit/coach-edit.wxml'].forEach(page => {
+        const view = fs.readFileSync(path.join(root, page), 'utf8');
+        check(view.indexOf('class="avatar-frame {{') >= 0, page + ' renders achievement frame on avatars');
+    });
 
     const walk = (dir, out) => {
         fs.readdirSync(dir, { withFileTypes: true }).forEach(entry => {

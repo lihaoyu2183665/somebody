@@ -40,7 +40,8 @@ router.get('/:id/roster', async (req, res) => {
                     MAX(m.display_name) AS display_name,
                     MAX(o.owner_name) AS owner_name,
                     MAX(m.avatar) AS avatar,
-                    MAX(m.gender) AS gender
+                    MAX(m.gender) AS gender,
+                    MAX(m.active_frame) AS active_frame
              FROM trip_orders o
              LEFT JOIN members m ON m.owner_id = o.owner_id
              WHERE o.trip_id = ? AND o.payment_status = 'paid'
@@ -57,6 +58,8 @@ router.get('/:id/roster', async (req, res) => {
                 key: `r${i}`,
                 nickname: displayNickname(row.display_name || row.owner_name),
                 avatar: row.avatar || '',
+                // 头像框只取会员正在使用且已解锁的成就 key，不涉及任何实名信息。
+                frame: row.active_frame || '',
                 // 性别仅用于头像修饰圈着色（男深蓝/女粉红），取值限定 male/female，非敏感实名信息。
                 gender: row.gender === 'male' || row.gender === 'female' ? row.gender : '',
                 people: Math.max(1, Number(row.people) || 1),

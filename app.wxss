@@ -883,6 +883,137 @@ page {
     font-size: 48rpx;
 }
 
+.avatar-md {
+    width: 96rpx;
+    height: 96rpx;
+    line-height: 96rpx;
+    font-size: 36rpx;
+}
+
+/* 成就头像框：外圈 conic-gradient 旋转 + 呼吸光晕，纯 CSS 动画免图片资源。
+   四款配色分别对应冰蓝 / 金 / 紫蓝 / 橙红，与护眼淡蓝主色协调。 */
+.avatar-frame {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 6rpx;
+    border-radius: 50%;
+    animation: frame-breathe 2.8s ease-in-out infinite;
+}
+
+.avatar-frame::before {
+    content: '';
+    position: absolute;
+    inset: -3rpx;
+    border-radius: 50%;
+    background: conic-gradient(#3D78A8, #A8D4F2, #3D78A8, #DCEBF7, #3D78A8);
+    animation: frame-spin 4s linear infinite;
+}
+
+.avatar-frame::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: #F7FBFD;
+}
+
+.avatar-frame .avatar {
+    position: relative;
+    z-index: 2;
+}
+
+.frame-gold::before {
+    background: conic-gradient(#C9962E, #E5B44A, #FFF0C2, #E5B44A, #C9962E);
+    animation-duration: 5s;
+}
+
+.frame-night::before {
+    background: conic-gradient(#7B61C9, #B9A6F0, #3D78A8, #D9D1F7, #7B61C9);
+    animation-duration: 3s;
+}
+
+.frame-veteran::before {
+    background: conic-gradient(#C25E45, #F3B79B, #C96A50, #FBEDE8, #C25E45);
+    animation-duration: 4.5s;
+}
+
+.avatar-frame-locked,
+.avatar-frame-locked::before,
+.avatar-frame-locked::after {
+    animation: none;
+}
+
+.avatar-frame-locked::before,
+.avatar-frame-locked::after {
+    display: none;
+}
+
+@keyframes frame-spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes frame-breathe {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(61, 120, 168, 0); }
+    50% { box-shadow: 0 0 18rpx 3rpx rgba(61, 120, 168, 0.26); }
+}
+
+/* 成就选择卡片：资料页「成就头像框」区块。 */
+.frame-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18rpx;
+    margin: 20rpx 0 12rpx;
+}
+
+.frame-option {
+    width: calc(50% - 9rpx);
+    padding: 20rpx 12rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #F7FBFD;
+    border: 2rpx solid #DCEAF5;
+    border-radius: 20rpx;
+    box-sizing: border-box;
+}
+
+.frame-option-on {
+    border-color: #3D78A8;
+    background: #E9F3FA;
+}
+
+.frame-option-locked {
+    opacity: 0.55;
+}
+
+.frame-name {
+    margin-top: 14rpx;
+    font-size: 26rpx;
+    font-weight: 700;
+    color: #31475C;
+}
+
+.frame-desc {
+    margin-top: 6rpx;
+    font-size: 22rpx;
+    color: #6A8298;
+    text-align: center;
+}
+
+.frame-state {
+    margin-top: 8rpx;
+    font-size: 20rpx;
+    color: #3D78A8;
+    text-align: center;
+}
+
+.frame-option-locked .frame-state {
+    color: #8FA8BC;
+}
+
 /* 三态 */
 .state {
     padding: 90rpx 40rpx;

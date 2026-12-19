@@ -12,9 +12,11 @@
         <view class="card">
             <view class="coach-card-head">
                 <view class="coach-avatar-wrap">
-                    <view class="avatar avatar-lg {{coach.avatarClass}}">
-                        <image wx:if="{{coach.avatarUrl}}" class="avatar-photo" src="{{coach.avatarUrl}}" mode="aspectFill" />
-                        <text wx:else>{{coach.initial}}</text>
+                    <view class="avatar-frame {{coach.frameClass}}">
+                        <view class="avatar avatar-lg {{coach.avatarClass}}">
+                            <image wx:if="{{coach.avatarUrl}}" class="avatar-photo" src="{{coach.avatarUrl}}" mode="aspectFill" />
+                            <text wx:else>{{coach.initial}}</text>
+                        </view>
                     </view>
                     <text class="avatar-edit-hint">来自会员资料</text>
                 </view>

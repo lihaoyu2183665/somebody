@@ -31,9 +31,11 @@
     <view wx:else>
         <view class="card" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="onOpen">
             <view class="coach-card-head">
-                <view class="avatar avatar-lg {{item.avatarClass}}">
-                    <image wx:if="{{item.avatarUrl}}" class="avatar-photo" src="{{item.avatarUrl}}" mode="aspectFill" />
-                    <text wx:else>{{item.initial}}</text>
+                <view class="avatar-frame {{item.frameClass}}">
+                    <view class="avatar avatar-lg {{item.avatarClass}}">
+                        <image wx:if="{{item.avatarUrl}}" class="avatar-photo" src="{{item.avatarUrl}}" mode="aspectFill" />
+                        <text wx:else>{{item.initial}}</text>
+                    </view>
                 </view>
                 <view class="coach-info">
                     <view class="row between">
