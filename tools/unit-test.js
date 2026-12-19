@@ -1243,24 +1243,30 @@ assert.deepStrictEqual(
         && themeStyle.indexOf('rgba(123, 97, 201, 0.6)') >= 0
         && themeStyle.indexOf('rgba(194, 94, 69, 0.6)') >= 0,
         'each achievement frame breathes in its own accent color');
-    // 管理员专属框：火焰燃烧——底座环 + 向上窜动的水滴形火苗簇（非圆环换色），
-    // 火苗用多重 box-shadow 复制成一圈火舌，配跳动动画，明显区别于四款成就框。
+    // 管理员专属框：写实火焰环 CDN 图片（中间镂空、顶部火苗、四周火星），
+    // 用 ::before 铺满头像框，配轻微缩放+摆动跳动动画；::after 内垫圈置透明。
+    const FLAME_CDN = 'https://www.xueliski.top/assets/frame-flame.png';
     check(themeStyle.indexOf('.frame-admin::before') >= 0
-        && /\.frame-admin::after\s*\{[^}]*border-radius:\s*0 50% 50% 50%/.test(themeStyle)
-        && /\.frame-admin::after\s*\{[^}]*box-shadow:[\s\S]{0,400}#FFB300/.test(themeStyle)
-        && themeStyle.indexOf('@keyframes frame-flame-dance') >= 0
+        && themeStyle.indexOf(FLAME_CDN) >= 0
+        && /\.frame-admin::before\s*\{[^}]*background:\s*url\('https:\/\/www\.xueliski\.top\/assets\/frame-flame\.png'\)/.test(themeStyle)
+        && /\.frame-admin::after\s*\{[^}]*background:\s*transparent/.test(themeStyle)
         && themeStyle.indexOf('@keyframes frame-flame-base') >= 0
         && themeStyle.indexOf('@keyframes frame-flame-flicker') >= 0
-        && themeStyle.indexOf('animation: frame-flame-dance') >= 0
-        && themeStyle.indexOf('conic-gradient(#B71C00, #FF3D00') >= 0,
-        'admin-only frame burns with upward flame tongues built from box-shadow, not a recolored ring');
-    // 头像墙版必须抵消 .avatar-frame-glow::after 的清空规则，否则火苗在报名墙消失。
-    check(/\.avatar-frame-glow\.frame-admin::after\s*\{[^}]*border-radius:\s*0 50% 50% 50%/.test(themeStyle)
-        && /\.avatar-frame-glow\.frame-admin::after\s*\{[^}]*animation:\s*frame-flame-dance/.test(themeStyle),
-        'roster admin frame keeps the flame tongues by overriding glow base ::after reset');
-    // 资料页 56rpx 成就卡片里火苗偏移会溢出到邻卡，卡片内只保留火焰底座环。
-    check(/\.frame-option\s+\.frame-admin::after\s*\{[^}]*display:\s*none/.test(themeStyle),
-        'compact achievement cards hide flame tongues to avoid overflow');
+        && themeStyle.indexOf('animation: frame-flame-base') >= 0,
+        'admin-only frame uses a realistic hollow fire-ring CDN image with a flicker animation');
+    // 火焰环图片必须抠成透明、体积受控（主包内资源总量限制），本地 cdn 备份存在。
+    const flameImg = path.join(root, 'assets/cdn/frame-flame.png');
+    check(fs.existsSync(flameImg) && fs.statSync(flameImg).size < 200 * 1024,
+        'fire ring image exists in cdn backup and stays under 200KB');
+    const flamePng = fs.readFileSync(flameImg);
+    check(flamePng.readUInt32BE(0) === 0x89504e47 && flamePng[25] === 6,
+        'fire ring PNG has an alpha channel so the black background is cut out');
+    // 头像墙版覆盖 glow 蓝环，改用同一张火焰图；卡片内 inset 收小避免溢出。
+    check(/\.avatar-frame-glow\.frame-admin::before\s*\{[^}]*frame-flame\.png/.test(themeStyle)
+        && /\.avatar-frame-glow\.frame-admin::after\s*\{[^}]*background:\s*transparent/.test(themeStyle),
+        'roster admin frame overrides glow blue ring with the same fire image');
+    check(/\.frame-option\s+\.frame-admin::before\s*\{[^}]*inset:\s*-12rpx/.test(themeStyle),
+        'compact achievement cards shrink fire ring inset to avoid overflow');
     // 成就头像框卡片：五款在一行紧凑排列，头像缩小、描述收起、状态单行省略。
     const frameGridMatch = /\.frame-grid\s*\{[^}]*flex-wrap:\s*nowrap/.test(themeStyle);
     const frameOptionMatch = /\.frame-option\s*\{[^}]*flex:\s*1/.test(themeStyle);

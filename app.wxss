@@ -971,40 +971,24 @@ page {
     box-shadow: inset 0 0 0 2rpx rgba(194, 94, 69, 0.45);
 }
 
-/* 管理员专属框：火焰燃烧。底部一圈火焰色环 + 向上窜动的水滴形火苗簇，
-   纯 CSS 形状与动画、免图片资源，与四款成就框的圆环形态明显区分。
-   注：::before 做火焰底座环、::after 做火苗簇，头像自身背景遮住环心。 */
+/* 管理员专属框：写实火焰环（CDN 图片，中间镂空、顶部火苗窜高、四周火星），
+   与四款渐变圆环框明显区分。图片作 ::before 铺满头像框，轻微缩放+摆动模拟燃烧跳动；
+   ::after 内垫圈置透明避免盖住火焰，头像自身背景遮住图片中心。 */
 .frame-admin {
     animation: frame-flame-flicker 1.4s ease-in-out infinite alternate;
 }
 
-/* 火焰底座环 */
 .frame-admin::before {
-    background: conic-gradient(
-        #7A1B00 0deg, #FF3D00 40deg, #FF7A00 80deg, #FFC100 120deg,
-        #FFE082 160deg, #FFC100 200deg, #FF6D00 240deg,
-        #FF3D00 280deg, #8E2000 320deg, #7A1B00 360deg);
-    box-shadow: 0 0 20rpx 6rpx rgba(255, 87, 34, 0.55);
+    inset: -26rpx;
+    border-radius: 0;
+    background: url('https://www.xueliski.top/assets/frame-flame.png') center / contain no-repeat;
+    box-shadow: none;
     animation: frame-flame-base 1.4s ease-in-out infinite alternate;
 }
 
-/* 火苗簇：重置通用内垫圈，改为尖端朝上的水滴形火舌，
-   用多重 box-shadow 复制出环绕头像的一圈火苗，每簇由黄到红过渡。 */
 .frame-admin::after {
-    inset: auto;
-    left: 50%;
-    top: -20rpx;
-    width: 28rpx;
-    height: 28rpx;
-    margin-left: -14rpx;
-    border-radius: 0 50% 50% 50%;
-    background: #FFC100;
-    box-shadow:
-        -44rpx 12rpx 0 -2rpx #FFB300, 44rpx 12rpx 0 -2rpx #FFB300,
-        -76rpx 40rpx 0 -4rpx #FF9100, 76rpx 40rpx 0 -4rpx #FF9100,
-        -100rpx 76rpx 0 -6rpx #FF6D00, 100rpx 76rpx 0 -6rpx #FF6D00,
-        -76rpx 108rpx 0 -8rpx #FF3D00, 76rpx 108rpx 0 -8rpx #FF3D00;
-    animation: frame-flame-dance 0.9s ease-in-out infinite alternate;
+    background: transparent;
+    box-shadow: none;
 }
 
 /* 报名头像墙柔光环：用整圈均匀饱和的渐变，避免近白高光段转到浅色卡片上"消失"像被遮挡；
@@ -1035,30 +1019,19 @@ page {
     box-shadow: 0 0 24rpx 8rpx rgba(194, 94, 69, 0.5);
 }
 
-/* 头像墙火焰版：底座环保持饱和橙红、无近白断层；火苗沿用同一簇定义，
-   抵消上面 .avatar-frame-glow::after 的清空规则，让报名头像墙也能看到火苗。 */
+/* 头像墙火焰版：覆盖 glow 的蓝色环，改用同一张写实火焰环图，
+   抵消 .avatar-frame-glow::before 的 inset/-12rpx 与蓝环背景。 */
 .avatar-frame-glow.frame-admin::before {
-    background: conic-gradient(#B71C00, #FF3D00, #FF6D00, #FF9100, #FFC100,
-        #FF8A00, #FF3D00, #FF5722, #FFA000, #B71C00, #FF3D00, #FF6D00, #B71C00);
-    box-shadow: 0 0 24rpx 8rpx rgba(255, 87, 34, 0.5);
+    inset: -26rpx;
+    border-radius: 0;
+    background: url('https://www.xueliski.top/assets/frame-flame.png') center / contain no-repeat;
+    box-shadow: none;
     animation: frame-flame-base 1.4s ease-in-out infinite alternate;
 }
 
 .avatar-frame-glow.frame-admin::after {
-    inset: auto;
-    left: 50%;
-    top: -20rpx;
-    width: 28rpx;
-    height: 28rpx;
-    margin-left: -14rpx;
-    border-radius: 0 50% 50% 50%;
-    background: #FFC100;
-    box-shadow:
-        -44rpx 12rpx 0 -2rpx #FFB300, 44rpx 12rpx 0 -2rpx #FFB300,
-        -76rpx 40rpx 0 -4rpx #FF9100, 76rpx 40rpx 0 -4rpx #FF9100,
-        -100rpx 76rpx 0 -6rpx #FF6D00, 100rpx 76rpx 0 -6rpx #FF6D00,
-        -76rpx 108rpx 0 -8rpx #FF3D00, 76rpx 108rpx 0 -8rpx #FF3D00;
-    animation: frame-flame-dance 0.9s ease-in-out infinite alternate;
+    background: transparent;
+    box-shadow: none;
 }
 
 .avatar-frame-locked,
@@ -1100,23 +1073,16 @@ page {
     50% { box-shadow: 0 0 34rpx 12rpx rgba(194, 94, 69, 0.6); }
 }
 
-/* 火苗摇曳：非等比纵向拉伸 + 轻微摆动，模拟火舌向上跳动。 */
-@keyframes frame-flame-dance {
-    0%   { transform: rotate(-45deg) scaleY(0.88) translateY(2rpx); opacity: 0.85; }
-    50%  { transform: rotate(-41deg) scaleY(1.18) translateY(-2rpx); opacity: 1; }
-    100% { transform: rotate(-49deg) scaleY(1.04) translateY(-1rpx); opacity: 0.9; }
-}
-
-/* 火焰底座明暗跳动：多帧不规则扩散，模拟火焰燃烧时的闪烁。 */
+/* 火焰环跳动：轻微缩放 + 摆动 + 明暗变化，模拟火焰燃烧的动态。 */
 @keyframes frame-flame-base {
-    0%, 100% { box-shadow: 0 0 16rpx 4rpx rgba(255, 87, 34, 0.45); opacity: 0.92; }
-    50% { box-shadow: 0 0 30rpx 10rpx rgba(255, 109, 0, 0.7); opacity: 1; }
+    0%, 100% { transform: scale(1) rotate(-1.5deg); opacity: 0.94; }
+    50% { transform: scale(1.05) rotate(1.5deg); opacity: 1; }
 }
 
 /* 整个头像框外缘的火光呼吸。 */
 @keyframes frame-flame-flicker {
-    0%, 100% { box-shadow: 0 0 10rpx 2rpx rgba(255, 61, 0, 0.4); }
-    50% { box-shadow: 0 0 26rpx 8rpx rgba(255, 109, 0, 0.6); }
+    0%, 100% { box-shadow: 0 0 10rpx 2rpx rgba(255, 61, 0, 0.35); }
+    50% { box-shadow: 0 0 24rpx 7rpx rgba(255, 109, 0, 0.55); }
 }
 
 /* 成就选择卡片：资料页「成就头像框」区块。 */
@@ -1148,10 +1114,9 @@ page {
     font-size: 24rpx;
 }
 
-/* 成就卡片头像仅 56rpx，火苗按大头像设计的偏移会溢出到相邻卡片，
-   卡片内只保留火焰底座环表达风格，火苗留给个人页/列表页的 128rpx 展示位。 */
-.frame-option .frame-admin::after {
-    display: none;
+/* 成就卡片头像仅 56rpx，火焰环 inset 收小避免溢出到相邻卡片。 */
+.frame-option .frame-admin::before {
+    inset: -12rpx;
 }
 
 .frame-option-on {
