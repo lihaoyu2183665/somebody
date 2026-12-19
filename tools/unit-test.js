@@ -1685,7 +1685,7 @@ assert.deepStrictEqual(
         && detailViewNow.indexOf('名额已满') >= 0,
         'trip detail shows enrolled count and disables signup when full');
 
-    // 已报名人员头像墙：公开脱敏、横向头像 + 人数、查看更多展开名单。
+    // 已报名人员头像墙：公开脱敏、头像缩小自动换行 + 人数、查看更多展开名单。
     check(apiSrc.indexOf('function tripRoster') >= 0
         && apiSrc.indexOf('/api/trips/${tripId}/roster') >= 0,
         'api exposes public trip roster wall');
@@ -1733,6 +1733,15 @@ assert.deepStrictEqual(
         && detailWxssNow.indexOf('border-color: #E8549A') >= 0
         && detailWxssNow.indexOf('.roster-ring-default') >= 0,
         'roster gender ring styles: male deep blue, female pink, neutral default');
+    // 头像墙改为缩小 + 自动换行，一行放不下直接换行，不再横向拖动查看。
+    const wallStyle = (detailWxssNow.match(/\.roster-wall\s*\{([^}]*)\}/) || [])[1] || '';
+    check(wallStyle.indexOf('flex-wrap: wrap') >= 0
+        && wallStyle.indexOf('overflow-x') < 0
+        && wallStyle.indexOf('nowrap') < 0,
+        'roster wall wraps to the next line instead of horizontal scrolling');
+    check(/\.roster-avatar\s*\{[^}]*width:\s*76rpx/.test(detailWxssNow)
+        && /\.roster-avatar-item\s*\{[^}]*width:\s*108rpx/.test(detailWxssNow),
+        'roster avatars downsized so more fit on one line');
 
     // 多人报名（一条订单多人，整单一次付）：解析、名单按人展开、前端/后端接线。
     const multiRow = {

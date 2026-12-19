@@ -66,7 +66,7 @@
             </view>
         </view>
 
-        <!-- 已报名人员头像墙：所有人可见，可点标题收起折叠，避免横向头像一直滑动。 -->
+        <!-- 已报名人员头像墙：所有人可见，头像缩小自动换行铺开，一行放不下直接换行，不横向拖动；可点标题收起折叠。 -->
         <view class="section">
             <view class="section-head-between">
                 <text class="section-title" bindtap="onToggleWall"><text class="section-mark"></text>已报名人员<text class="wall-arrow">{{wallCollapsed ? '▸' : '▾'}}</text></text>

@@ -527,7 +527,7 @@ Page({
         wx.switchTab({ url: '/pages/mine/mine' });
     },
 
-    // 「已报名人员」头像墙：点标题收起/展开头像墙，折叠时同步收起名单展开区，避免横向头像一直滑动。
+    // 「已报名人员」头像墙：点标题收起/展开头像墙，折叠时同步收起名单展开区；头像自动换行铺开，不横向拖动。
     onToggleWall() {
         const wallCollapsed = !this.data.wallCollapsed;
         this.setData({ wallCollapsed, rosterExpanded: wallCollapsed ? false : this.data.rosterExpanded });
