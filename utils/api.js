@@ -191,6 +191,15 @@ async function tripRoster(tripId) {
     return request(`/api/trips/${tripId}/roster`);
 }
 
+// 拼车 / 拼搭子：一键加入（服务端用本人档案报名）与头像墙（仅发起人/管理员可读）。
+async function carpoolJoin(postId) {
+    return request(`/api/carpool/${postId}/join`, { method: 'POST' });
+}
+
+async function carpoolRoster(postId) {
+    return request(`/api/carpool/${postId}/roster`);
+}
+
 async function updateMember(patch) {
     const result = await request('/api/members/me', { method: 'PATCH', data: patch });
     if (!result.error && result.data && getApp()) getApp().globalData.member = result.data;
@@ -302,7 +311,7 @@ module.exports = {
     reviewMember, submitForReview, withdrawReview, setMemberRole, deleteMember,
     reviewContent, setOrderPaid,
     submitReport, listReports, handleReport, deactivateMember, reactivateMember,
-    vpayReadiness, vpayOrder, vpayQuery, wxpayReadiness, wxpayOrder, wxpayQuery, wxpayRepay, tripEnrollment, tripRoster,
+    vpayReadiness, vpayOrder, vpayQuery, wxpayReadiness, wxpayOrder, wxpayQuery, wxpayRepay, tripEnrollment, tripRoster, carpoolJoin, carpoolRoster,
     list, get, create, update, remove,
     signInWithWechat, signOut, uploadImages, uploadAvatar, removeImage, signedUrls, signedUrlsWithThumb,
 };

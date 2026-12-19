@@ -706,6 +706,22 @@ check(tripsRouteSrc.indexOf('req.access.isAdmin') >= 0
     && tripsRouteSrc.indexOf('if (isAdmin) item.ownerId') >= 0,
     '报名者头像墙：ownerId 仅管理员请求附带，普通访客拿不到（点头像查报名信息的权限边界）');
 
+// 拼车 / 拼搭子：一键加入（本人档案）与头像墙（仅发起人/管理员可读）。
+const carpoolRouteSrc = read('src/routes/carpool.js');
+check(read('src/index.js').indexOf("routes/carpool") >= 0
+    && carpoolRouteSrc.indexOf("router.post('/:id/join', requireActive") >= 0
+    && carpoolRouteSrc.indexOf("SELECT display_name, real_name, gender, phone, id_card_no FROM members WHERE owner_id = ?") >= 0
+    && carpoolRouteSrc.indexOf("participants_json") >= 0
+    && carpoolRouteSrc.indexOf("你已经报名过了") >= 0
+    && carpoolRouteSrc.indexOf("不能报名自己发起的信息") >= 0,
+    '拼车一键加入：服务端用本人会员档案报名、防重复、防自报名');
+check(carpoolRouteSrc.indexOf("router.get('/:id/roster'") >= 0
+    && carpoolRouteSrc.indexOf("if (!isAdmin && !isHost) return res.json(fail('仅发起人或管理员可查看报名人员'))") >= 0
+    && carpoolRouteSrc.indexOf('maskNickname(nickname)') >= 0
+    && carpoolRouteSrc.indexOf('if (isAdmin) item.ownerId') >= 0
+    && carpoolRouteSrc.indexOf("m.display_name, m.avatar, m.gender, m.phone") >= 0,
+    '拼车头像墙：仅发起人/管理员可读，昵称打码，ownerId 仅管理员附带，不返回证件字段');
+
 // 普通微信支付（JSAPI）——线下实体服务收款，iOS 无需苹果 IAP。
 const wxpaySrc = read('src/wxpay.js');
 const wxpayRouteSrc = read('src/routes/wxpay.js');

@@ -82,24 +82,43 @@
             </view>
         </block>
 
-        <view class="section">
-            <text class="section-title"><text class="section-mark"></text>报名人员信息（{{signupPeople}} 人报名）</text>
-        </view>
-        <view class="card">
-            <text class="card-desc">{{isAdmin ? '点击拼团人或报名人姓名，可查看完整会员资料；普通会员只能看到报名人的姓名、电话、性别。' : '点击报名人姓名可查看姓名、电话、性别；其余资料仅俱乐部管理员可见。'}}</text>
-        </view>
-        <view class="card" wx:if="{{people.length === 0}}">
-            <text class="muted">暂时还没有人报名</text>
-        </view>
-        <view class="card" wx:for="{{people}}" wx:key="key">
-            <view class="person-row">
-                <view class="person-row-main">
-                    <text class="person-name" data-key="{{item.key}}" bindtap="onOpenPerson">{{item.name}}</text>
-                    <text class="person-row-sub">{{item.roleKindText}}<block wx:if="{{item.seatsText}}"> · {{item.seatsText}}</block></text>
-                </view>
-                <text class="chip chip-muted" wx:if="{{isAdmin}}">{{item.statusText}}</text>
+        <!-- 普通会员：一键加入（用本人会员档案信息报名），看不到具体加入人员。 -->
+        <block wx:if="{{canJoin}}">
+            <view class="section">
+                <text class="section-title"><text class="section-mark"></text>参与这次出行</text>
             </view>
-        </view>
+            <view class="card">
+                <text class="card-desc">点击下面按钮即用自己的会员档案（昵称、性别、联系方式）报名，报名人员仅发起人与俱乐部管理员可见。</text>
+                <view class="btn-row">
+                    <button class="btn btn-primary" wx:if="{{post.isOpen && !joined}}" loading="{{joining}}" disabled="{{joining}}" bindtap="onJoin">加入</button>
+                    <button class="btn btn-neutral" wx:elif="{{joined}}" disabled>已加入</button>
+                    <button class="btn btn-neutral" wx:else disabled>报名已结束</button>
+                </view>
+            </view>
+        </block>
+
+        <!-- 发起人 / 管理员：报名人员头像墙（昵称打码），点头像看三要素。普通会员看不到这一整块。 -->
+        <block wx:if="{{canSeeRoster}}">
+            <view class="section">
+                <text class="section-title"><text class="section-mark"></text>报名人员（{{signupPeople}} 人）</text>
+            </view>
+            <view class="card roster-wall-card">
+                <view class="roster-wall" wx:if="{{wallAvatars.length > 0}}">
+                    <view class="roster-avatar-item roster-avatar-tappable" wx:for="{{wallAvatars}}" wx:key="key" data-key="{{item.key}}" bindtap="onOpenWallAvatar">
+                        <view class="avatar roster-avatar {{item.avatarClass}} {{item.ringClass}}">
+                            <view class="roster-ring">
+                                <image wx:if="{{item.photoUrl}}" class="avatar-photo" src="{{item.photoUrl}}" mode="aspectFill" />
+                                <text wx:else>{{item.glyph}}</text>
+                            </view>
+                            <text class="roster-count" wx:if="{{item.people > 1}}">{{item.people}}</text>
+                        </view>
+                        <text class="roster-nickname">{{item.nickname}}</text>
+                        <text class="roster-people">{{item.peopleText}}</text>
+                    </view>
+                </view>
+                <text class="muted" wx:else>暂时还没有人报名</text>
+            </view>
+        </block>
 
     </view>
 

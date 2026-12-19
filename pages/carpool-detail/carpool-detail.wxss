@@ -1,0 +1,106 @@
+/* 拼车 / 拼搭子报名人员头像墙：昵称打码 + 真实头像 + 性别修饰圈。 */
+
+.roster-wall-card {
+    padding: 24rpx 20rpx 20rpx;
+}
+
+.roster-wall {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+}
+
+.roster-avatar-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    width: 132rpx;
+    margin-right: 24rpx;
+}
+
+.roster-avatar {
+    position: relative;
+    width: 104rpx;
+    height: 104rpx;
+    border-radius: 50%;
+    font-size: 40rpx;
+    box-sizing: border-box;
+    padding: 3rpx;
+    border: 4rpx solid transparent;
+    background: #FFFFFF;
+    overflow: visible;
+}
+
+/* 头像内层：真实照片或昵称首字，圆形裁切。 */
+.roster-ring {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #DCEBF7;
+    color: #3D78A8;
+    line-height: 90rpx;
+    text-align: center;
+    overflow: hidden;
+}
+
+/* 性别修饰圈：男深蓝、女粉红、未知中性白蓝。仅着色，不涉及实名信息。 */
+.roster-ring-male {
+    border-color: #2F6FB0;
+}
+
+.roster-ring-female {
+    border-color: #E8549A;
+}
+
+.roster-ring-default {
+    border-color: #B9CEDD;
+}
+
+/* 点头像查看三要素：手型光标 + 轻微按压反馈。 */
+.roster-avatar-tappable {
+    cursor: pointer;
+}
+
+.roster-avatar-tappable:active .roster-avatar {
+    opacity: 0.75;
+}
+
+/* 照片铺满内圈（外圈留给性别修饰圈与留白），避免固定尺寸溢出。 */
+.roster-avatar .avatar-photo {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+}
+
+.roster-count {
+    position: absolute;
+    right: -6rpx;
+    top: -6rpx;
+    min-width: 36rpx;
+    height: 36rpx;
+    line-height: 36rpx;
+    padding: 0 8rpx;
+    border-radius: 18rpx;
+    background: #C0504D;
+    color: #FFFFFF;
+    font-size: 22rpx;
+    text-align: center;
+}
+
+.roster-nickname {
+    margin-top: 14rpx;
+    max-width: 132rpx;
+    font-size: 26rpx;
+    color: #2B3A45;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.roster-people {
+    margin-top: 4rpx;
+    font-size: 22rpx;
+    color: #8899A6;
+}

@@ -829,22 +829,25 @@ assert.deepStrictEqual(
     const carpoolDetailViewNow = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.wxml'), 'utf8');
     const indexViewNow = fs.readFileSync(path.join(root, 'pages/index/index.wxml'), 'utf8');
     const indexLogicNow = fs.readFileSync(path.join(root, 'pages/index/index.js'), 'utf8');
-    check(carpoolDetailNow.indexOf('roster.decorateSignup') >= 0 && carpoolDetailNow.indexOf("api.list('members'") >= 0,
-        'carpool detail loads signup profiles for admin');
-    check(carpoolDetailViewNow.indexOf('报名人员信息（') >= 0
-        && carpoolDetailViewNow.indexOf('报名名单') < 0
+    check(carpoolDetailNow.indexOf('api.carpoolRoster(id)') >= 0
+        && carpoolDetailNow.indexOf('buildWallAvatars') >= 0
+        && carpoolDetailNow.indexOf('canSeeRoster = isAdmin || isHost') >= 0,
+        'carpool detail loads member-only roster wall for host/admin');
+    check(carpoolDetailViewNow.indexOf('报名人员（{{signupPeople}} 人）') >= 0
+        && carpoolDetailViewNow.indexOf('roster-wall') >= 0
         && carpoolDetailViewNow.indexOf('onCarpoolMembers') < 0
         && carpoolDetailViewNow.indexOf('member-detail') < 0
-        && carpoolDetailViewNow.indexOf('onOpenPerson') >= 0,
-        'carpool detail lists people with click-through details only');
-    check(carpoolDetailNow.indexOf("isAdmin ? 'carpool_signups' : 'carpool_signup_contacts'") >= 0
-        && carpoolDetailNow.indexOf('person.detailLines(item.person, this.data.isAdmin)') >= 0
-        && carpoolDetailNow.indexOf("key: 'host'") >= 0,
-        'normal members read limited view; admin also sees the host');
-    check(carpoolDetailViewNow.indexOf('data-key="{{item.key}}" bindtap="onOpenPerson"') >= 0
+        && carpoolDetailViewNow.indexOf('onOpenWallAvatar') >= 0,
+        'carpool detail shows avatar wall with click-through details only');
+    check(carpoolDetailNow.indexOf('canJoin = !isHost && !isAdmin') >= 0
+        && carpoolDetailNow.indexOf('api.carpoolJoin(this.data.id)') >= 0
+        && carpoolDetailNow.indexOf("onOpenWallAvatar") >= 0
+        && carpoolDetailNow.indexOf('carpool_signup_contacts') < 0,
+        'regular members join with own profile; roster wall gated to host/admin');
+    check(carpoolDetailViewNow.indexOf('bindtap="onOpenWallAvatar"') >= 0
         && carpoolDetailViewNow.indexOf('person-panel') >= 0
         && carpoolDetailViewNow.indexOf('onClosePerson') >= 0,
-        'person names open a role-aware detail popup');
+        'avatar names open a detail popup with three elements');
     check(indexViewNow.indexOf('报名人员汇总') < 0 && indexViewNow.indexOf('onCarpoolMembers') < 0
         && indexLogicNow.indexOf('onCarpoolMembers') < 0
         && mineSource.indexOf('/pages/carpool-members/carpool-members') < 0,
@@ -874,16 +877,16 @@ assert.deepStrictEqual(
         && tripDetailViewNow.indexOf('wx:if="{{!loading && !error}}"') >= 0
         && tripDetailViewNow.indexOf('!canManage && trip.isOpen') < 0,
         'admin can sign up for a trip');
-    // 滑雪搭子只保留查看活动详情与报名人员名单，去除「我要报名」动作（报名表单/立即报名按钮/我的报名）。
-    check(carpoolDetailViewNow.indexOf('立即报名') < 0
-        && carpoolDetailViewNow.indexOf('报名已结束') < 0
-        && carpoolDetailViewNow.indexOf('加入这次出行') < 0
-        && carpoolDetailViewNow.indexOf('bindtap="onSignup"') < 0
+    // 滑雪搭子：普通会员用「加入」按钮一键报名（不使用填表）；报名人员只对发起人/管理员可见。
+    check(carpoolDetailViewNow.indexOf('bindtap="onJoin"') >= 0
+        && carpoolDetailViewNow.indexOf('>加入<') >= 0
         && carpoolDetailViewNow.indexOf('取消报名') < 0
+        && carpoolDetailViewNow.indexOf('加入这次出行') < 0
+        && carpoolDetailNow.indexOf('async onJoin()') >= 0
         && carpoolDetailNow.indexOf('async onSignup()') < 0
         && carpoolDetailNow.indexOf('async onCancelSignup()') < 0
-        && carpoolDetailViewNow.indexOf('报名人员信息（') >= 0,
-        'carpool detail removes sign-up actions but keeps the roster view');
+        && carpoolDetailNow.indexOf('people_input') < 0,
+        'carpool join button uses own profile, no multi-person form; roster gated by role');
 
     // 旧收款配置与接入说明页已移除：真实支付走服务端 wxpay/vpay 配置，不再维护线下收款信息。
     const paymentUtilNow = fs.readFileSync(path.join(root, 'utils/payment.js'), 'utf8');
@@ -1029,8 +1032,9 @@ assert.deepStrictEqual(
         && tripDetailNow.indexOf('const people = isAdmin ?') >= 0
         && tripDetailNow.indexOf("api.list('members'") >= 0
         && carpoolDetailViewPrivacy.indexOf('报名人员信息（仅管理员可见）') < 0
-        && carpoolDetailNow.indexOf('carpool_signup_contacts') >= 0,
-        'activity roster stays admin only; carpool normal users get the limited view');
+        && carpoolDetailNow.indexOf('canSeeRoster = isAdmin || isHost') >= 0
+        && carpoolDetailNow.indexOf('carpool_signup_contacts') < 0,
+        'activity roster stays admin only; carpool roster gated to host/admin, hidden from regular members');
     check(membersViewNow.indexOf('仅管理员可查看：角色标签后的实名姓名') < 0
         && membersViewNow.indexOf('「删除用户」会永久删除') < 0
         && adminViewNow.indexOf('角色标签后的实名姓名，以及展开资料中的姓名') < 0,
@@ -1775,8 +1779,9 @@ assert.deepStrictEqual(
         && carpoolLogicNow.indexOf('api.create(\'carpool_signups\'') < 0,
         'carpool sign-up action removed from detail page');
     check(carpoolWxmlNow.indexOf('onAddPerson') < 0 && carpoolWxmlNow.indexOf('出行人') < 0
-        && carpoolWxmlNow.indexOf('报名人员信息（') >= 0,
-        'carpool WXML drops add-person form but keeps roster view');
+        && carpoolWxmlNow.indexOf('roster-wall') >= 0
+        && carpoolWxmlNow.indexOf('bindtap="onJoin"') >= 0,
+        'carpool WXML drops add-person form, keeps gated roster wall and join button');
 
     // 违规举报与账户封禁（微信 UGC 第 2 点：及时处理违规内容/账户）。
     const apiNow = fs.readFileSync(path.join(root, 'utils/api.js'), 'utf8');
