@@ -17,6 +17,32 @@
         <text class="hero-sub">发布拼车与拼搭子，约好时间一起出发</text>
     </view>
 
+    <view class="upcoming" wx:if="{{upcoming.length > 0}}">
+        <view class="section-head">
+            <text class="section-title">正在发生</text>
+            <text class="section-more" bindtap="onOpenActivities">查看更多 ›</text>
+        </view>
+        <view class="upcoming-card" wx:for="{{upcoming}}" wx:key="id" data-id="{{item.id}}" bindtap="onOpenUpcoming">
+            <image class="upcoming-cover" src="{{item.coverImage}}" mode="aspectFill" />
+            <view class="upcoming-body">
+                <view class="upcoming-head">
+                    <text class="upcoming-title">{{item.title}}</text>
+                    <text class="status-tag status-tag--{{item.statusTone}}">{{item.statusText}}</text>
+                </view>
+                <text class="upcoming-meta">{{item.dateShort}} · {{item.resortText}}</text>
+                <view class="upcoming-foot">
+                    <text class="price">{{item.priceText}}<text class="price-unit"> 起</text></text>
+                </view>
+                <view class="enroll-progress">
+                    <view class="enroll-track" wx:if="{{!item.enroll.unlimited}}">
+                        <view class="enroll-fill enroll-fill--{{item.enroll.tone}}" style="width: {{item.enroll.percent}}%"></view>
+                    </view>
+                    <text class="enroll-count">{{item.enroll.text}}</text>
+                </view>
+            </view>
+        </view>
+    </view>
+
     <view class="filters">
         <view class="filter-item {{filter === 'all' ? 'filter-on' : ''}}" data-value="all" bindtap="onFilter">全部</view>
         <view class="filter-item {{filter === 'carpool' ? 'filter-on' : ''}}" data-value="carpool" bindtap="onFilter">拼车</view>

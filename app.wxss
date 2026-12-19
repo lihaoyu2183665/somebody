@@ -259,6 +259,91 @@ page {
     white-space: nowrap;
 }
 
+/* 首页「正在发生」：活动横向卡片，左侧方图 + 右侧信息 + 底部人数进度条。 */
+.upcoming {
+    margin: 24rpx 0 8rpx;
+}
+
+.section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16rpx;
+}
+
+.section-title {
+    font-size: 32rpx;
+    font-weight: 600;
+    color: #2C4B66;
+}
+
+.section-more {
+    font-size: 24rpx;
+    color: #3D78A8;
+}
+
+.upcoming-card {
+    display: flex;
+    align-items: stretch;
+    padding: 18rpx;
+    margin-bottom: 16rpx;
+    background: #F7FBFD;
+    border-radius: 20rpx;
+    box-shadow: 0 6rpx 24rpx rgba(60, 88, 110, 0.045);
+}
+
+.upcoming-cover {
+    width: 176rpx;
+    height: 176rpx;
+    flex: none;
+    border-radius: 14rpx;
+    background: #E3F0F9;
+}
+
+.upcoming-body {
+    flex: 1;
+    min-width: 0;
+    margin-left: 20rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.upcoming-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.upcoming-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #2C4B66;
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.upcoming-meta {
+    margin-top: 8rpx;
+    font-size: 23rpx;
+    color: #7E96AB;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.upcoming-foot {
+    margin-top: 10rpx;
+}
+
+.upcoming-body .enroll-progress {
+    margin-top: auto;
+    padding-top: 12rpx;
+}
+
 .card-actions {
     display: flex;
     align-items: center;

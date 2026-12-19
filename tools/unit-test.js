@@ -1165,6 +1165,30 @@ assert.deepStrictEqual(
         && actListViewNow2.indexOf('style="width: {{item.enroll.percent}}%"') >= 0
         && actListViewNow2.indexOf('{{item.enroll.text}}') >= 0,
         'activity-list renders enrollment progress bar from backend enrolled count');
+    // 首页「正在发生」：展示近期报名中活动，带起价与人数进度条，可点进详情/查看更多。
+    const homeJsUp = fs.readFileSync(path.join(root, 'pages/index/index.js'), 'utf8');
+    const homeViewUp = fs.readFileSync(path.join(root, 'pages/index/index.wxml'), 'utf8');
+    check(homeJsUp.indexOf('buildUpcoming') >= 0
+        && homeJsUp.indexOf("api.list('trip_activities'") >= 0
+        && homeJsUp.indexOf("api.list('trip_price_options'") >= 0
+        && homeJsUp.indexOf("row.status === 'open'") >= 0
+        && homeJsUp.indexOf('.slice(0, 3)') >= 0
+        && homeJsUp.indexOf('enroll: ui.enrollmentProgress(row.enrolled, row.capacity)') >= 0,
+        'home builds upcoming activities with lowest price and enrollment progress');
+    check(homeViewUp.indexOf('class="upcoming"') >= 0
+        && homeViewUp.indexOf('正在发生') >= 0
+        && homeViewUp.indexOf('查看更多') >= 0
+        && homeViewUp.indexOf('bindtap="onOpenUpcoming"') >= 0
+        && homeViewUp.indexOf('class="enroll-progress"') >= 0
+        && homeViewUp.indexOf('{{item.enroll.text}}') >= 0,
+        'home renders 正在发生 section with activity cards and progress bars');
+    check(homeJsUp.indexOf('onOpenActivities()') >= 0
+        && homeJsUp.indexOf("wx.navigateTo({ url: '/pages/activity-list/activity-list' })") >= 0,
+        'home 查看更多 navigates to activity list on user tap');
+    check(themeStyle.indexOf('.upcoming-card') >= 0
+        && themeStyle.indexOf('.upcoming-cover') >= 0
+        && themeStyle.indexOf('.section-head') >= 0,
+        'global style defines 正在发生 horizontal activity card');
 
     const walk = (dir, out) => {
         fs.readdirSync(dir, { withFileTypes: true }).forEach(entry => {
