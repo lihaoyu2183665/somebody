@@ -33,12 +33,15 @@ Page({
         statusText: STATUSES[0].label,
         slots: [],
         slotDate: ui.today(),
+        slotEndDate: ui.today(),
         slotStart: '09:00',
         slotEnd: '11:00',
         slotResort: '',
         capacityLabels: CAPACITY_OPTIONS.map(item => item.label),
         capacityIndex: 0,
         calendarShow: false,
+        calendarTarget: 'start',
+        addingSlots: false,
         submitting: false,
         error: '',
         gate: null,
@@ -126,9 +129,22 @@ Page({
     onContactInput(event) { this.setData({ contact: event.detail.value }); },
     onSlotResortInput(event) { this.setData({ slotResort: event.detail.value }); },
     onCapacityChange(event) { this.setData({ capacityIndex: Number(event.detail.value) }); },
-    onOpenCalendar() { this.setData({ calendarShow: true }); },
+    onOpenStartCalendar() { this.setData({ calendarTarget: 'start', calendarShow: true }); },
+    onOpenEndCalendar() { this.setData({ calendarTarget: 'end', calendarShow: true }); },
     onCloseCalendar() { this.setData({ calendarShow: false }); },
-    onCalendarChange(event) { this.setData({ slotDate: event.detail.value, calendarShow: false }); },
+    onCalendarChange(event) {
+        const value = event.detail.value;
+        const patch = { calendarShow: false };
+        if (this.data.calendarTarget === 'end') {
+            patch.slotEndDate = value;
+            // 结束日期不能早于开始日期，自动跟进。
+            if (value < this.data.slotDate) patch.slotDate = value;
+        } else {
+            patch.slotDate = value;
+            if (value > this.data.slotEndDate) patch.slotEndDate = value;
+        }
+        this.setData(patch);
+    },
     onSlotStart(event) { this.setData({ slotStart: event.detail.value }); },
     onSlotEnd(event) { this.setData({ slotEnd: event.detail.value }); },
     onStatusChange(event) {
@@ -178,21 +194,38 @@ Page({
             ui.toast('请先保存教练资料');
             return;
         }
-        const capacity = CAPACITY_OPTIONS[data.capacityIndex].value;
-        const result = await api.create('coach_slots', {
-            coach_id: data.id,
-            date: data.slotDate,
-            start_time: data.slotStart,
-            end_time: data.slotEnd,
-            resort: data.slotResort.trim() || data.resort.trim(),
-            capacity,
-            status: 'open',
-        });
-        if (result.error) {
-            ui.toast(result.error.message);
+        if (data.addingSlots) return;
+        const dates = ui.dateRange(data.slotDate, data.slotEndDate, 31);
+        if (!dates) {
+            ui.toast('起止日期无效，或一次最多添加 31 天');
             return;
         }
-        ui.success('时段已添加');
+        const capacity = CAPACITY_OPTIONS[data.capacityIndex].value;
+        this.setData({ addingSlots: true });
+        let created = 0;
+        let firstError = '';
+        for (const date of dates) {
+            const result = await api.create('coach_slots', {
+                coach_id: data.id,
+                date,
+                start_time: data.slotStart,
+                end_time: data.slotEnd,
+                resort: data.slotResort.trim() || data.resort.trim(),
+                capacity,
+                status: 'open',
+            });
+            if (result.error) {
+                firstError = result.error.message;
+                break;
+            }
+            created += 1;
+        }
+        this.setData({ addingSlots: false });
+        if (firstError) {
+            ui.toast(created ? `已添加 ${created} 天，随后失败：${firstError}` : firstError);
+        } else {
+            ui.success(dates.length > 1 ? `已添加 ${dates.length} 天时段` : '时段已添加');
+        }
         this.load(data.id);
     },
 

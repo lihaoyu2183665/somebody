@@ -88,10 +88,17 @@
         </view>
         <view class="form-card">
             <text class="form-title">新增可约时段</text>
-            <view class="form-item">
-                <text class="form-label">日期</text>
-                <view class="form-picker" bindtap="onOpenCalendar">{{slotDate}}<text class="muted">›</text></view>
+            <view class="form-line">
+                <view class="form-item">
+                    <text class="form-label">开始日期</text>
+                    <view class="form-picker" bindtap="onOpenStartCalendar">{{slotDate}}<text class="muted">›</text></view>
+                </view>
+                <view class="form-item">
+                    <text class="form-label">结束日期</text>
+                    <view class="form-picker" bindtap="onOpenEndCalendar">{{slotEndDate}}<text class="muted">›</text></view>
+                </view>
             </view>
+            <text class="form-hint">按起止日期每天生成一个时段，一次最多 31 天。</text>
             <view class="form-line">
                 <view class="form-item">
                     <text class="form-label">开始时间</text>
@@ -120,7 +127,7 @@
         </view>
     </block>
 
-    <calendar-picker show="{{calendarShow}}" value="{{slotDate}}" bind:change="onCalendarChange" bind:close="onCloseCalendar" />
+    <calendar-picker show="{{calendarShow}}" value="{{calendarTarget === 'end' ? slotEndDate : slotDate}}" bind:change="onCalendarChange" bind:close="onCloseCalendar" />
 
     <view class="mt-24" wx:if="{{id}}">
         <button class="btn btn-danger" bindtap="onDelete">删除教练资料</button>

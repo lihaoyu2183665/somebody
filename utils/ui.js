@@ -200,6 +200,24 @@ function calendarMonth(year, month, selected) {
     return { year: y, month: m, label: `${y} 年 ${m} 月`, cells, selected: selected || '' };
 }
 
+// 起止日期展开为逐日列表（含首尾），用于批量生成可约时段。非法区间或超过 max 返回 null。
+function dateRange(start, end, max) {
+    const sa = String(start || '').split('-').map(Number);
+    const ea = String(end || '').split('-').map(Number);
+    if (sa.length !== 3 || ea.length !== 3 || sa.some(isNaN) || ea.some(isNaN)) return null;
+    let cur = new Date(sa[0], sa[1] - 1, sa[2]);
+    const stop = new Date(ea[0], ea[1] - 1, ea[2]);
+    if (cur > stop) return null;
+    const limit = Number(max) || 31;
+    const out = [];
+    while (cur <= stop) {
+        out.push(`${cur.getFullYear()}-${pad(cur.getMonth() + 1)}-${pad(cur.getDate())}`);
+        cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + 1);
+        if (out.length > limit) return null;
+    }
+    return out;
+}
+
 function currentTime() {
     const now = new Date();
     return `${pad(now.getHours())}:${pad(now.getMinutes())}`;
@@ -258,6 +276,7 @@ module.exports = {
     isPhotoAvatar,
     today,
     calendarMonth,
+    dateRange,
     currentTime,
     joinDateTime,
     splitDateTime,

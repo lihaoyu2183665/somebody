@@ -1216,12 +1216,27 @@ assert.deepStrictEqual(
         && coachEditWxml.indexOf('bind:change="onCalendarChange"') >= 0
         && coachEditWxml.indexOf('mode="date"') < 0,
         'coach editor date uses calendar picker, not native wheel');
+    check(coachEditWxml.indexOf('开始日期') >= 0
+        && coachEditWxml.indexOf('结束日期') >= 0
+        && coachEditWxml.indexOf('bindtap="onOpenStartCalendar"') >= 0
+        && coachEditWxml.indexOf('bindtap="onOpenEndCalendar"') >= 0
+        && coachEditWxml.indexOf("calendarTarget === 'end' ? slotEndDate : slotDate") >= 0,
+        'coach editor has start/end date, both open the calendar');
+    const range3 = ui.dateRange('2026-12-15', '2026-12-17');
+    assert.deepStrictEqual(range3, ['2026-12-15', '2026-12-16', '2026-12-17']); passed += 1;
+    eq(ui.dateRange('2026-12-15', '2026-12-15').length, 1, 'dateRange single day');
+    eq(ui.dateRange('2026-12-17', '2026-12-15'), null, 'dateRange reversed is invalid');
+    eq(ui.dateRange('2026-12-15', '2027-01-30', 31), null, 'dateRange over 31 days rejected');
+    check(coachEditJs.indexOf('ui.dateRange(data.slotDate, data.slotEndDate, 31)') >= 0
+        && coachEditJs.indexOf('for (const date of dates)') >= 0
+        && coachEditJs.indexOf('api.create(\'coach_slots\'') >= 0,
+        'coach editor expands start/end range into daily slots');
     check(coachEditJs.indexOf('CAPACITY_OPTIONS') >= 0
         && coachEditJs.indexOf("{ value: 0, label: '不限' }") >= 0
         && coachEditWxml.indexOf('range="{{capacityLabels}}"') >= 0
         && coachEditWxml.indexOf('type="number" value="{{slotCapacity}}"') < 0,
         'coach editor capacity is a 1-10/unlimited selector, not free text');
-    check(coachEditJs.indexOf('ui.success(\'时段已添加\')') >= 0
+    check(coachEditJs.indexOf("ui.success(dates.length > 1 ? `已添加 ${dates.length} 天时段` : '时段已添加')") >= 0
         && coachEditJs.indexOf('时段已提交审核') < 0
         && coachEditWxml.indexOf('可约时段保存后立即生效，无需审核') >= 0,
         'coach editor no longer tells coaches that slots need review');
