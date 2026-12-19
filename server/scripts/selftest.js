@@ -831,6 +831,12 @@ check(dataRouteSrc.indexOf('async function syncCoachAvatars') >= 0
     && dataRouteSrc.indexOf("if (table === 'coaches') shaped = await syncCoachAvatars(shaped)") >= 0
     && dataRouteSrc.indexOf("if (table === 'coaches') await syncCoachAvatars([shaped])") >= 0,
     '教练头像：读教练资料时按 owner_id 用会员真实头像覆盖，列表与单条均同步');
+check(dataRouteSrc.indexOf("if ((table === 'coaches' || table === 'coach_slots') && !req.access.isAdmin)") >= 0
+    && dataRouteSrc.indexOf("patch.review_status = 'pending'") >= 0
+    && dataRouteSrc.indexOf('patch.review_note = null') >= 0
+    && dataRouteSrc.indexOf('patch.reviewed_at = null') >= 0
+    && dataRouteSrc.indexOf('patch.reviewed_by = null') >= 0,
+    '教练审核：教练本人修改资料/时段后服务端强制打回待审核并清空审核痕迹，审核中心可重新看到');
 check(storageRouteSrc.indexOf('seccheck.checkImage') >= 0
     && storageRouteSrc.indexOf('fs.unlinkSync(target)') >= 0,
     '内容安全：图片上传后检测，命中违规删除文件并拒绝');

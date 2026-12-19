@@ -167,6 +167,15 @@ router.put('/:table/:id', requireActive, async (req, res) => {
         delete patch.id;
         delete patch.owner_id;
         delete patch.super_admin_key;
+        // 教练资料 / 可约时段由教练本人修改后必须重新进入审核：服务端强制打回待审核并清空上次审核痕迹，
+        // 避免已通过的内容改动后绕过审核直接对外展示（前端只提示、不传审核字段，全靠这里兜底）。
+        // 管理员通过审核中心改 review_status / review_note 时 isAdmin=true，不重置，审核动作不会被误伤。
+        if ((table === 'coaches' || table === 'coach_slots') && !req.access.isAdmin) {
+            patch.review_status = 'pending';
+            patch.review_note = null;
+            patch.reviewed_at = null;
+            patch.reviewed_by = null;
+        }
         const keys = Object.keys(patch).filter(k => SAFE_COLUMNS.test(k));
         if (keys.length === 0) return res.json(ok(existing));
         // ISO 8601 写入 MySQL DATETIME 会报错，时间列先归一化。
