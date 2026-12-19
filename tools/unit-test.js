@@ -1911,6 +1911,10 @@ assert.deepStrictEqual(
         && adminLogicRefund.indexOf('raw.refund_id_0 || raw.refund_id') >= 0
         && adminLogicRefund.indexOf('商户退款单号') >= 0,
         '退款状态弹窗：兼容 v2 的 _0 后缀单号字段');
+    check(adminLogicRefund.indexOf('const WX_REFUND_STATUS_LABEL') >= 0
+        && adminLogicRefund.indexOf("SUCCESS: '退款成功'") >= 0
+        && adminLogicRefund.indexOf('WX_REFUND_STATUS_LABEL[d.status]') >= 0,
+        '退款状态弹窗：微信原始状态码转中文显示');
 
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像同步会员资料、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、退款审核闭环、合规断言`);
 })().catch(error => {

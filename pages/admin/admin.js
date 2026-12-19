@@ -72,6 +72,15 @@ const REFUND_STATUS_LABEL = {
     failed: '退款失败',
 };
 
+// 微信退款查询返回的原始状态 → 中文（v2: SUCCESS/PROCESSING/CLOSED/CHANGE；v3 另有 ABNORMAL）。
+const WX_REFUND_STATUS_LABEL = {
+    SUCCESS: '退款成功',
+    PROCESSING: '退款处理中',
+    CLOSED: '退款关闭',
+    CHANGE: '退款异常',
+    ABNORMAL: '退款异常',
+};
+
 
 const REPORT_REASON_LABELS = {
     spam: '垃圾广告 / 导流', fraud: '诈骗 / 虚假信息', porn: '色情低俗',
@@ -456,7 +465,8 @@ Page({
         // v2 退款查询返回 out_refund_no_0 / refund_id_0（带 _0 后缀），v3 返回 out_refund_no / refund_id。
         const outRefundNo = d.outRefundNo || raw.out_refund_no_0 || raw.out_refund_no || '—';
         const wxRefundId = d.refundId || raw.refund_id_0 || raw.refund_id || '—';
-        const text = `商户退款单号：${outRefundNo}\n微信退款单号：${wxRefundId}\n状态：${d.status || '—'}\n退款金额：¥${ui.money(refundFen / 100)}`;
+        const statusText = WX_REFUND_STATUS_LABEL[d.status] || d.status || '—';
+        const text = `商户退款单号：${outRefundNo}\n微信退款单号：${wxRefundId}\n状态：${statusText}\n退款金额：¥${ui.money(refundFen / 100)}`;
         wx.showModal({ title: '微信退款状态', content: text, showCancel: false, confirmText: '知道了' });
     },
 
