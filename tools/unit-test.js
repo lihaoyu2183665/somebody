@@ -1171,6 +1171,63 @@ assert.deepStrictEqual(
         && coachEditJs.indexOf('onAvatarChange') < 0
         && coachEditJs.indexOf("api.update('coaches', this.data.id, { avatar: value || null })") < 0,
         'coach editor does not change avatar locally, points to member profile');
+
+    // 可约时段：日历式日期、1-10 人/不限选择式人数、时段免审核。
+    const calGrid = ui.calendarMonth(2026, 12, '2026-12-19');
+    check(calGrid.label === '2026 年 12 月'
+        && calGrid.cells.filter(c => !c.muted).length === 31
+        && calGrid.cells.some(c => c.key === '2026-12-19' && c.selected)
+        && calGrid.cells.length % 7 === 0,
+        'calendarMonth builds a full-week grid and marks the selected date');
+    check(calGrid.cells[0].muted && calGrid.cells[0].key === '',
+        'calendarMonth pads leading blanks before the 1st');
+    // 组件运行时：build / 翻月 / 选日 / 回到今天。
+    const calSrc = fs.readFileSync(path.join(root, 'components/calendar-picker/calendar-picker.js'), 'utf8');
+    let calDef = null;
+    const calDir = path.join(root, 'components/calendar-picker');
+    const calRequire = id => require(id.indexOf('.') === 0 ? path.resolve(calDir, id) : id);
+    vm.runInNewContext(calSrc, {
+        require: calRequire, module: { exports: {} }, exports: {},
+        Component: def => { calDef = def; },
+    });
+    const calCtx = {
+        data: {}, properties: { show: true, value: '2026-12-19' },
+        setData(patch) { Object.assign(this.data, patch); },
+        triggerEvent(name, detail) { (this.events || (this.events = [])).push({ name, detail }); },
+    };
+    const calMethods = Object.assign({}, calDef.data);
+    calDef.methods.build.call(Object.assign(calCtx, calMethods), '2026-12-19');
+    check(calCtx.data.label === '2026 年 12 月' && calCtx.data.cells.length % 7 === 0,
+        'calendar component build shows the selected month');
+    calDef.methods.onShift.call(calCtx, { currentTarget: { dataset: { delta: 1 } } });
+    check(calCtx.data.label === '2027 年 1 月', 'calendar component shifts to next month');
+    calCtx.events = [];
+    calDef.methods.onPick.call(calCtx, { currentTarget: { dataset: { key: '2027-01-08' } } });
+    check(calCtx.events.length === 1 && calCtx.events[0].name === 'change'
+        && calCtx.events[0].detail.value === '2027-01-08', 'calendar component emits change on pick');
+    calDef.methods.onPick.call(calCtx, { currentTarget: { dataset: { key: '' } } });
+    check(calCtx.events.length === 1, 'calendar component ignores blank cells');
+    check(coachEditJson.usingComponents['calendar-picker'] === '../../components/calendar-picker/calendar-picker'
+        && coachEditWxml.indexOf('<calendar-picker') >= 0
+        && coachEditWxml.indexOf('bind:change="onCalendarChange"') >= 0
+        && coachEditWxml.indexOf('mode="date"') < 0,
+        'coach editor date uses calendar picker, not native wheel');
+    check(coachEditJs.indexOf('CAPACITY_OPTIONS') >= 0
+        && coachEditJs.indexOf("{ value: 0, label: '不限' }") >= 0
+        && coachEditWxml.indexOf('range="{{capacityLabels}}"') >= 0
+        && coachEditWxml.indexOf('type="number" value="{{slotCapacity}}"') < 0,
+        'coach editor capacity is a 1-10/unlimited selector, not free text');
+    check(coachEditJs.indexOf('ui.success(\'时段已添加\')') >= 0
+        && coachEditJs.indexOf('时段已提交审核') < 0
+        && coachEditWxml.indexOf('可约时段保存后立即生效，无需审核') >= 0,
+        'coach editor no longer tells coaches that slots need review');
+    check(coachDetailJs.indexOf('.filter(row => row.status === \'open\')') >= 0
+        && coachDetailJs.indexOf("row.review_status === 'approved'") < 0
+        && coachDetailWxml.indexOf('{{item.capacityText}}') >= 0,
+        'coach detail shows open slots regardless of review and renders unlimited label');
+    check(adminSource.indexOf("table: 'coach_slots'") < 0
+        && adminSource.indexOf('可约时段无需审核，不进入审核中心列表') >= 0,
+        'admin review center no longer lists coach slots');
     check(coachListJs.indexOf('avatarUtil.resolve(row.avatar, row.name)') >= 0
         && coachListView.indexOf('item.avatarUrl') >= 0,
         'coach list renders the member-synced avatar image');

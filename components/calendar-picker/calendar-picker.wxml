@@ -1,0 +1,23 @@
+<view class="cal-mask" wx:if="{{show}}" bindtap="onClose">
+    <view class="cal-panel" catchtap="noop">
+        <view class="cal-head">
+            <text class="cal-arrow" data-delta="-1" bindtap="onShift">‹</text>
+            <text class="cal-title">{{label}}</text>
+            <text class="cal-arrow" data-delta="1" bindtap="onShift">›</text>
+        </view>
+        <view class="cal-weekdays">
+            <text class="cal-week" wx:for="{{weekdays}}" wx:key="*this">{{item}}</text>
+        </view>
+        <view class="cal-grid">
+            <view class="cal-cell {{item.muted ? 'cal-cell-muted' : ''}} {{item.selected ? 'cal-cell-on' : ''}}"
+                  wx:for="{{cells}}" wx:key="index"
+                  data-key="{{item.key}}" bindtap="onPick">
+                <text wx:if="{{!item.muted}}">{{item.day}}</text>
+            </view>
+        </view>
+        <view class="cal-actions">
+            <button class="btn btn-ghost cal-today" bindtap="onToday">回到今天</button>
+            <button class="btn btn-neutral cal-close" bindtap="onClose">关闭</button>
+        </view>
+    </view>
+</view>

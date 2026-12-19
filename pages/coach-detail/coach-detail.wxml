@@ -85,7 +85,7 @@
             <view class="option-dot {{selectedId === item.id ? 'option-dot-on' : ''}}"></view>
             <view class="option-main">
                 <text class="option-name">{{item.date}} {{item.start_time}} - {{item.end_time}}</text>
-                <text class="option-note">{{item.resortText}} · 可约 {{item.capacity}} 人</text>
+                <text class="option-note">{{item.resortText}} · 可约 {{item.capacityText}}</text>
             </view>
             <image class="ico" src="/assets/ico-calendar.png" mode="aspectFit" />
         </view>

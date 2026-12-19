@@ -25,11 +25,7 @@ const CONTENT_SOURCES = [
         typeText: '教练主页',
         path: row => `/pages/coach-detail/coach-detail?id=${row.id}`,
     },
-    {
-        table: 'coach_slots',
-        typeText: '可约时段',
-        path: row => `/pages/coach-detail/coach-detail?id=${row.coach_id}`,
-    },
+    // 可约时段无需审核，不进入审核中心列表。
 ];
 
 // 已通过 = 所有审核通过的用户（含教练与管理员）；教练 / 管理员另有专属角色页签。

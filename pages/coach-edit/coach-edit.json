@@ -1,6 +1,7 @@
 {
   "navigationBarTitleText": "教练资料与时段",
   "usingComponents": {
-    "access-gate": "../../components/access-gate/access-gate"
+    "access-gate": "../../components/access-gate/access-gate",
+    "calendar-picker": "../../components/calendar-picker/calendar-picker"
   }
 }

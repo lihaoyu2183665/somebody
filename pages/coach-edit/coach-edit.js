@@ -8,6 +8,14 @@ const STATUSES = [
     { value: 'inactive', label: '暂停预约' },
 ];
 
+// 可约人数：1-10 人 + 不限（不限存 0，与活动名额口径一致：capacity <= 0 视为不限）。
+const CAPACITY_OPTIONS = [
+    { value: 1, label: '1 人' }, { value: 2, label: '2 人' }, { value: 3, label: '3 人' },
+    { value: 4, label: '4 人' }, { value: 5, label: '5 人' }, { value: 6, label: '6 人' },
+    { value: 7, label: '7 人' }, { value: 8, label: '8 人' }, { value: 9, label: '9 人' },
+    { value: 10, label: '10 人' }, { value: 0, label: '不限' },
+];
+
 Page({
     data: {
         id: null,
@@ -28,7 +36,9 @@ Page({
         slotStart: '09:00',
         slotEnd: '11:00',
         slotResort: '',
-        slotCapacity: '1',
+        capacityLabels: CAPACITY_OPTIONS.map(item => item.label),
+        capacityIndex: 0,
+        calendarShow: false,
         submitting: false,
         error: '',
         gate: null,
@@ -78,6 +88,7 @@ Page({
         const patch = {
             slots: (slotResult.error ? [] : slotResult.data).map(row => Object.assign({}, row, {
                 resortText: row.resort || '雪场待定',
+                capacityText: Number(row.capacity) > 0 ? `${row.capacity} 人` : '不限',
             })),
         };
         if (coachResult.data) {
@@ -114,8 +125,10 @@ Page({
     onBioInput(event) { this.setData({ bio: event.detail.value }); },
     onContactInput(event) { this.setData({ contact: event.detail.value }); },
     onSlotResortInput(event) { this.setData({ slotResort: event.detail.value }); },
-    onSlotCapacityInput(event) { this.setData({ slotCapacity: event.detail.value }); },
-    onSlotDate(event) { this.setData({ slotDate: event.detail.value }); },
+    onCapacityChange(event) { this.setData({ capacityIndex: Number(event.detail.value) }); },
+    onOpenCalendar() { this.setData({ calendarShow: true }); },
+    onCloseCalendar() { this.setData({ calendarShow: false }); },
+    onCalendarChange(event) { this.setData({ slotDate: event.detail.value, calendarShow: false }); },
     onSlotStart(event) { this.setData({ slotStart: event.detail.value }); },
     onSlotEnd(event) { this.setData({ slotEnd: event.detail.value }); },
     onStatusChange(event) {
@@ -165,11 +178,7 @@ Page({
             ui.toast('请先保存教练资料');
             return;
         }
-        const capacity = Number(data.slotCapacity);
-        if (!Number.isFinite(capacity) || capacity < 1) {
-            ui.toast('请填写正确的可约人数');
-            return;
-        }
+        const capacity = CAPACITY_OPTIONS[data.capacityIndex].value;
         const result = await api.create('coach_slots', {
             coach_id: data.id,
             date: data.slotDate,
@@ -183,7 +192,7 @@ Page({
             ui.toast(result.error.message);
             return;
         }
-        ui.success('时段已提交审核');
+        ui.success('时段已添加');
         this.load(data.id);
     },
 

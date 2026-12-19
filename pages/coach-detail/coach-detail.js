@@ -91,9 +91,13 @@ Page({
         const avatarInfo = await avatarUtil.resolve(raw.avatar, raw.name);
         const userId = access.session ? access.session.user.id : '';
         const isHost = !!userId && raw.owner_id === userId;
+        // 可约时段无需审核，只要处于开放状态即可对外展示。
         const slots = (slotResult.error ? [] : slotResult.data)
-            .filter(row => row.status === 'open' && row.review_status === 'approved')
-            .map(row => Object.assign({}, row, { resortText: row.resort || raw.resort || '雪场待定' }));
+            .filter(row => row.status === 'open')
+            .map(row => Object.assign({}, row, {
+                resortText: row.resort || raw.resort || '雪场待定',
+                capacityText: Number(row.capacity) > 0 ? `${row.capacity} 人` : '不限',
+            }));
         const bookings = (bookingResult.error ? [] : bookingResult.data).map(decorateBooking);
         const patch = {
             loading: false,

@@ -184,6 +184,22 @@ function today() {
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+// 月历网格：用于教练可约时段的日历式日期选择。weekday 从周日开始，前后补空格凑整周。
+function calendarMonth(year, month, selected) {
+    const y = Number(year) || new Date().getFullYear();
+    const m = Math.min(12, Math.max(1, Number(month) || 1));
+    const firstWeekday = new Date(y, m - 1, 1).getDay();
+    const total = new Date(y, m, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < firstWeekday; i += 1) cells.push({ key: '', day: '', muted: true, selected: false });
+    for (let d = 1; d <= total; d += 1) {
+        const key = `${y}-${pad(m)}-${pad(d)}`;
+        cells.push({ key, day: String(d), muted: false, selected: key === selected });
+    }
+    while (cells.length % 7 !== 0) cells.push({ key: '', day: '', muted: true, selected: false });
+    return { year: y, month: m, label: `${y} 年 ${m} 月`, cells, selected: selected || '' };
+}
+
 function currentTime() {
     const now = new Date();
     return `${pad(now.getHours())}:${pad(now.getMinutes())}`;
@@ -241,6 +257,7 @@ module.exports = {
     avatarImage,
     isPhotoAvatar,
     today,
+    calendarMonth,
     currentTime,
     joinDateTime,
     splitDateTime,

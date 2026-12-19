@@ -29,9 +29,12 @@ function readFilter(table, access) {
             // 安全视图已做三要素投影与 super_admin 排除。
             return { where: '1 = 1', params: [] };
 
+        case 'coach_slots':
+            // 可约时段无需审核：只要开放即可对外展示，教练资料本身的审核由 coaches 表控制。
+            return { where: '1 = 1', params: [] };
+
         case 'carpool_posts':
         case 'coaches':
-        case 'coach_slots':
         case 'gear_items':
         case 'trip_activities':
             if (admin) return { where: '1 = 1', params: [] };
@@ -80,7 +83,10 @@ function canReadRow(table, row, access) {
             return row.owner_id === uid || row.role !== 'super_admin';
         case 'carpool_signup_contacts':
             return true;
-        case 'carpool_posts': case 'coaches': case 'coach_slots': case 'gear_items': case 'trip_activities':
+        case 'coach_slots':
+            // 可约时段无需审核，开放即可读。
+            return true;
+        case 'carpool_posts': case 'coaches': case 'gear_items': case 'trip_activities':
             return row.review_status === 'approved' || row.owner_id === uid || access.isAdmin;
         case 'carpool_signups':
             return access.isAdmin || row.owner_id === uid;

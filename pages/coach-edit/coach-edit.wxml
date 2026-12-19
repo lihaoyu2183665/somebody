@@ -1,7 +1,7 @@
 <view class="page page-no-tab">
     <access-gate wx:if="{{gate}}" gate="{{gate}}" bind:refresh="onRefresh" />
     <block wx:else>
-    <view class="review-tip">教练专属：资料与可约时段提交后需管理员审核，通过才会对外展示；修改内容会重新进入审核。</view>
+    <view class="review-tip">教练专属：教练资料提交后需管理员审核，通过才会对外展示；修改资料会重新进入审核。可约时段保存后立即生效，无需审核。</view>
     <view class="hero hero-plain">
         <text class="hero-kicker">教练入驻 · 编辑</text>
         <text class="hero-title">{{id ? '管理教练主页' : '成为俱乐部教练'}}</text>
@@ -80,7 +80,7 @@
             <view class="slot-row" wx:for="{{slots}}" wx:key="id">
                 <view class="slot-main">
                     <text class="slot-time">{{item.date}} {{item.start_time}} - {{item.end_time}}</text>
-                    <text class="slot-note">{{item.resortText}} · 可约 {{item.capacity}} 人</text>
+                    <text class="slot-note">{{item.resortText}} · 可约 {{item.capacityText}}</text>
                 </view>
                 <button class="btn btn-danger btn-sm" data-id="{{item.id}}" bindtap="onRemoveSlot">删除</button>
             </view>
@@ -90,9 +90,7 @@
             <text class="form-title">新增可约时段</text>
             <view class="form-item">
                 <text class="form-label">日期</text>
-                <picker mode="date" value="{{slotDate}}" bindchange="onSlotDate">
-                    <view class="form-picker">{{slotDate}}<text class="muted">›</text></view>
-                </picker>
+                <view class="form-picker" bindtap="onOpenCalendar">{{slotDate}}<text class="muted">›</text></view>
             </view>
             <view class="form-line">
                 <view class="form-item">
@@ -114,10 +112,15 @@
             </view>
             <view class="form-item">
                 <text class="form-label">可约人数</text>
-                <input class="form-input" type="number" value="{{slotCapacity}}" bindinput="onSlotCapacityInput" placeholder="1" />
+                <picker mode="selector" range="{{capacityLabels}}" value="{{capacityIndex}}" bindchange="onCapacityChange">
+                    <view class="form-picker">{{capacityLabels[capacityIndex]}}<text class="muted">›</text></view>
+                </picker>
             </view>
             <button class="btn btn-ghost mt-16" bindtap="onAddSlot">添加时段</button>
         </view>
+    </block>
+
+    <calendar-picker show="{{calendarShow}}" value="{{slotDate}}" bind:change="onCalendarChange" bind:close="onCloseCalendar" />
     </block>
 
     <view class="mt-24" wx:if="{{id}}">
