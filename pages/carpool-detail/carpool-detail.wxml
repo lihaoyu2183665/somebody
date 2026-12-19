@@ -111,12 +111,14 @@
             <view class="card roster-wall-card">
                 <view class="roster-wall" wx:if="{{wallAvatars.length > 0}}">
                     <view class="roster-avatar-item roster-avatar-tappable" wx:for="{{wallAvatars}}" wx:key="key" data-key="{{item.key}}" bindtap="onOpenWallAvatar">
-                        <view class="avatar roster-avatar {{item.avatarClass}} {{item.ringClass}}">
-                            <view class="roster-ring">
-                                <image wx:if="{{item.photoUrl}}" class="avatar-photo" src="{{item.photoUrl}}" mode="aspectFill" />
-                                <text wx:else>{{item.glyph}}</text>
+                        <view class="avatar-frame avatar-frame-glow {{item.frameClass}}">
+                            <view class="avatar roster-avatar {{item.avatarClass}} {{item.ringClass}}">
+                                <view class="roster-ring">
+                                    <image wx:if="{{item.photoUrl}}" class="avatar-photo" src="{{item.photoUrl}}" mode="aspectFill" />
+                                    <text wx:else>{{item.glyph}}</text>
+                                </view>
+                                <text class="roster-count" wx:if="{{item.people > 1}}">{{item.people}}</text>
                             </view>
-                            <text class="roster-count" wx:if="{{item.people > 1}}">{{item.people}}</text>
                         </view>
                         <text class="roster-nickname">{{item.nickname}}</text>
                         <text class="roster-people">{{item.peopleText}}</text>

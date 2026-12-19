@@ -986,6 +986,18 @@ page {
     box-shadow: inset 0 0 0 2rpx rgba(217, 166, 56, 0.5);
 }
 
+/* 报名头像墙柔光环：保留旋转彩色光晕，去掉实色内垫圈这道硬边，用模糊让光自然向外扩散，不被圆环边界框住。 */
+.avatar-frame-glow::after {
+    background: transparent;
+    box-shadow: none;
+}
+
+.avatar-frame-glow::before {
+    inset: -12rpx;
+    filter: blur(5rpx);
+    opacity: 0.9;
+}
+
 .avatar-frame-locked,
 .avatar-frame-locked::before,
 .avatar-frame-locked::after {

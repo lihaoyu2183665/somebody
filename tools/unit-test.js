@@ -1262,13 +1262,16 @@ assert.deepStrictEqual(
         const view = fs.readFileSync(path.join(root, page), 'utf8');
         check(view.indexOf('class="avatar-frame {{') >= 0, page + ' renders achievement frame on avatars');
     });
-    // 报名头像墙：头像素净展示，不套成就头像框发光环，保留性别修饰圈。
+    // 报名头像墙：保留发光圆环，但用柔光无框修饰（去掉实色内垫圈、模糊外扩），光不被框住。
     ['pages/carpool-detail/carpool-detail.wxml', 'pages/trip-detail/trip-detail.wxml'].forEach(page => {
         const view = fs.readFileSync(path.join(root, page), 'utf8');
-        check(view.indexOf('class="avatar-frame {{') < 0
-            && view.indexOf('class="avatar roster-avatar {{item.avatarClass}} {{item.ringClass}}"') >= 0,
-            page + ' roster avatars show no achievement frame glow');
+        check(view.indexOf('class="avatar-frame avatar-frame-glow {{item.frameClass}}"') >= 0,
+            page + ' roster avatars keep the glow frame with soft no-border modifier');
     });
+    const glowStyleMatch = /\.avatar-frame-glow::after\s*\{[^}]*background:\s*transparent/.test(themeStyle)
+        && /\.avatar-frame-glow::before\s*\{[^}]*filter:\s*blur\(/.test(themeStyle);
+    check(glowStyleMatch,
+        'roster glow frame drops solid inner ring and blurs outward, no hard border');
 
     const walk = (dir, out) => {
         fs.readdirSync(dir, { withFileTypes: true }).forEach(entry => {
