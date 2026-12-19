@@ -1197,14 +1197,25 @@ assert.deepStrictEqual(
         && carpoolProgressView.indexOf('{{post.enroll.text}}') >= 0,
         'carpool detail renders enrollment progress while roster stays private');
     // 成就头像框：四款动态框 + 资料页选择入口 + 全站头像展示位。
-    const achUtilSrc = fs.readFileSync(path.join(root, 'utils/achievement.js'), 'utf8');
+    const achUtilSrc = fs.readFileSync(path.join(root, 'utils/avatar.js'), 'utf8');
     const editJsAch = fs.readFileSync(path.join(root, 'pages/member-edit/member-edit.js'), 'utf8');
     const editViewAch = fs.readFileSync(path.join(root, 'pages/member-edit/member-edit.wxml'), 'utf8');
     check(achUtilSrc.indexOf("first_snow: 'frame-frost'") >= 0
         && achUtilSrc.indexOf("gold_coach: 'frame-gold'") >= 0
         && achUtilSrc.indexOf("night_driver: 'frame-night'") >= 0
         && achUtilSrc.indexOf("slope_veteran: 'frame-veteran'") >= 0,
-        'achievement util maps four achievement keys to dynamic frame classes');
+        'achievement frame map lives in avatar util (no separate new module)');
+    // 回归保护：所有页面都从 avatar.js 取 frameClass，不得再 require 独立 achievement 模块
+    // （新增 js 文件在开发者工具增量编译中可能不被纳入模块表，导致 module is not defined）。
+    const achPages = ['pages/mine/mine.js', 'pages/coaches/coaches.js', 'pages/members/members.js',
+        'pages/carpool-detail/carpool-detail.js', 'pages/trip-detail/trip-detail.js',
+        'pages/coach-detail/coach-detail.js', 'pages/coach-edit/coach-edit.js'];
+    achPages.forEach(page => {
+        const src = fs.readFileSync(path.join(root, page), 'utf8');
+        check(src.indexOf("require('../../utils/achievement')") < 0
+            && src.indexOf('avatarUtil.frameClass(') >= 0,
+            page + ' uses avatar.frameClass, not the removed achievement module');
+    });
     check(editJsAch.indexOf('api.achievements()') >= 0
         && editJsAch.indexOf('api.setAchievementFrame(key)') >= 0
         && editJsAch.indexOf('onPickFrame(event)') >= 0

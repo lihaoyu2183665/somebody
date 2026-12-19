@@ -3,7 +3,6 @@ const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const profile = require('../../utils/profile');
 const avatarUtil = require('../../utils/avatar');
-const achievement = require('../../utils/achievement');
 const memberAdmin = require('../../utils/member-admin');
 
 const FILTERS = [
@@ -90,7 +89,7 @@ Page({
                 avatarPhotoUrl: info.photoUrl,
                 avatarClass: info.className,
                 avatarGlyph: info.glyph,
-                frameClass: achievement.frameClass(row.active_frame),
+                frameClass: avatarUtil.frameClass(row.active_frame),
                 phone: row.phone || '未填写',
                 level: ui.levelLabel(row.snow_level),
                 timeText: timeText(row.created_at) || '未记录',

@@ -32,4 +32,18 @@ async function resolve(value, name) {
     };
 }
 
-module.exports = { resolve };
+// 成就头像框：后端只存成就 key，前端统一换成对应的动态框样式类。
+// 与 server/src/achievements.js 的 DEFINITIONS.frameClass 一一对应。
+// 放在 avatar.js 内而非单独文件，避免开发者工具增量编译漏掉新增模块。
+const FRAME_CLASSES = {
+    first_snow: 'frame-frost',
+    gold_coach: 'frame-gold',
+    night_driver: 'frame-night',
+    slope_veteran: 'frame-veteran',
+};
+
+function frameClass(key) {
+    return FRAME_CLASSES[key] || '';
+}
+
+module.exports = { resolve, FRAME_CLASSES, frameClass };

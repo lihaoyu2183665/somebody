@@ -2,7 +2,6 @@ const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const avatarUtil = require('../../utils/avatar');
-const achievement = require('../../utils/achievement');
 const person = require('../../utils/person');
 const profile = require('../../utils/profile');
 
@@ -36,7 +35,7 @@ async function buildWallAvatars(list) {
             peopleText: `${row.people || 1} 人`,
             photoUrl: info.photoUrl || '',
             avatarClass: info.className || '',
-            frameClass: achievement.frameClass(row.frame),
+            frameClass: avatarUtil.frameClass(row.frame),
             glyph: info.glyph || '雪',
             ringClass: row.gender === 'male' ? 'roster-ring-male'
                 : row.gender === 'female' ? 'roster-ring-female' : 'roster-ring-default',

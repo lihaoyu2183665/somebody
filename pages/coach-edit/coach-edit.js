@@ -2,7 +2,6 @@ const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const avatarUtil = require('../../utils/avatar');
-const achievement = require('../../utils/achievement');
 
 const STATUSES = [
     { value: 'active', label: '可预约' },
@@ -112,7 +111,7 @@ Page({
                 contactTypeText: ui.CONTACT_TYPES[contactTypeIndex].label,
                 avatarUrl: avatarInfo.photoUrl,
                 avatarClass: avatarInfo.className,
-                frameClass: achievement.frameClass(row.activeFrame),
+                frameClass: avatarUtil.frameClass(row.activeFrame),
                 avatarInitial: avatarInfo.glyph,
                 name: row.name || '',
                 title: row.title || '',
