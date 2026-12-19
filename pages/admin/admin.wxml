@@ -40,7 +40,7 @@
         </view>
     </view>
 
-    <view class="filters">
+    <view class="filters filters-primary">
         <view class="filter-item {{tab === 'members' ? 'filter-on' : ''}}" data-value="members" bindtap="onTab">会员注册</view>
         <view class="filter-item {{tab === 'content' ? 'filter-on' : ''}}" data-value="content" bindtap="onTab">发布内容</view>
         <view class="filter-item {{tab === 'reports' ? 'filter-on' : ''}}" data-value="reports" bindtap="onTab">违规举报</view>

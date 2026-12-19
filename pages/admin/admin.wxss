@@ -1,3 +1,31 @@
+/* 审核中心主分类栏：与下方状态筛选拉开层级，视觉更突出（护眼淡蓝主题）。 */
+.filters-primary {
+    padding: 14rpx 16rpx;
+    margin: 8rpx 0 6rpx;
+    background: #EAF3F9;
+    border-radius: 20rpx;
+    flex-wrap: wrap;
+    row-gap: 10rpx;
+    box-shadow: 0 2rpx 10rpx rgba(31, 60, 82, 0.06);
+}
+
+.filters-primary .filter-item {
+    padding: 16rpx 24rpx;
+    margin-right: 12rpx;
+    font-size: 27rpx;
+    font-weight: 600;
+    color: #3D78A8;
+    background: #FFFFFF;
+    border: 2rpx solid #C9DDEB;
+}
+
+.filters-primary .filter-on {
+    color: #FFFFFF;
+    background: #3D78A8;
+    border-color: #3D78A8;
+    box-shadow: 0 4rpx 12rpx rgba(61, 120, 168, 0.28);
+}
+
 /* 退款审核弹窗：遮罩 + 底部面板。颜色沿用护眼淡蓝主题，不用绿色。 */
 .refund-detail {
     margin-top: 12rpx;
