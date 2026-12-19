@@ -1,6 +1,6 @@
 <view class="page">
     <view class="hero hero-photo">
-        <image class="hero-photo-bg" src="/assets/hero-mountain.png" mode="aspectFill" />
+        <image class="hero-photo-bg" src="https://www.xueliski.top/assets/hero-mountain.png" mode="aspectFill" />
         <view class="hero-photo-mask"></view>
         <text class="hero-kicker">SKI RESORTS · 全国雪场分布</text>
         <text class="hero-title">雪场图</text>
@@ -45,7 +45,7 @@
                         <text class="resort-count">{{item.imageCount}} 张图</text>
                     </view>
                     <view class="resort-cover resort-cover-empty" wx:else>
-                        <image class="cover-ico" src="/assets/hero-mountain.png" mode="aspectFit" />
+                        <image class="cover-ico" src="https://www.xueliski.top/assets/hero-mountain.png" mode="aspectFit" />
                         <text class="resort-todo">雪道图待上传</text>
                     </view>
                     <view class="resort-main">

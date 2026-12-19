@@ -546,17 +546,17 @@ assert.deepStrictEqual(
     // 9 张内置卡通头像：本地资源、预设值、解析结果、选择界面与展示接线。
     eq(ui.AVATAR_ILLUSTRATIONS.length, 9, 'nine built-in cartoon avatars');
     eq(ui.avatarPreset('preset:art:1').label, '女1', 'cartoon avatar lookup by key');
-    eq(ui.avatarImage('preset:art:1'), '/assets/avatar-art-1.jpg', 'cartoon avatar resolves local image');
+    eq(ui.avatarImage('preset:art:1'), 'https://www.xueliski.top/assets/avatar-art-1.jpg', 'cartoon avatar resolves CDN image');
     eq(ui.avatarImage('preset:1'), '', 'legacy text preset has no built-in image');
     eq(ui.avatarImage('shared/u1/avatars/a.jpg'), '', 'uploaded photo has no built-in image');
     eq(ui.isPhotoAvatar('preset:art:1'), false, 'cartoon avatar is not a cloud photo object');
     check(ui.AVATAR_ILLUSTRATIONS.every(item => item.key.indexOf('preset:art:') === 0
-        && item.label && item.image
-        && fs.existsSync(path.join(root, item.image.replace(/^\//, '')))),
-        'every cartoon avatar has a label and an existing local asset');
+        && item.label && item.image.indexOf('https://www.xueliski.top/assets/') === 0
+        && fs.existsSync(path.join(root, 'assets/cdn', item.image.split('/').pop()))),
+        'every cartoon avatar has a label, CDN url and a local backup asset');
     check(ui.AVATAR_ILLUSTRATIONS.every(item =>
-        fs.statSync(path.join(root, item.image.replace(/^\//, ''))).size > 5000),
-        'cartoon avatar assets are real compressed images');
+        fs.statSync(path.join(root, 'assets/cdn', item.image.split('/').pop())).size > 5000),
+        'cartoon avatar backup assets are real compressed images');
     const avatarSandbox = {
         module: { exports: {} },
         exports: {},
@@ -566,7 +566,7 @@ assert.deepStrictEqual(
     };
     vm.runInNewContext(fs.readFileSync(path.join(root, 'utils/avatar.js'), 'utf8'), avatarSandbox);
     const resolvedArt = await avatarSandbox.module.exports.resolve('preset:art:1', '雪友');
-    eq(resolvedArt.photoUrl, '/assets/avatar-art-1.jpg', 'built-in avatar resolves to local image');
+    eq(resolvedArt.photoUrl, 'https://www.xueliski.top/assets/avatar-art-1.jpg', 'built-in avatar resolves to CDN image');
     eq(resolvedArt.isPhoto, true, 'built-in avatar renders as an image');
     const resolvedLegacy = await avatarSandbox.module.exports.resolve('preset:2', '雪友');
     eq(resolvedLegacy.photoUrl, '', 'legacy text avatar falls back to a glyph');
@@ -1043,8 +1043,8 @@ assert.deepStrictEqual(
         'member info pages hide the long admin-only visibility explanation');
 
     // 雪狸品牌 LOGO：透明资源、可复现脚本与四个展示位置。
-    const brandLogoPath = path.join(root, 'assets/brand-logo.png');
-    const brandMarkPath = path.join(root, 'assets/brand-mark.png');
+    const brandLogoPath = path.join(root, 'assets/cdn/brand-logo.png');
+    const brandMarkPath = path.join(root, 'assets/cdn/brand-mark.png');
     check(fs.existsSync(brandLogoPath) && fs.existsSync(brandMarkPath), 'brand logo assets exist');
     check(fs.existsSync(path.join(root, 'tools/brand-source.png'))
         && fs.existsSync(path.join(root, 'tools/build_brand_assets.py')), 'brand assets are reproducible');
@@ -1061,10 +1061,10 @@ assert.deepStrictEqual(
     const brandMineView = fs.readFileSync(path.join(root, 'pages/mine/mine.wxml'), 'utf8');
     const brandAppStyle = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8').replace(/\r\n/g, '\n');
     const brandGateStyle = fs.readFileSync(path.join(root, 'components/access-gate/access-gate.wxss'), 'utf8');
-    check(brandLoginView.indexOf('/assets/brand-logo.png') >= 0
-        && brandGateView.indexOf('/assets/brand-logo.png') >= 0
-        && brandIndexView.indexOf('/assets/brand-mark.png') >= 0
-        && brandMineView.indexOf('/assets/brand-mark.png') >= 0,
+    check(brandLoginView.indexOf('https://www.xueliski.top/assets/brand-logo.png') >= 0
+        && brandGateView.indexOf('https://www.xueliski.top/assets/brand-logo.png') >= 0
+        && brandIndexView.indexOf('https://www.xueliski.top/assets/brand-mark.png') >= 0
+        && brandMineView.indexOf('https://www.xueliski.top/assets/brand-mark.png') >= 0,
         'brand logo visible on login, access gate, home and profile');
     check(brandIndexView.indexOf('class="brand-bar"') >= 0
         && brandIndexView.indexOf('雪狸 · ARCTIC CIVET') >= 0
@@ -1217,14 +1217,14 @@ assert.deepStrictEqual(
     ];
     moduleBackgrounds.forEach(item => {
         const key = item[0];
-        const asset = path.join(root, 'assets/module-' + key + '.jpg');
+        const asset = path.join(root, 'assets/cdn/module-' + key + '.jpg');
         check(fs.existsSync(asset) && fs.statSync(asset).size > 30000,
-            key + ' module background asset exists');
+            key + ' module background CDN backup exists');
         const bytes = fs.readFileSync(asset);
         check(bytes[0] === 0xFF && bytes[1] === 0xD8, key + ' background is a real JPEG');
         const view = fs.readFileSync(path.join(root, item[1]), 'utf8');
         check(view.indexOf('class="hero hero-photo"') >= 0
-            && view.indexOf('/assets/module-' + key + '.jpg') >= 0
+            && view.indexOf('https://www.xueliski.top/assets/module-' + key + '.jpg') >= 0
             && view.indexOf('class="hero-photo-mask"') >= 0
             && view.indexOf('hero-mountain.png') < 0
             && view.indexOf(item[2]) >= 0,
@@ -1629,12 +1629,20 @@ assert.deepStrictEqual(
     const projectConfig = JSON.parse(fs.readFileSync(path.join(root, 'project.config.json'), 'utf8'));
     const ignoredFolders = ((projectConfig.packOptions && projectConfig.packOptions.ignore) || [])
         .filter(item => item && item.type === 'folder').map(item => item.value);
-    check(['server', 'tools', 'deploy-cloud', 'node_modules'].every(name => ignoredFolders.indexOf(name) >= 0),
-        'packOptions ignores server/tools/deploy-cloud/node_modules to keep main package small');
+    check(['server', 'tools', 'deploy-cloud', 'node_modules', 'assets/cdn'].every(name => ignoredFolders.indexOf(name) >= 0),
+        'packOptions ignores server/tools/deploy-cloud/node_modules/assets/cdn to keep main package small');
+    const assetsDir = path.join(root, 'assets');
+    let assetsBytes = 0;
+    fs.readdirSync(assetsDir).forEach(name => {
+        const assetPath = path.join(assetsDir, name);
+        if (fs.statSync(assetPath).isFile()) assetsBytes += fs.statSync(assetPath).size;
+    });
+    check(assetsBytes < 200 * 1024, 'packed image assets total under 200KB');
+    const uiSourceForCdn = fs.readFileSync(path.join(root, 'utils/ui.js'), 'utf8');
     ['act-club.jpg', 'act-outdoor.jpg', 'act-kids.jpg'].forEach(icon => {
-        const ip = path.join(root, 'assets', icon);
-        check(fs.existsSync(ip) && fs.statSync(ip).size < 200 * 1024,
-            icon + ' exists and under 200KB');
+        const ip = path.join(root, 'assets/cdn', icon);
+        check(fs.existsSync(ip) && uiSourceForCdn.indexOf('https://www.xueliski.top/assets/' + icon) >= 0,
+            icon + ' served from CDN with local backup');
     });
     const tripEditLogic = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.js'), 'utf8');
     const tripEditView = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.wxml'), 'utf8');

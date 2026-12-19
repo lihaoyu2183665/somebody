@@ -3,9 +3,9 @@ const TRANSPORTS = ['自驾拼车', '包车大巴', '高铁 / 动车', '飞机 +
 const GEAR_CATEGORIES = ['双板雪板', '单板雪板', '雪鞋', '固定器', '雪服', '头盔', '护具', '雪镜', '手套', '其他'];
 // 活动分类：列表页顶部的图片按钮入口，也是编辑页的分类选项。
 const ACTIVITY_CATEGORIES = [
-    { value: 'club', label: '俱乐部参团', image: '/assets/act-club.jpg' },
-    { value: 'outdoor', label: '户外', image: '/assets/act-outdoor.jpg' },
-    { value: 'kids', label: '青少年儿童', image: '/assets/act-kids.jpg' },
+    { value: 'club', label: '俱乐部参团', image: 'https://www.xueliski.top/assets/act-club.jpg' },
+    { value: 'outdoor', label: '户外', image: 'https://www.xueliski.top/assets/act-outdoor.jpg' },
+    { value: 'kids', label: '青少年儿童', image: 'https://www.xueliski.top/assets/act-kids.jpg' },
 ];
 const LEVELS = [
     { value: 'beginner', label: '初级 · 初上雪道' },
@@ -145,15 +145,15 @@ function roleColor(role, status) {
 // 资源由 tools/build_avatars.py 从 9 张雪友插画压缩生成（240x240 JPEG）。
 // 界面只展示图片，不展示名称；label 仅作为资源元信息保留，方便日后替换原图。
 const AVATAR_ILLUSTRATIONS = [
-    { key: 'preset:art:1', label: '女1', image: '/assets/avatar-art-1.jpg', glyph: '雪', className: '' },
-    { key: 'preset:art:2', label: '女2', image: '/assets/avatar-art-2.jpg', glyph: '雪', className: '' },
-    { key: 'preset:art:3', label: '女3', image: '/assets/avatar-art-3.jpg', glyph: '雪', className: '' },
-    { key: 'preset:art:4', label: '女4', image: '/assets/avatar-art-4.jpg', glyph: '雪', className: '' },
-    { key: 'preset:art:5', label: '男1', image: '/assets/avatar-art-5.jpg', glyph: '雪', className: '' },
-    { key: 'preset:art:6', label: '男2', image: '/assets/avatar-art-6.jpg', glyph: '雪', className: '' },
-    { key: 'preset:art:7', label: '男3', image: '/assets/avatar-art-7.jpg', glyph: '雪', className: '' },
-    { key: 'preset:art:8', label: '男4', image: '/assets/avatar-art-8.jpg', glyph: '雪', className: '' },
-    { key: 'preset:art:9', label: '男5', image: '/assets/avatar-art-9.jpg', glyph: '雪', className: '' },
+    { key: 'preset:art:1', label: '女1', image: 'https://www.xueliski.top/assets/avatar-art-1.jpg', glyph: '雪', className: '' },
+    { key: 'preset:art:2', label: '女2', image: 'https://www.xueliski.top/assets/avatar-art-2.jpg', glyph: '雪', className: '' },
+    { key: 'preset:art:3', label: '女3', image: 'https://www.xueliski.top/assets/avatar-art-3.jpg', glyph: '雪', className: '' },
+    { key: 'preset:art:4', label: '女4', image: 'https://www.xueliski.top/assets/avatar-art-4.jpg', glyph: '雪', className: '' },
+    { key: 'preset:art:5', label: '男1', image: 'https://www.xueliski.top/assets/avatar-art-5.jpg', glyph: '雪', className: '' },
+    { key: 'preset:art:6', label: '男2', image: 'https://www.xueliski.top/assets/avatar-art-6.jpg', glyph: '雪', className: '' },
+    { key: 'preset:art:7', label: '男3', image: 'https://www.xueliski.top/assets/avatar-art-7.jpg', glyph: '雪', className: '' },
+    { key: 'preset:art:8', label: '男4', image: 'https://www.xueliski.top/assets/avatar-art-8.jpg', glyph: '雪', className: '' },
+    { key: 'preset:art:9', label: '男5', image: 'https://www.xueliski.top/assets/avatar-art-9.jpg', glyph: '雪', className: '' },
 ];
 
 // 历史 preset:1 ~ preset:6 文字头像已下线：查不到时返回 null，

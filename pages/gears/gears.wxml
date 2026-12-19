@@ -2,7 +2,7 @@
     <access-gate wx:if="{{gate}}" gate="{{gate}}" bind:refresh="onRefresh" />
     <block wx:else>
     <view class="hero hero-photo">
-        <image class="hero-photo-bg" src="/assets/module-gear.jpg" mode="aspectFill" />
+        <image class="hero-photo-bg" src="https://www.xueliski.top/assets/module-gear.jpg" mode="aspectFill" />
         <view class="hero-photo-mask"></view>
         <text class="hero-kicker">GEAR MARKET · 装备流转</text>
         <text class="hero-title">二手交易</text>

@@ -1,6 +1,6 @@
 <view class="gate">
     <view class="gate-card">
-        <image class="gate-art" src="/assets/brand-logo.png" mode="aspectFit" />
+        <image class="gate-art" src="https://www.xueliski.top/assets/brand-logo.png" mode="aspectFit" />
         <text class="gate-kicker">MEMBER ACCESS</text>
         <text class="gate-title">{{gate.title}}</text>
         <text class="gate-sub">{{gate.subtitle}}</text>

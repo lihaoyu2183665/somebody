@@ -24,6 +24,10 @@
       },
       {
         "type": "folder",
+        "value": "assets/cdn"
+      },
+      {
+        "type": "folder",
         "value": "tools"
       },
       {

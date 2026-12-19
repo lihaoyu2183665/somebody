@@ -1,6 +1,6 @@
 <view class="page page-no-tab login-wrap">
     <view class="login-logo">
-        <image src="/assets/brand-logo.png" mode="aspectFit" />
+        <image src="https://www.xueliski.top/assets/brand-logo.png" mode="aspectFit" />
     </view>
     <text class="login-title">雪域俱乐部</text>
     <text class="login-sub">找搭子 · 参团出行 · 约教练 · 淘雪具</text>

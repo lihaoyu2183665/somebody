@@ -83,7 +83,7 @@
         </view>
 
         <view class="brand-footer">
-            <image class="brand-footer-mark" src="/assets/brand-mark.png" mode="aspectFit" />
+            <image class="brand-footer-mark" src="https://www.xueliski.top/assets/brand-mark.png" mode="aspectFit" />
             <text>雪狸ski · ARCTIC CIVET</text>
         </view>
     </view>
