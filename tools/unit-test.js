@@ -1258,13 +1258,34 @@ assert.deepStrictEqual(
         && themeStyle.indexOf('conic-gradient(#2E6DA4, #C8E6FA, #F4FAFF') >= 0
         && /\.avatar-frame::before\s*\{[^}]*box-shadow: 0 0 20rpx/.test(themeStyle),
         'achievement frame ring is widened with highlight sweep and glow');
-    check(themeStyle.indexOf('@keyframes frame-breathe-gold') >= 0
-        && themeStyle.indexOf('@keyframes frame-breathe-night') >= 0
-        && themeStyle.indexOf('@keyframes frame-breathe-veteran') >= 0
-        && themeStyle.indexOf('rgba(201, 150, 46, 0.6)') >= 0
-        && themeStyle.indexOf('rgba(123, 97, 201, 0.6)') >= 0
-        && themeStyle.indexOf('rgba(194, 94, 69, 0.6)') >= 0,
-        'each achievement frame breathes in its own accent color');
+    // 四款成就框：各成就独立主题徽章图片（薄荷青绿松枝 / 香槟金月桂 / 星紫星轨 / 古铜橙雪板），
+    // 中心镂空、底部立体中文名；::before 铺图并置头像之上，高光扫过，无旋转/呼吸。
+    const ACH_FRAMES = [
+        ['.frame-frost::before', 'frame-frost.png'],
+        ['.frame-gold::before', 'frame-gold.png'],
+        ['.frame-night::before', 'frame-night.png'],
+        ['.frame-veteran::before', 'frame-veteran.png'],
+    ];
+    const achFramesOk = ACH_FRAMES.every(([sel, file]) => {
+        const blocks = themeStyle.match(new RegExp(sel.replace('.', '\\.') + '\\s*\\{[\\s\\S]*?\\}', 'g')) || [];
+        return blocks.some(b => b.indexOf('https://www.xueliski.top/assets/' + file + '?v=1') >= 0
+            && b.indexOf('inset: -20rpx') >= 0
+            && b.indexOf('z-index: 3') >= 0
+            && b.indexOf('animation: frame-sweep') >= 0);
+    });
+    check(achFramesOk
+        && /\.frame-frost,\s*\.frame-gold,\s*\.frame-night,\s*\.frame-veteran\s*\{[^}]*animation:\s*none/.test(themeStyle)
+        && /\.frame-frost::after,\s*\.frame-gold::after,\s*\.frame-night::after,\s*\.frame-veteran::after\s*\{[^}]*background:\s*transparent/.test(themeStyle),
+        'four achievement frames use themed emblem images above avatars with sweeping highlight, no rotate/breathe');
+    // 四款框图 PNG 必须抠成透明、体积受控，本地 cdn 备份存在。
+    ACH_FRAMES.forEach(([, file]) => {
+        const img = path.join(root, 'assets/cdn', file);
+        check(fs.existsSync(img) && fs.statSync(img).size < 200 * 1024,
+            file + ' exists in cdn backup and stays under 200KB');
+        const png = fs.readFileSync(img);
+        check(png.readUInt32BE(0) === 0x89504e47 && png[25] === 6,
+            file + ' PNG has an alpha channel so the frame center is transparent');
+    });
     // 管理员专属框：冰晶羽翼框 CDN 图片（底部「雪狸Ski」立体字、银白羽翼与浪花），
     // 用 ::before 铺满头像框，高光带从左到右扫过（无旋转/呼吸）；::after 内垫圈置透明。
     const ICE_CDN = 'https://www.xueliski.top/assets/frame-admin-ice.png';
@@ -1294,12 +1315,12 @@ assert.deepStrictEqual(
         'roster admin frame overrides glow blue ring with the same ice image above the avatar');
     check(/\.frame-option\s+\.frame-admin::before\s*\{[^}]*inset:\s*-12rpx/.test(themeStyle),
         'compact achievement cards shrink ice emblem inset to avoid overflow');
-    // 成就卡片内四款框：收窄环带 + 径向遮罩羽化外缘 + 取消呼吸，只在卡片作用域，不影响我的页/头像墙。
-    const cardRingFeather = /\.frame-option \.frame-frost::before,\s*\.frame-option \.frame-gold::before,\s*\.frame-option \.frame-night::before,\s*\.frame-option \.frame-veteran::before\s*\{[^}]*inset:\s*-2rpx[^}]*mask-image:\s*radial-gradient/.test(themeStyle);
-    const cardRingPad = /\.frame-option \.frame-frost::after,\s*\.frame-option \.frame-gold::after,\s*\.frame-option \.frame-night::after,\s*\.frame-option \.frame-veteran::after\s*\{[^}]*inset:\s*2rpx/.test(themeStyle);
-    const cardNoBreathe = /\.frame-option \.frame-frost,\s*\.frame-option \.frame-gold,\s*\.frame-option \.frame-night,\s*\.frame-option \.frame-veteran\s*\{[^}]*animation:\s*none/.test(themeStyle);
-    check(cardRingFeather && cardRingPad && cardNoBreathe,
-        'achievement card frames narrow the ring and feather the outer edge with a radial mask, scoped to cards only');
+    // 成就卡片内四款框：头像仅 56rpx，主题框图 inset 收小到 -12rpx 避免溢出相邻卡片，
+    // 卡片内取消高光扫过避免小尺寸闪烁；不再用径向遮罩（会裁切图片）。仅卡片作用域。
+    const cardRingInset = /\.frame-option \.frame-frost::before,\s*\.frame-option \.frame-gold::before,\s*\.frame-option \.frame-night::before,\s*\.frame-option \.frame-veteran::before\s*\{[^}]*inset:\s*-12rpx/.test(themeStyle);
+    const cardNoSweep = /\.frame-option \.frame-frost::before,\s*\.frame-option \.frame-gold::before,\s*\.frame-option \.frame-night::before,\s*\.frame-option \.frame-veteran::before\s*\{[^}]*animation:\s*none/.test(themeStyle);
+    check(cardRingInset && cardNoSweep,
+        'achievement card frames shrink emblem inset to -12rpx and disable highlight sweep, scoped to cards only');
     // 成就头像框卡片：五款在一行紧凑排列，头像缩小、描述收起、状态单行省略。
     const frameGridMatch = /\.frame-grid\s*\{[^}]*flex-wrap:\s*nowrap/.test(themeStyle);
     const frameOptionMatch = /\.frame-option\s*\{[^}]*flex:\s*1/.test(themeStyle);

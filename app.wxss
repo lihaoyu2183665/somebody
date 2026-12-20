@@ -890,8 +890,8 @@ page {
     font-size: 36rpx;
 }
 
-/* 成就头像框：加粗外圈 conic-gradient 旋转 + 高光扫过 + 呼吸光晕，纯 CSS 免图片资源。
-   四款配色分别对应冰蓝 / 金 / 紫蓝 / 橙红，呼吸光晕各随其主色，与护眼淡蓝主色协调。 */
+/* 成就头像框基类：外圈 conic-gradient 旋转光环 + 内垫圈，作为无专属框时的默认装饰。
+   四款成就框与管理员框已改用各自的主题徽章图片覆盖此默认光环；frame-none 则彻底关闭。 */
 .avatar-frame {
     position: relative;
     display: inline-flex;
@@ -929,46 +929,79 @@ page {
     z-index: 2;
 }
 
-.frame-gold {
-    animation-name: frame-breathe-gold;
+/* 四款成就框：各成就独立主题风格的徽章框（CDN 图片，中心镂空、底部立体中文名）。
+   初识雪狸=薄荷青绿松枝初雪、金牌教练=香槟金月桂勋章、日夜兼行=星紫星轨月相、
+   雪场老炮=古铜橙复古雪板。图片作 ::before 铺满头像框，层级高于头像（头像 z-index:2），
+   细环 + 镂空中心让头像完整露出；无旋转/呼吸，改由一道斜向高光带周期扫过。 */
+.frame-frost,
+.frame-gold,
+.frame-night,
+.frame-veteran {
+    animation: none;
+}
+
+.frame-frost::before {
+    inset: -20rpx;
+    z-index: 3;
+    border-radius: 0;
+    background-image:
+        linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.06) 46%, rgba(255, 255, 255, 0.62) 50%, rgba(255, 255, 255, 0.06) 54%, transparent 60%),
+        url('https://www.xueliski.top/assets/frame-frost.png?v=1');
+    background-size: 260% 100%, contain;
+    background-position: 160% 0, center;
+    background-repeat: no-repeat;
+    box-shadow: none;
+    animation: frame-sweep 3.2s ease-in-out infinite;
 }
 
 .frame-gold::before {
-    background: conic-gradient(#C9962E, #FFD86B, #FBEFC4, #E5B44A, #C9962E, #D9A638, #C9962E);
-    box-shadow: 0 0 22rpx 5rpx rgba(201, 150, 46, 0.55);
-    animation-duration: 3.8s;
-}
-
-.frame-gold::after {
-    box-shadow: inset 0 0 0 2rpx rgba(201, 150, 46, 0.45);
-}
-
-.frame-night {
-    animation-name: frame-breathe-night;
+    inset: -20rpx;
+    z-index: 3;
+    border-radius: 0;
+    background-image:
+        linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.06) 46%, rgba(255, 255, 255, 0.62) 50%, rgba(255, 255, 255, 0.06) 54%, transparent 60%),
+        url('https://www.xueliski.top/assets/frame-gold.png?v=1');
+    background-size: 260% 100%, contain;
+    background-position: 160% 0, center;
+    background-repeat: no-repeat;
+    box-shadow: none;
+    animation: frame-sweep 3.6s ease-in-out infinite;
 }
 
 .frame-night::before {
-    background: conic-gradient(#7B61C9, #C9B6F5, #F0EAFF, #B9A6F0, #7B61C9, #9A82DE, #7B61C9);
-    box-shadow: 0 0 22rpx 5rpx rgba(123, 97, 201, 0.55);
-    animation-duration: 2.4s;
-}
-
-.frame-night::after {
-    box-shadow: inset 0 0 0 2rpx rgba(123, 97, 201, 0.45);
-}
-
-.frame-veteran {
-    animation-name: frame-breathe-veteran;
+    inset: -20rpx;
+    z-index: 3;
+    border-radius: 0;
+    background-image:
+        linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.06) 46%, rgba(255, 255, 255, 0.62) 50%, rgba(255, 255, 255, 0.06) 54%, transparent 60%),
+        url('https://www.xueliski.top/assets/frame-night.png?v=1');
+    background-size: 260% 100%, contain;
+    background-position: 160% 0, center;
+    background-repeat: no-repeat;
+    box-shadow: none;
+    animation: frame-sweep 2.8s ease-in-out infinite;
 }
 
 .frame-veteran::before {
-    background: conic-gradient(#C25E45, #F7C4A8, #FBEDE8, #E8916F, #C25E45, #D97658, #C25E45);
-    box-shadow: 0 0 22rpx 5rpx rgba(194, 94, 69, 0.55);
-    animation-duration: 3.4s;
+    inset: -20rpx;
+    z-index: 3;
+    border-radius: 0;
+    background-image:
+        linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.06) 46%, rgba(255, 255, 255, 0.62) 50%, rgba(255, 255, 255, 0.06) 54%, transparent 60%),
+        url('https://www.xueliski.top/assets/frame-veteran.png?v=1');
+    background-size: 260% 100%, contain;
+    background-position: 160% 0, center;
+    background-repeat: no-repeat;
+    box-shadow: none;
+    animation: frame-sweep 3.4s ease-in-out infinite;
 }
 
+.frame-frost::after,
+.frame-gold::after,
+.frame-night::after,
 .frame-veteran::after {
-    box-shadow: inset 0 0 0 2rpx rgba(194, 94, 69, 0.45);
+    background: transparent;
+    box-shadow: none;
 }
 
 /* 管理员专属框：冰晶羽翼框（CDN 图片，底部「雪狸Ski」立体字、银白羽翼与浪花、顶部水晶），
@@ -1014,22 +1047,50 @@ page {
     mask-image: radial-gradient(circle, #000 66%, rgba(0, 0, 0, 0.4) 82%, transparent 96%);
 }
 
+/* 头像墙四款成就框：覆盖 glow 的蓝色柔光环，改用各成就主题框图与高光扫过，
+   抵消 .avatar-frame-glow::before 的 inset/蓝环背景/径向羽化遮罩。
+   必须显式 mask-image:none，否则继承基础 glow 的遮罩会把框体与文字边缘裁掉。 */
+.avatar-frame-glow.frame-frost::before,
+.avatar-frame-glow.frame-gold::before,
+.avatar-frame-glow.frame-night::before,
+.avatar-frame-glow.frame-veteran::before {
+    inset: -20rpx;
+    z-index: 3;
+    border-radius: 0;
+    background-size: 260% 100%, contain;
+    background-position: 160% 0, center;
+    background-repeat: no-repeat;
+    box-shadow: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: frame-sweep 3.2s ease-in-out infinite;
+}
+
+.avatar-frame-glow.frame-frost::before {
+    background-image:
+        linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.06) 46%, rgba(255, 255, 255, 0.62) 50%, rgba(255, 255, 255, 0.06) 54%, transparent 60%),
+        url('https://www.xueliski.top/assets/frame-frost.png?v=1');
+}
+
 .avatar-frame-glow.frame-gold::before {
-    background: conic-gradient(#C9962E, #E5B44A, #D9A638, #F0C96A, #C9962E, #E5B44A, #C9962E);
-    box-shadow: 0 0 10rpx 2rpx rgba(201, 150, 46, 0.28);
+    background-image:
+        linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.06) 46%, rgba(255, 255, 255, 0.62) 50%, rgba(255, 255, 255, 0.06) 54%, transparent 60%),
+        url('https://www.xueliski.top/assets/frame-gold.png?v=1');
 }
 
 .avatar-frame-glow.frame-night::before {
-    background: conic-gradient(#7B61C9, #B9A6F0, #9A82DE, #C9B6F5, #7B61C9, #9A82DE, #7B61C9);
-    box-shadow: 0 0 10rpx 2rpx rgba(123, 97, 201, 0.28);
+    background-image:
+        linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.06) 46%, rgba(255, 255, 255, 0.62) 50%, rgba(255, 255, 255, 0.06) 54%, transparent 60%),
+        url('https://www.xueliski.top/assets/frame-night.png?v=1');
 }
 
 .avatar-frame-glow.frame-veteran::before {
-    background: conic-gradient(#C25E45, #E8916F, #D97658, #F0A98C, #C25E45, #D97658, #C25E45);
-    box-shadow: 0 0 10rpx 2rpx rgba(194, 94, 69, 0.28);
+    background-image:
+        linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.06) 46%, rgba(255, 255, 255, 0.62) 50%, rgba(255, 255, 255, 0.06) 54%, transparent 60%),
+        url('https://www.xueliski.top/assets/frame-veteran.png?v=1');
 }
 
-/* 头像墙冰晶版：覆盖 glow 的蓝色环，改用同一张冰晶羽翼框图与高光扫过，
+/* 头像墙冰晶版：覆盖 glow 的蓝色环，改用冰晶羽翼框图与高光扫过，
    抵消 .avatar-frame-glow::before 的 inset/蓝环背景/径向羽化遮罩。
    必须显式 mask-image:none，否则会继承基础 glow 的羽化遮罩，把羽翼与文字边缘裁掉。 */
 .avatar-frame-glow.frame-admin::before {
@@ -1104,7 +1165,7 @@ page {
     50% { box-shadow: 0 0 34rpx 12rpx rgba(194, 94, 69, 0.6); }
 }
 
-/* 冰晶框高光扫过：一道斜向白光带从左到右掠过框体表面，模拟冰晶反光。
+/* 图片框高光扫过：一道斜向白光带从左到右掠过框体表面，模拟徽章表面反光。
    背景共两层（高光带 + 框图），故 background-position 需给两个值，框图保持居中不动。 */
 @keyframes frame-sweep {
     0%, 12% { background-position: 100% 0, center; }
@@ -1145,33 +1206,20 @@ page {
     inset: -12rpx;
 }
 
-/* 成就卡片内四款成就框：收窄彩色环带 + 外缘径向羽化虚化，避免宽硬边压住卡片文字。
-   仅作用于 .frame-option 作用域，不改我的页大头像与报名头像墙的展示。
-   ::before 收窄内收（inset -2rpx）、内垫圈外扩（inset 2rpx）使环带变细；
-   径向遮罩从内到外渐隐，把硬边与强发光虚化。 */
+/* 成就卡片内四款成就框：卡片头像仅 56rpx，主题框图 inset 收小避免溢出到相邻卡片。
+   仅作用于 .frame-option 作用域，不改我的页大头像与报名头像墙的展示。 */
 .frame-option .frame-frost::before,
 .frame-option .frame-gold::before,
 .frame-option .frame-night::before,
 .frame-option .frame-veteran::before {
-    inset: -2rpx;
-    box-shadow: none;
-    -webkit-mask-image: radial-gradient(circle, #000 62%, rgba(0, 0, 0, 0.45) 78%, transparent 92%);
-    mask-image: radial-gradient(circle, #000 62%, rgba(0, 0, 0, 0.45) 78%, transparent 92%);
+    inset: -12rpx;
 }
 
-.frame-option .frame-frost::after,
-.frame-option .frame-gold::after,
-.frame-option .frame-night::after,
-.frame-option .frame-veteran::after {
-    inset: 2rpx;
-    box-shadow: none;
-}
-
-/* 卡片内的呼吸动画只保留极淡光晕，避免外缘再次变硬变宽。 */
-.frame-option .frame-frost,
-.frame-option .frame-gold,
-.frame-option .frame-night,
-.frame-option .frame-veteran {
+/* 卡片内框图保持静止，无高光扫过，避免小尺寸下闪烁。 */
+.frame-option .frame-frost::before,
+.frame-option .frame-gold::before,
+.frame-option .frame-night::before,
+.frame-option .frame-veteran::before {
     animation: none;
 }
 
