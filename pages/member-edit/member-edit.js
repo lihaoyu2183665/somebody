@@ -83,9 +83,9 @@ Page({
         activeFrame: '',
         unlockedCount: 0,
         frameSaving: false,
-        // 实名信息 / 基础信息可折叠：默认展开保持填写体验，标题显示完成状态。
-        realInfoExpanded: true,
-        basicInfoExpanded: true,
+        // 实名信息 / 基础信息可折叠：进入资料页默认收起，点标题展开，标题显示完成状态。
+        realInfoExpanded: false,
+        basicInfoExpanded: false,
         realInfoDone: false,
         basicInfoDone: false,
         artPresets: ui.AVATAR_ILLUSTRATIONS,

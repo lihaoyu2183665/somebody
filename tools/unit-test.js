@@ -679,8 +679,8 @@ assert.deepStrictEqual(
     check(memberEditViewNow.indexOf('实名信息') >= 0 && memberEditViewNow.indexOf('onGenderChange') >= 0, 'profile form fields');
     // 资料页实名信息 / 基础信息可折叠：标题行点击切换，内容 wx:if 控制，徽章反映分组完成度。
     const memberEditStyleNow = fs.readFileSync(path.join(root, 'pages/member-edit/member-edit.wxss'), 'utf8');
-    check(memberEditNow.indexOf('realInfoExpanded: true') >= 0
-        && memberEditNow.indexOf('basicInfoExpanded: true') >= 0
+    check(memberEditNow.indexOf('realInfoExpanded: false') >= 0
+        && memberEditNow.indexOf('basicInfoExpanded: false') >= 0
         && memberEditNow.indexOf('onToggleRealInfo()') >= 0
         && memberEditNow.indexOf('onToggleBasicInfo()') >= 0
         && memberEditNow.indexOf("['real_name', 'id_card_no', 'phone', 'gender'].every(key => doneKeys.indexOf(key) >= 0)") >= 0
