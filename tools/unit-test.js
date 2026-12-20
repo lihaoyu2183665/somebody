@@ -677,6 +677,28 @@ assert.deepStrictEqual(
     check(memberEditNow.indexOf('real_name') >= 0 && memberEditNow.indexOf('id_card_no') >= 0
         && memberEditNow.indexOf('gender') >= 0, 'member edit saves profile');
     check(memberEditViewNow.indexOf('实名信息') >= 0 && memberEditViewNow.indexOf('onGenderChange') >= 0, 'profile form fields');
+    // 资料页实名信息 / 基础信息可折叠：标题行点击切换，内容 wx:if 控制，徽章反映分组完成度。
+    const memberEditStyleNow = fs.readFileSync(path.join(root, 'pages/member-edit/member-edit.wxss'), 'utf8');
+    check(memberEditNow.indexOf('realInfoExpanded: true') >= 0
+        && memberEditNow.indexOf('basicInfoExpanded: true') >= 0
+        && memberEditNow.indexOf('onToggleRealInfo()') >= 0
+        && memberEditNow.indexOf('onToggleBasicInfo()') >= 0
+        && memberEditNow.indexOf("['real_name', 'id_card_no', 'phone', 'gender'].every(key => doneKeys.indexOf(key) >= 0)") >= 0
+        && memberEditNow.indexOf("['display_name', 'snow_level'].every(key => doneKeys.indexOf(key) >= 0)") >= 0,
+        'profile real-name and basic sections track collapse state and per-group completion');
+    check(memberEditViewNow.indexOf('bindtap="onToggleRealInfo"') >= 0
+        && memberEditViewNow.indexOf('bindtap="onToggleBasicInfo"') >= 0
+        && memberEditViewNow.indexOf('wx:if="{{realInfoExpanded}}"') >= 0
+        && memberEditViewNow.indexOf('wx:if="{{basicInfoExpanded}}"') >= 0
+        && memberEditViewNow.indexOf('{{realInfoDone ? \'已填写完整\' : \'待补充\'}}') >= 0
+        && memberEditViewNow.indexOf('{{basicInfoDone ? \'已填写完整\' : \'待补充\'}}') >= 0
+        && memberEditViewNow.indexOf('class="fold-arrow {{realInfoExpanded ? \'fold-arrow-open\' : \'\'}}"') >= 0,
+        'profile sections render collapsible heads with badges and rotating arrows');
+    check(memberEditStyleNow.indexOf('.fold-head') >= 0
+        && memberEditStyleNow.indexOf('.fold-arrow-open') >= 0
+        && /\.fold-arrow\s*\{[^}]*transform:\s*rotate\(-90deg\)/.test(memberEditStyleNow)
+        && /\.fold-arrow-open\s*\{[^}]*transform:\s*rotate\(0deg\)/.test(memberEditStyleNow),
+        'collapse styles rotate the arrow between folded and open states');
     check(tripDetailNow.indexOf('onUseProfile') >= 0 && tripDetailNow.indexOf('participant_id_card') >= 0,
         'signup autofill and participant snapshot');
     check(tripDetailViewNow.indexOf('调用我的资料') >= 0 && tripDetailViewNow.indexOf('onIdCardInput') >= 0,

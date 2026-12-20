@@ -1,3 +1,48 @@
+/* 实名信息 / 基础信息：可折叠区块，标题行可点击，箭头旋转指示展开状态。 */
+.fold-head {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 26rpx 0 8rpx;
+}
+
+.fold-head .fold-title {
+    padding: 0;
+}
+
+.fold-badge {
+    margin-left: auto;
+    margin-right: 16rpx;
+    padding: 4rpx 14rpx;
+    border-radius: 20rpx;
+    font-size: 20rpx;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.fold-badge-ok {
+    color: #3D78A8;
+    background: #E4F1FA;
+}
+
+.fold-badge-todo {
+    color: #B57A16;
+    background: #FBF0DA;
+}
+
+.fold-arrow {
+    flex: none;
+    font-size: 34rpx;
+    line-height: 1;
+    color: #8FA8BC;
+    transform: rotate(-90deg);
+    transition: transform 0.2s ease;
+}
+
+.fold-arrow-open {
+    transform: rotate(0deg);
+}
+
 /* 用户服务协议：注册完善资料时强制阅读，勾选同意后方可继续。 */
 .agreement-mask {
     position: fixed;

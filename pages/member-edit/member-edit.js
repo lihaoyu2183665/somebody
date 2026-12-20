@@ -83,6 +83,11 @@ Page({
         activeFrame: '',
         unlockedCount: 0,
         frameSaving: false,
+        // 实名信息 / 基础信息可折叠：默认展开保持填写体验，标题显示完成状态。
+        realInfoExpanded: true,
+        basicInfoExpanded: true,
+        realInfoDone: false,
+        basicInfoDone: false,
         artPresets: ui.AVATAR_ILLUSTRATIONS,
         uploading: false,
         cropShow: false,
@@ -211,14 +216,28 @@ Page({
         this.applyFrame('');
     },
 
+    // 实名信息 / 基础信息区块折叠切换。
+    onToggleRealInfo() {
+        this.setData({ realInfoExpanded: !this.data.realInfoExpanded });
+    },
+
+    onToggleBasicInfo() {
+        this.setData({ basicInfoExpanded: !this.data.basicInfoExpanded });
+    },
+
     // 每次输入都刷新审核清单：列出还缺哪些基本信息，实时决定能否提交审核。
     refreshReview() {
         const member = formMember(this.data);
         const check = profile.reviewCheck(member);
+        // 分组完成度：实名信息看姓名/证件/手机号/性别，基础信息看昵称/滑雪水平。
+        // 与审核清单同源，折叠标题上的徽章可直接反映填写状态。
+        const doneKeys = check.checklist.filter(item => item.done).map(item => item.key);
         this.setData({
             reviewChecklist: check.checklist,
             reviewHint: profile.reviewHint(member),
             canSubmitReview: check.complete,
+            realInfoDone: ['real_name', 'id_card_no', 'phone', 'gender'].every(key => doneKeys.indexOf(key) >= 0),
+            basicInfoDone: ['display_name', 'snow_level'].every(key => doneKeys.indexOf(key) >= 0),
         });
     },
 
