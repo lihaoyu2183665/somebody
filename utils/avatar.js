@@ -43,8 +43,10 @@ const FRAME_CLASSES = {
     club_admin: 'frame-admin',
 };
 
+// 未使用头像框时返回显式 frame-none：.avatar-frame 基类自带蓝色光环，
+// 空字符串会退回默认光环，因此必须给一个能关闭 ::before/::after 的类。
 function frameClass(key) {
-    return FRAME_CLASSES[key] || '';
+    return FRAME_CLASSES[key] || 'frame-none';
 }
 
 module.exports = { resolve, FRAME_CLASSES, frameClass };

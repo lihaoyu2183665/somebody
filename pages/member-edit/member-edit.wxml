@@ -75,6 +75,18 @@
         <text class="form-title">成就头像框</text>
         <text class="form-hint">解锁成就后即可自由选用对应头像框，头像框会跟随你的头像展示在俱乐部各页面。已解锁 {{unlockedCount}}/{{achievementList.length}}。</text>
         <view class="frame-grid">
+            <view class="frame-option frame-option-none {{activeFrame === '' ? 'frame-option-on' : ''}}"
+                  data-key="" bindtap="onPickFrame">
+                <view class="avatar-frame frame-none">
+                    <view class="avatar avatar-md {{avatarClass}}">
+                        <image wx:if="{{avatarPhotoUrl}}" class="avatar-photo" src="{{avatarPhotoUrl}}" mode="aspectFill" />
+                        <text wx:else>{{avatarGlyph}}</text>
+                    </view>
+                </view>
+                <text class="frame-name">不使用</text>
+                <text class="frame-desc">不佩戴任何头像框</text>
+                <text class="frame-state">{{activeFrame === '' ? '使用中' : '点击使用'}}</text>
+            </view>
             <view wx:for="{{achievementList}}" wx:key="key"
                   class="frame-option {{item.unlocked ? '' : 'frame-option-locked'}} {{activeFrame === item.key ? 'frame-option-on' : ''}}"
                   data-key="{{item.key}}" bindtap="onPickFrame">
@@ -88,9 +100,6 @@
                 <text class="frame-desc">{{item.desc}}</text>
                 <text class="frame-state">{{item.unlocked ? (activeFrame === item.key ? '使用中' : '点击使用') : item.hint}}</text>
             </view>
-        </view>
-        <view class="btn-row btn-row-wrap" wx:if="{{activeFrame}}">
-            <button class="btn btn-plain btn-sm" loading="{{frameSaving}}" disabled="{{frameSaving}}" bindtap="onClearFrame">不使用头像框</button>
         </view>
     </view>
 

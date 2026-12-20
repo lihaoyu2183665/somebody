@@ -1286,6 +1286,28 @@ assert.deepStrictEqual(
     const frameEllipsisMatch = /\.frame-state\s*\{[^}]*text-overflow:\s*ellipsis/.test(themeStyle);
     check(frameGridMatch && frameOptionMatch && frameAvatarMatch && frameDescMatch && frameEllipsisMatch,
         'achievement frame cards render in one compact row with small avatars and hidden descriptions');
+    // "不使用头像框"：frameClass 在无框时返回 frame-none，全局样式关闭基类光环伪元素，
+    // 资料页网格内常驻一张可点选卡片（data-key=""），点击即清空，不再依赖旧的条件按钮。
+    const avatarUtil = require('../utils/avatar');
+    check(avatarUtil.frameClass('') === 'frame-none'
+        && avatarUtil.frameClass(undefined) === 'frame-none'
+        && avatarUtil.frameClass('unknown_frame') === 'frame-none'
+        && avatarUtil.frameClass('first_snow') === 'frame-frost'
+        && avatarUtil.frameClass('club_admin') === 'frame-admin',
+        'frameClass returns frame-none when no frame is used, known keys still map to frame classes');
+    check(/\.avatar-frame\.frame-none\s*\{[^}]*animation:\s*none/.test(themeStyle)
+        && /\.avatar-frame\.frame-none::before,\s*\.avatar-frame\.frame-none::after\s*\{[^}]*display:\s*none/.test(themeStyle),
+        'frame-none suppresses the default glow ring and breathing on every avatar');
+    check(editViewAch.indexOf('class="frame-option frame-option-none') >= 0
+        && editViewAch.indexOf('data-key="" bindtap="onPickFrame"') >= 0
+        && editViewAch.indexOf('>不使用</text>') >= 0
+        && editViewAch.indexOf("activeFrame === '' ? '使用中' : '点击使用'") >= 0
+        && editViewAch.indexOf('>不使用头像框</button>') < 0,
+        'profile frame grid has a permanent no-frame option card that clears via empty key');
+    check(editJsAch.indexOf('frameClass: avatarUtil.frameClass(activeFrame)') >= 0
+        && editJsAch.indexOf('frameClass: avatarUtil.frameClass(key)') >= 0
+        && achUtilSrc.indexOf("FRAME_CLASSES[key] || 'frame-none'") >= 0,
+        'no-frame state flows through avatarUtil so every page renders a truly bare avatar');
     ['pages/mine/mine.wxml', 'pages/coaches/coaches.wxml', 'pages/members/members.wxml',
         'pages/coach-detail/coach-detail.wxml', 'pages/coach-edit/coach-edit.wxml'].forEach(page => {
         const view = fs.readFileSync(path.join(root, page), 'utf8');

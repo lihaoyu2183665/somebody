@@ -51,7 +51,7 @@ Page({
         gate: null,
         avatarUrl: '',
         avatarClass: '',
-        frameClass: '',
+        frameClass: 'frame-none',
         avatarInitial: '教',
     },
 

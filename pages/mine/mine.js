@@ -31,7 +31,7 @@ Page({
         avatarPhotoUrl: '',
         avatarClass: '',
         avatarGlyph: '雪',
-        frameClass: '',
+        frameClass: 'frame-none',
         levelText: '未填写水平',
         statusText: '未注册',
         statusDesc: '',

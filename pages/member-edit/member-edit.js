@@ -78,7 +78,7 @@ Page({
         avatarClass: '',
         avatarGlyph: '雪',
         avatarHint: '尚未设置头像',
-        frameClass: '',
+        frameClass: 'frame-none',
         achievementList: [],
         activeFrame: '',
         unlockedCount: 0,
@@ -176,7 +176,8 @@ Page({
             achievementList: list,
             activeFrame,
             unlockedCount: list.filter(item => item.unlocked).length,
-            frameClass: chosen ? chosen.frameClass : '',
+            // 无框时用 frame-none 关闭默认光环，避免"不使用"仍显示蓝环。
+            frameClass: avatarUtil.frameClass(activeFrame),
         });
     },
 
@@ -197,7 +198,7 @@ Page({
         }
         this.setData({
             activeFrame: key,
-            frameClass: key && item ? item.frameClass : '',
+            frameClass: avatarUtil.frameClass(key),
         });
         ui.success(key ? '头像框已更换' : '已取消头像框');
     },

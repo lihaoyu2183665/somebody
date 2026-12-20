@@ -1068,6 +1068,18 @@ page {
     display: none;
 }
 
+/* 不使用头像框：显式关闭基类 ::before/::after 光环与内垫圈，让头像不佩戴任何框。
+   avatarUtil.frameClass 在无框时返回 frame-none，全站头像（资料页/列表/报名墙）统一生效。 */
+.avatar-frame.frame-none {
+    animation: none;
+    box-shadow: none;
+}
+
+.avatar-frame.frame-none::before,
+.avatar-frame.frame-none::after {
+    display: none;
+}
+
 @keyframes frame-spin {
     to { transform: rotate(360deg); }
 }
