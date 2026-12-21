@@ -1835,17 +1835,11 @@ page {
 }
 
 .contact-avatar {
-    flex: none;
     width: 72rpx;
     height: 72rpx;
     margin-right: 20rpx;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #BFD9EC, #8FB8D6);
-    color: #FFFFFF;
-    font-size: 34rpx;
-    font-weight: 600;
-    text-align: center;
     line-height: 72rpx;
+    font-size: 32rpx;
 }
 
 .contact-info {

@@ -1119,11 +1119,16 @@ assert.deepStrictEqual(
         && brandMineView.indexOf('wx:if="{{contactVisible}}"') >= 0
         && brandMineView.indexOf('bindtap="onCloseContact"') >= 0,
         'profile footer has a contact entry that opens a dismissible panel');
-    check(brandMineView.indexOf('贫困的男大学生') >= 0
-        && brandMineView.indexOf('微信号：1020372') >= 0
-        && brandMineView.indexOf('觉主') >= 0
-        && brandMineView.indexOf('微信号：oldgyx') >= 0,
-        'contact panel lists both wechat contacts');
+    check(mineSourceNow.indexOf("name: '贫困的男大学生', wechat: '1020372', avatar: 'preset:art:8'") >= 0
+        && mineSourceNow.indexOf("name: '觉主', wechat: 'oldgyx', avatar: 'preset:art:9'") >= 0,
+        'contact panel lists both wechat contacts with their member avatar keys');
+    check(brandMineView.indexOf('wx:for="{{contactList}}"') >= 0
+        && brandMineView.indexOf('src="{{item.photoUrl}}"') >= 0
+        && brandMineView.indexOf('微信号：{{item.wechat}}') >= 0,
+        'contact panel renders real avatars and wechat from contact list');
+    check(mineSourceNow.indexOf('avatarUtil.resolve(item.avatar, item.name)') >= 0
+        && mineSourceNow.indexOf('contactList: []') >= 0,
+        'contact avatars resolved through shared avatar util');
     check(mineSourceNow.indexOf('contactVisible: false') >= 0
         && mineSourceNow.indexOf('onOpenContact()') >= 0
         && mineSourceNow.indexOf('onCloseContact()') >= 0,

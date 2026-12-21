@@ -101,18 +101,14 @@
         </view>
         <text class="person-panel-hint">滑雪相关咨询、报名与合作，可添加以下微信联系我们。</text>
         <view class="contact-list">
-            <view class="contact-row">
-                <view class="contact-avatar">贫</view>
-                <view class="contact-info">
-                    <text class="contact-name">贫困的男大学生</text>
-                    <text class="contact-wechat">微信号：1020372</text>
+            <view class="contact-row" wx:for="{{contactList}}" wx:key="wechat">
+                <view class="avatar contact-avatar {{item.avatarClass}}">
+                    <image wx:if="{{item.photoUrl}}" class="avatar-photo" src="{{item.photoUrl}}" mode="aspectFill" />
+                    <text wx:else>{{item.glyph}}</text>
                 </view>
-            </view>
-            <view class="contact-row">
-                <view class="contact-avatar">觉</view>
                 <view class="contact-info">
-                    <text class="contact-name">觉主</text>
-                    <text class="contact-wechat">微信号：oldgyx</text>
+                    <text class="contact-name">{{item.name}}</text>
+                    <text class="contact-wechat">微信号：{{item.wechat}}</text>
                 </view>
             </view>
         </view>
