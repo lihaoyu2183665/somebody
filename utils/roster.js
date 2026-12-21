@@ -193,7 +193,7 @@ function orderSheet(rows, emptyText) {
         people.forEach((p, i) => {
             data.push([
                 data.length + 1, row.tripTitle, row.departTime, row.returnTime, row.optionText,
-                row.quantity, i === 0 ? row.amount : '', p.name, p.gender || row.genderText,
+                row.quantity, i === 0 ? row.amount : '', p.name, profile.genderLabel(p.gender || row.genderText),
                 profile.normalizeIdCard(p.idCardNo || row.idCardFull),
                 p.phone || row.phone, row.nickname, row.roleText, row.level,
                 row.orderStatusText, row.paymentStatusText, row.paymentChannelText,
@@ -214,7 +214,7 @@ function carpoolSheet(rows, emptyText) {
         people.forEach(p => {
             data.push([
                 data.length + 1, row.kindText, row.postTitle, row.departTime, row.returnTime,
-                row.resort, row.hostText, row.seats, p.name, p.gender || row.genderText,
+                row.resort, row.hostText, row.seats, p.name, profile.genderLabel(p.gender || row.genderText),
                 profile.normalizeIdCard(p.idCardNo || row.idCardFull),
                 p.phone || row.phone, row.nickname, row.roleText, row.level,
                 row.statusText, row.contactText, row.note, row.createdText,

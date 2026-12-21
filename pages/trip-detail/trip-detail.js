@@ -121,7 +121,7 @@ function orderPeople(row, member) {
             person: Object.assign({}, base, {
                 name: p.name || row.realName,
                 phone: p.phone || row.phone,
-                genderText: p.gender || row.genderText,
+                genderText: profile.genderLabel(p.gender || row.genderText),
                 idCardText: profile.normalizeIdCard(p.idCardNo || row.idCardFull) || '未填写',
             }),
         });

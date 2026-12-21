@@ -850,6 +850,17 @@ assert.deepStrictEqual(
     eq(carpoolSheets[0].rows[0].length, roster.CARPOOL_COLUMNS.length, 'carpool rows align with columns');
     eq(orderSheets[0].rows[0][9], '11010519491231002X', 'order sheet writes full id card');
     eq(carpoolSheets[0].rows[0][10], '11010519491231002X', 'carpool sheet writes full id card');
+    // 多人报名：participants_json 里性别是英文 male/female，导出表格必须显示为中文。
+    const multiPeople = [
+        { name: '本人', idCardNo: '11010519491231002X', phone: '13800138000', gender: 'male' },
+        { name: '李四', idCardNo: '11010519491231003X', phone: '13900139000', gender: 'female' },
+    ];
+    const multiOrderRows = roster.buildOrderSheets({ rows: [Object.assign({}, decoratedOrder, { participants: multiPeople })] })[0].rows;
+    eq(multiOrderRows[0][8], '男', 'order sheet renders male as Chinese for multi signup');
+    eq(multiOrderRows[1][8], '女', 'order sheet renders female as Chinese for multi signup');
+    const multiCarpoolRows = roster.buildCarpoolSheets({ rows: [Object.assign({}, decoratedSignup, { participants: multiPeople })] })[0].rows;
+    eq(multiCarpoolRows[0][9], '男', 'carpool sheet renders male as Chinese for multi signup');
+    eq(multiCarpoolRows[1][9], '女', 'carpool sheet renders female as Chinese for multi signup');
     [orderSheets, carpoolSheets].forEach((sheets, index) => {
         const bytes = Buffer.from(xlsx.buildWorkbook(sheets));
         eq(bytes.slice(0, 4).toString('hex'), '504b0304', `roster ${index} xlsx zip signature`);
@@ -2161,6 +2172,8 @@ assert.deepStrictEqual(
         && detailLogicNow.indexOf('photoUrl: info.photoUrl') >= 0
         && detailLogicNow.indexOf("glyph: info.glyph || '雪'") >= 0,
         'roster avatar links to live member avatar, falls back to nickname glyph');
+    check(detailLogicNow.indexOf('genderText: profile.genderLabel(p.gender || row.genderText)') >= 0,
+        'roster detail translates multi-signup gender to Chinese');
     check(detailViewNow.indexOf('{{item.ringClass}}') >= 0
         && detailViewNow.indexOf('class="roster-ring"') >= 0
         && detailViewNow.indexOf('class="roster-nickname"') >= 0,
