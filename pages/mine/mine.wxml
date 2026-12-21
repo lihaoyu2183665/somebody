@@ -88,5 +88,34 @@
             <image class="brand-footer-mark" src="https://www.xueliski.top/assets/brand-mark.png" mode="aspectFit" />
             <text>雪狸ski · ARCTIC CIVET</text>
         </view>
+        <view class="contact-entry" hover-class="contact-entry-hover" bindtap="onOpenContact">
+            <text>联系我们</text>
+        </view>
+    </view>
+
+    <view class="person-mask" wx:if="{{contactVisible}}" bindtap="onCloseContact"></view>
+    <view class="person-panel" wx:if="{{contactVisible}}">
+        <view class="person-panel-head">
+            <text class="person-panel-title">联系我们</text>
+            <text class="person-panel-close" bindtap="onCloseContact">✕</text>
+        </view>
+        <text class="person-panel-hint">滑雪相关咨询、报名与合作，可添加以下微信联系我们。</text>
+        <view class="contact-list">
+            <view class="contact-row">
+                <view class="contact-avatar">贫</view>
+                <view class="contact-info">
+                    <text class="contact-name">贫困的男大学生</text>
+                    <text class="contact-wechat">微信号：1020372</text>
+                </view>
+            </view>
+            <view class="contact-row">
+                <view class="contact-avatar">觉</view>
+                <view class="contact-info">
+                    <text class="contact-name">觉主</text>
+                    <text class="contact-wechat">微信号：oldgyx</text>
+                </view>
+            </view>
+        </view>
+        <button class="btn btn-primary" bindtap="onCloseContact">知道了</button>
     </view>
 </view>

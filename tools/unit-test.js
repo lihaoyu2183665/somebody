@@ -1112,6 +1112,26 @@ assert.deepStrictEqual(
         && brandIndexView.indexOf('雪狸 · ARCTIC CIVET') >= 0
         && brandMineView.indexOf('class="brand-footer"') >= 0,
         'home brand bar and profile brand footer carry the brand name');
+    // 我的页底部「联系我们」：点击弹出面板展示两位联系人微信，游客也可用。
+    const mineSourceNow = fs.readFileSync(path.join(root, 'pages/mine/mine.js'), 'utf8');
+    check(brandMineView.indexOf('class="contact-entry"') >= 0
+        && brandMineView.indexOf('bindtap="onOpenContact"') >= 0
+        && brandMineView.indexOf('wx:if="{{contactVisible}}"') >= 0
+        && brandMineView.indexOf('bindtap="onCloseContact"') >= 0,
+        'profile footer has a contact entry that opens a dismissible panel');
+    check(brandMineView.indexOf('贫困的男大学生') >= 0
+        && brandMineView.indexOf('微信号：1020372') >= 0
+        && brandMineView.indexOf('觉主') >= 0
+        && brandMineView.indexOf('微信号：oldgyx') >= 0,
+        'contact panel lists both wechat contacts');
+    check(mineSourceNow.indexOf('contactVisible: false') >= 0
+        && mineSourceNow.indexOf('onOpenContact()') >= 0
+        && mineSourceNow.indexOf('onCloseContact()') >= 0,
+        'contact panel visibility is toggled by mine page methods');
+    check(brandAppStyle.indexOf('.contact-entry') >= 0
+        && brandAppStyle.indexOf('.contact-row') >= 0
+        && brandAppStyle.indexOf('.contact-wechat') >= 0,
+        'contact entry and list styled in app theme');
     check(brandAppStyle.indexOf('.brand-bar-mark') >= 0
         && brandAppStyle.indexOf('.login-logo {\n    width: 230rpx;') >= 0
         && brandGateStyle.indexOf('.gate-art {\n    display: block;\n    width: 200rpx;') >= 0,

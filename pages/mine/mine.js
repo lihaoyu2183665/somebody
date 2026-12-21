@@ -37,6 +37,7 @@ Page({
         statusDesc: '',
         statusTone: 'chip-warn',
         stats: EMPTY_STATS,
+        contactVisible: false,
     },
 
     onShow() {
@@ -208,5 +209,14 @@ Page({
         }
         ui.success('已退出');
         this.load();
+    },
+
+    // 联系我们：底部品牌区入口，点击展示俱乐部联系人微信，游客也可用。
+    onOpenContact() {
+        this.setData({ contactVisible: true });
+    },
+
+    onCloseContact() {
+        this.setData({ contactVisible: false });
     },
 });

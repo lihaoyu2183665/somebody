@@ -1798,6 +1798,73 @@ page {
     margin-top: 26rpx;
 }
 
+/* 我的页底部「联系我们」入口：与品牌落款同一区域，淡色低调可点击。 */
+.contact-entry {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0 40rpx;
+}
+
+.contact-entry text {
+    padding: 10rpx 28rpx;
+    border: 1rpx solid #D5E4EF;
+    border-radius: 999rpx;
+    font-size: 23rpx;
+    color: #7C97AC;
+    letter-spacing: 1rpx;
+}
+
+.contact-entry-hover text {
+    background: #E9F3FA;
+    color: #3D78A8;
+}
+
+/* 联系我们弹窗内的联系人列表。 */
+.contact-list {
+    margin-top: 8rpx;
+}
+
+.contact-row {
+    display: flex;
+    align-items: center;
+    padding: 20rpx 22rpx;
+    margin-bottom: 16rpx;
+    border-radius: 20rpx;
+    background: #E9F3FA;
+}
+
+.contact-avatar {
+    flex: none;
+    width: 72rpx;
+    height: 72rpx;
+    margin-right: 20rpx;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #BFD9EC, #8FB8D6);
+    color: #FFFFFF;
+    font-size: 34rpx;
+    font-weight: 600;
+    text-align: center;
+    line-height: 72rpx;
+}
+
+.contact-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.contact-name {
+    font-size: 29rpx;
+    font-weight: 600;
+    color: #31475C;
+}
+
+.contact-wechat {
+    margin-top: 6rpx;
+    font-size: 24rpx;
+    color: #6A8298;
+}
+
 /* 权限配色：管理员红 / 教练蓝 / 正式用户黑 / 普通会员灰 */
 .tone-admin { color: #B23A32; }
 .tone-coach { color: #2F6FB0; }
