@@ -1066,5 +1066,22 @@ check(adminAppRefund.indexOf('refund_amount') >= 0
     && adminAppRefund.indexOf('queryRefund') >= 0,
     '后台退款审核：可调金额 + 查询退款状态');
 
+// 联系我们公开接口：白名单按 owner_id 读取实时头像/框，只投影展示字段，不泄露实名。
+const contactsRoute = read('src/routes/contacts.js');
+check(read('src/index.js').indexOf("app.use('/api/contacts', require('./routes/contacts'))") >= 0,
+    'contacts route mounted at /api/contacts');
+check(contactsRoute.indexOf("wx:oNAD7xaT0Q2t9FH8Tryk09z6l4ZA") >= 0
+    && contactsRoute.indexOf("wx:oNAD7xdLifXuW5nXuuYAXoiHiRtg") >= 0
+    && contactsRoute.indexOf("wechat: '1020372'") >= 0
+    && contactsRoute.indexOf("wechat: 'oldgyx'") >= 0,
+    'contacts keyed by fixed owner ids with public wechat text');
+check(contactsRoute.indexOf('display_name, avatar, active_frame') >= 0
+    && contactsRoute.indexOf('real_name') < 0
+    && contactsRoute.indexOf('id_card_no') < 0
+    && contactsRoute.indexOf('phone') < 0,
+    'contacts query projects only display fields, no real-name data');
+check(read('../utils/api.js').indexOf("request('/api/contacts')") >= 0,
+    'client api exposes contacts()');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

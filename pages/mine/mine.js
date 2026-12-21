@@ -5,13 +5,6 @@ const avatarUtil = require('../../utils/avatar');
 
 const EMPTY_STATS = { posts: 0, signups: 0, roster: 0, orders: 0, bookings: 0 };
 
-// 联系我们：两位联系人对应系统会员档案里的头像值，用统一头像工具解析出真实头像。
-// 头像取会员档案里登记的 preset 卡通头像，与小程序内展示完全一致。
-const CONTACTS = [
-    { name: '贫困的男大学生', wechat: '1020372', avatar: 'preset:art:8' },
-    { name: '觉主', wechat: 'oldgyx', avatar: 'preset:art:9' },
-];
-
 const STATE_TEXT = {
     guest: { text: '未注册', desc: '登录后创建会员档案，填写完整基本信息并提交审核，管理员通过后即可成为正式会员。', tone: 'chip-warn' },
     draft: { text: '资料待完善', desc: '注册已成功，申请尚未提交。点击上方头像进入基本信息页，填完清单里的每一项并点「提交审核」；管理员只会看到已提交的申请。', tone: 'chip-warn' },
@@ -220,23 +213,25 @@ Page({
     },
 
     // 联系我们：底部品牌区入口，点击展示俱乐部联系人微信，游客也可用。
-    // 头像按会员档案里的头像值解析，与小程序内其它头像展示一致。
+    // 头像 / 昵称 / 头像框每次打开都从后端实时读取，跟随会员个人资料变动。
     async onOpenContact() {
-        if (!this.data.contactList.length) {
-            const resolved = await Promise.all(CONTACTS.map(item => avatarUtil.resolve(item.avatar, item.name)));
-            const list = CONTACTS.map((item, index) => {
-                const info = resolved[index];
-                return {
-                    name: item.name,
-                    wechat: item.wechat,
-                    photoUrl: info.photoUrl,
-                    avatarClass: info.className,
-                    glyph: info.glyph,
-                };
-            });
-            this.setData({ contactList: list });
-        }
         this.setData({ contactVisible: true });
+        const result = await api.contacts();
+        if (result.error || !result.data || !result.data.length) return;
+        const items = result.data;
+        const infos = await Promise.all(items.map(item => avatarUtil.resolve(item.avatar, item.displayName || item.name)));
+        const list = items.map((item, index) => {
+            const info = infos[index];
+            return {
+                name: item.name,
+                wechat: item.wechat,
+                photoUrl: info.photoUrl,
+                avatarClass: info.className,
+                glyph: info.glyph,
+                frameClass: avatarUtil.frameClass(item.activeFrame),
+            };
+        });
+        this.setData({ contactList: list });
     },
 
     onCloseContact() {

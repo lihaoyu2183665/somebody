@@ -1834,10 +1834,14 @@ page {
     background: #E9F3FA;
 }
 
+.contact-frame {
+    flex: none;
+    margin-right: 26rpx;
+}
+
 .contact-avatar {
     width: 72rpx;
     height: 72rpx;
-    margin-right: 20rpx;
     line-height: 72rpx;
     font-size: 32rpx;
 }

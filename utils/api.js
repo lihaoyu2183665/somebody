@@ -354,6 +354,11 @@ async function setAchievementFrame(key) {
     return request('/api/achievements/frame', { method: 'POST', data: { key: key || '' } });
 }
 
+// 联系我们：公开读取俱乐部联系人的实时昵称/头像/头像框，只含展示字段。
+async function contacts() {
+    return request('/api/contacts');
+}
+
 module.exports = {
     cloud, database, getSession, ensureMember, updateMember,
     reviewMember, submitForReview, withdrawReview, setMemberRole, deleteMember,
@@ -365,5 +370,5 @@ module.exports = {
     tripEnrollment, tripRoster, tripFeed, carpoolJoin, carpoolRoster,
     list, get, create, update, remove,
     signInWithWechat, signOut, uploadImages, uploadAvatar, removeImage, signedUrls, signedUrlsWithThumb,
-    achievements, setAchievementFrame,
+    achievements, setAchievementFrame, contacts,
 };
