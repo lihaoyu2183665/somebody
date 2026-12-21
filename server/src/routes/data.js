@@ -109,6 +109,47 @@ async function syncCarpoolEnrollment(rows) {
     return rows;
 }
 
+// 拼车报名详情关联信息：按 post_id 查询其所属滑雪搭子活动。
+// 只返回展示型字段（标题/雪场/出发返回/名额/费用/联系等），不返回发布者实名、证件、手机。
+// 批量查询避免 N+1；管理员后台专用，前端公开接口不调用。
+async function attachRelatedCarpoolPosts(rows) {
+    if (!rows || !rows.length) return rows;
+    const postIds = Array.from(new Set(rows.map(r => r.post_id).filter(v => v !== undefined && v !== null && v !== '')));
+    if (!postIds.length) return rows;
+    const placeholders = postIds.map(() => '?').join(',');
+    const [posts] = await pool.execute(
+        `SELECT id, title, owner_id, owner_name, kind, resort, depart_place, depart_time,
+                return_place, return_time, seats, contact, transport, fee_rule,
+                itinerary, review_status, created_at
+         FROM carpool_posts WHERE id IN (${placeholders})`,
+        postIds,
+    );
+    const byId = {};
+    (posts || []).forEach(p => {
+        byId[p.id] = {
+            id: p.id,
+            title: p.title || '',
+            ownerId: p.owner_id || '',
+            ownerName: p.owner_name || '',
+            kind: p.kind || '',
+            resort: p.resort || '',
+            departPlace: p.depart_place || '',
+            departTime: p.depart_time || '',
+            returnPlace: p.return_place || '',
+            returnTime: p.return_time || '',
+            seats: p.seats,
+            contact: p.contact || '',
+            transport: p.transport || '',
+            feeRule: p.fee_rule || '',
+            itinerary: p.itinerary || '',
+            reviewStatus: p.review_status || '',
+            createdAt: p.created_at || '',
+        };
+    });
+    rows.forEach(r => { r.relatedPost = byId[r.post_id] || null; });
+    return rows;
+}
+
 // 把前端 filters 数组转成 SQL，列名白名单校验防注入。
 function buildFilters(filters) {
     const clauses = [];
@@ -151,6 +192,7 @@ router.get('/:table', async (req, res) => {
         if (table === 'coaches') shaped = await syncCoachAvatars(shaped);
         if (table === 'trip_activities') shaped = await syncTripEnrollment(shaped);
         if (table === 'carpool_posts') shaped = await syncCarpoolEnrollment(shaped);
+        if (table === 'carpool_signups') shaped = await attachRelatedCarpoolPosts(shaped);
         return res.json(ok(shaped));
     } catch (e) {
         return res.json(fail(e.message));
@@ -169,6 +211,7 @@ router.get('/:table/:id', async (req, res) => {
         if (table === 'coaches') await syncCoachAvatars([shaped]);
         if (table === 'trip_activities') await syncTripEnrollment([shaped]);
         if (table === 'carpool_posts') await syncCarpoolEnrollment([shaped]);
+        if (table === 'carpool_signups') await attachRelatedCarpoolPosts([shaped]);
         return res.json(ok(shaped));
     } catch (e) {
         return res.json(fail(e.message));

@@ -669,6 +669,25 @@ check(adminJs.indexOf('function peopleDetailHtml(table, row)') >= 0
     && adminJs.indexOf('participants_json: true') >= 0
     && adminJs.indexOf('${peopleDetailHtml(table, row)}') >= 0,
     '网页后台详情：逐人展示报名人员，隐藏原始 participants_json 串');
+// 拼车报名详情：按 post_id 关联所属滑雪搭子活动，展示发布者与活动详情。
+check(dataRoute.indexOf('async function attachRelatedCarpoolPosts(rows)') >= 0
+    && dataRoute.indexOf('r.relatedPost = byId[r.post_id] || null') >= 0
+    && dataRoute.indexOf("if (table === 'carpool_signups') shaped = await attachRelatedCarpoolPosts(shaped)") >= 0
+    && dataRoute.indexOf("if (table === 'carpool_signups') await attachRelatedCarpoolPosts([shaped])") >= 0,
+    '拼车报名详情：列表/详情接口批量附带关联活动，避免 N+1');
+check(dataRoute.indexOf('id_card') < 0
+    && dataRoute.indexOf('real_name') < 0
+    && dataRoute.indexOf('phone') < 0,
+    '拼车报名详情：关联活动接口只取展示字段，不下发实名/证件/手机');
+check(adminJs.indexOf('function relatedPostHtml(row)') >= 0
+    && adminJs.indexOf("['活动标题', p.title]") >= 0
+    && adminJs.indexOf("['发布者', p.ownerName || p.ownerId]") >= 0
+    && adminJs.indexOf('${table === \'carpool_signups\' ? relatedPostHtml(row) : \'\'}') >= 0,
+    '拼车报名详情：弹窗内展示发布者与所属活动详情字段');
+check(adminJs.indexOf('function viewRelatedCarpoolPost(id)') >= 0
+    && adminJs.indexOf('await viewDetail(\'carpool_posts\', id, p)') >= 0
+    && adminJs.indexOf('async function viewDetail(table, id, sourceRow)') >= 0,
+    '拼车报名详情：一键查看活动详情，单独读取活动行不覆盖报名列表缓存');
 check(read('../deploy-cloud/public/admin/app.js') === adminJs,
     '网页后台：deploy-cloud 云端副本与 server 后台脚本一致');
 

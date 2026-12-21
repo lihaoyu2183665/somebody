@@ -683,10 +683,68 @@ function detailFields(row, table) {
   }).join('');
 }
 
-// 后台详情：查看某条记录的全部字段与图片。
-async function viewDetail(table, id) {
-  const row = TABLE_CACHE.find(r => String(r.id) === String(id));
+// 拼车报名详情的活动关联区块：展示这条报名所属的滑雪搭子活动（发布者 + 活动详情）。
+// 后端只下发展示型字段；这里逐项转义后展示，敏感字段一律不出现。
+function relatedPostHtml(row) {
+  const p = row && row.relatedPost;
+  if (!p) {
+    return `<h4 class="detail-section">所属活动</h4><p class="muted">信息 ID ${esc(row && row.post_id || '-')} 对应的活动不存在或已被删除</p>`;
+  }
+  const lines = [
+    ['活动ID', p.id], ['活动标题', p.title], ['发布者', p.ownerName || p.ownerId],
+    ['发布者标识', p.ownerId], ['类型', p.kind], ['雪场', p.resort],
+    ['出发地', p.departPlace], ['出发时间', p.departTime],
+    ['返回地', p.returnPlace], ['返回时间', p.returnTime],
+    ['座位', p.seats], ['交通方式', p.transport], ['费用规则', p.feeRule],
+    ['联系方式', p.contact], ['行程安排', p.itinerary],
+    ['审核状态', p.reviewStatus], ['发布时间', p.createdAt],
+  ];
+  const fields = lines.map(item => {
+    const raw = item[1];
+    const val = (raw === null || raw === undefined || raw === '') ? '<span class="muted">-</span>'
+      : `<div class="detail-text">${esc(formatTime(raw))}</div>`;
+    return `<div class="detail-row"><span class="detail-label">${esc(item[0])}</span><span class="detail-value">${val}</span></div>`;
+  }).join('');
+  return `<h4 class="detail-section">所属活动 · 滑雪搭子 #${esc(p.id)}</h4>
+    <div class="detail-fields">${fields}</div>
+    <div class="detail-actions"><button class="btn sm" onclick="viewRelatedCarpoolPost(${p.id})">查看活动详情</button></div>`;
+}
+
+// 从拼车报名详情跳到关联活动详情：单独读取活动行，不覆盖当前报名列表缓存。
+async function viewRelatedCarpoolPost(id) {
+  const res = await api('/api/data/carpool_posts?options=' + encodeURIComponent(JSON.stringify({
+    filters: [{ column: 'id', method: 'eq', value: id }], limit: 1,
+  })));
+  if (res.error) return toast(res.error.message);
+  const p = res.data && res.data[0];
+  if (!p) return toast('未找到该活动，可能已被删除');
+  await viewDetail('carpool_posts', id, p);
+}
+
+// 把 carpool_posts 原始行归一化为报名详情所用的展示结构（兼容缓存缺失时的补查）。
+function toRelatedPost(p) {
+  if (!p) return null;
+  return {
+    id: p.id, title: p.title || '', ownerId: p.owner_id || '', ownerName: p.owner_name || '',
+    kind: p.kind || '', resort: p.resort || '', departPlace: p.depart_place || '',
+    departTime: p.depart_time || '', returnPlace: p.return_place || '', returnTime: p.return_time || '',
+    seats: p.seats, contact: p.contact || '', transport: p.transport || '', feeRule: p.fee_rule || '',
+    itinerary: p.itinerary || '', reviewStatus: p.review_status || '', createdAt: p.created_at || '',
+  };
+}
+
+// 后台详情：查看某条记录的全部字段与图片。sourceRow 用于从关联活动跳转时直接传入行，避免污染列表缓存。
+async function viewDetail(table, id, sourceRow) {
+  const row = sourceRow || TABLE_CACHE.find(r => String(r.id) === String(id));
   if (!row) return toast('未找到该记录，请刷新后重试');
+  // 拼车报名详情：列表接口已批量附带关联活动，优先使用缓存；缓存缺失时按 ID 补查，
+  // 避免用户直接刷新后台详情或列表数据过期时看不到活动信息。
+  if (table === 'carpool_signups' && row.post_id && !row.relatedPost) {
+    const res = await api('/api/data/carpool_posts?options=' + encodeURIComponent(JSON.stringify({
+      filters: [{ column: 'id', method: 'eq', value: row.post_id }], limit: 1,
+    })));
+    if (!res.error && res.data && res.data.length) row.relatedPost = toRelatedPost(res.data[0]);
+  }
   $('modalTitle').textContent = `${TABLE_TITLES[table] || table} · 详情 #${row.id}`;
   $('modalSave').classList.add('hidden');
   document.querySelector('.modal-card').classList.add('wide');
@@ -715,6 +773,7 @@ async function viewDetail(table, id) {
   }
   $('modalBody').innerHTML = `
     <div class="detail-fields">${detailFields(row, table)}</div>
+    ${table === 'carpool_signups' ? relatedPostHtml(row) : ''}
     ${peopleDetailHtml(table, row)}
     <h4 class="detail-section">图片</h4>${imagesHtml}`;
   $('modal').classList.remove('hidden');

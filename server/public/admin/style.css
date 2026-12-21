@@ -125,6 +125,7 @@ tr:hover td { background: #fafcff; }
 .detail-value { flex: 1; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
 .detail-text { flex: 1; min-width: 0; white-space: pre-wrap; word-break: break-all; line-height: 1.6; }
 .detail-section { margin: 20px 0 10px; font-size: 14px; }
+.detail-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .detail-img-group { margin-bottom: 14px; }
 .detail-imgs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .detail-imgs img { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #f8fafc; }
