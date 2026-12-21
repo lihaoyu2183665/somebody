@@ -34,9 +34,6 @@
         <text class="form-hint">{{reviewHint}}</text>
         <text class="form-hint">必填项：昵称、姓名、身份证号、手机号、性别、滑雪水平；全部填写完整后才能提交审核。</text>
         <text class="form-hint" wx:if="{{submittedAtText}}">提交审核时间：{{submittedAtText}}</text>
-        <view class="btn-row btn-row-wrap mt-16" wx:if="{{memberStatus === 'draft' || memberStatus === 'rejected'}}">
-            <button class="btn btn-primary btn-sm" loading="{{reviewSubmitting}}" disabled="{{reviewSubmitting}}" bindtap="onSubmitReview">提交审核</button>
-        </view>
         <view class="btn-row btn-row-wrap mt-16" wx:if="{{memberStatus === 'pending'}}">
             <button class="btn btn-plain btn-sm" loading="{{reviewSubmitting}}" disabled="{{reviewSubmitting}}" bindtap="onWithdraw">撤回申请</button>
         </view>
@@ -104,13 +101,17 @@
     </view>
 
     <view class="form-card">
-        <view class="fold-head" bindtap="onToggleRealInfo">
-            <text class="form-title fold-title">实名信息</text>
-            <text class="fold-badge {{realInfoDone ? 'fold-badge-ok' : 'fold-badge-todo'}}">{{realInfoDone ? '已填写完整' : '待补充'}}</text>
-            <text class="fold-arrow {{realInfoExpanded ? 'fold-arrow-open' : ''}}">⌄</text>
+        <view class="fold-head" bindtap="onToggleInfo">
+            <text class="form-title fold-title">个人信息</text>
+            <text class="fold-badge {{infoDone ? 'fold-badge-ok' : 'fold-badge-todo'}}">{{infoDone ? '已填写完整' : '待补充'}}</text>
+            <text class="fold-arrow {{infoExpanded ? 'fold-arrow-open' : ''}}">⌄</text>
         </view>
-        <view wx:if="{{realInfoExpanded}}" class="fold-body">
-            <text class="form-hint">姓名、身份证号、手机号与性别会保存在你的云端会员档案中，也是提交会员审核的必填项。报名俱乐部参团时可一键调用填写，管理员用于核对参团名单与购买保险。</text>
+        <view wx:if="{{infoExpanded}}" class="fold-body">
+            <text class="form-hint">以下信息会保存在你的云端会员档案中，是提交会员审核的必填项。实名信息可在俱乐部参团报名时一键调用填写，管理员用于核对参团名单与购买保险。</text>
+            <view class="form-item">
+                <text class="form-label">昵称 <text class="form-required">*</text></text>
+                <input class="form-input" value="{{displayName}}" bindinput="onDisplayNameInput" placeholder="雪友昵称" />
+            </view>
             <view class="form-item">
                 <text class="form-label">姓名 <text class="form-required">*</text></text>
                 <input class="form-input" value="{{realName}}" bindinput="onRealNameInput" placeholder="与证件一致的真实姓名" />
@@ -129,21 +130,6 @@
                     <view class="form-picker">{{genderLabels[genderIndex]}}<text class="muted">›</text></view>
                 </picker>
             </view>
-            <text class="form-hint">{{profileHint}}。证件号仅本人与俱乐部管理员可见，管理员查看与导出名单时均为完整号码。</text>
-        </view>
-    </view>
-
-    <view class="form-card">
-        <view class="fold-head" bindtap="onToggleBasicInfo">
-            <text class="form-title fold-title">基础信息</text>
-            <text class="fold-badge {{basicInfoDone ? 'fold-badge-ok' : 'fold-badge-todo'}}">{{basicInfoDone ? '已填写完整' : '待补充'}}</text>
-            <text class="fold-arrow {{basicInfoExpanded ? 'fold-arrow-open' : ''}}">⌄</text>
-        </view>
-        <view wx:if="{{basicInfoExpanded}}" class="fold-body">
-            <view class="form-item">
-                <text class="form-label">昵称 <text class="form-required">*</text></text>
-                <input class="form-input" value="{{displayName}}" bindinput="onDisplayNameInput" placeholder="雪友昵称" />
-            </view>
             <view class="form-item">
                 <text class="form-label">滑雪水平 <text class="form-required">*</text></text>
                 <picker mode="selector" range="{{levelLabels}}" value="{{levelIndex}}" bindchange="onLevelChange">
@@ -155,12 +141,16 @@
                 <text class="info-value role-name" style="color:{{roleColor}}">{{roleText}}</text>
                 <text class="form-hint">{{statusHint}}</text>
             </view>
+            <text class="form-hint">{{profileHint}}。证件号仅本人与俱乐部管理员可见，管理员查看与导出名单时均为完整号码。</text>
         </view>
     </view>
 
     <text class="form-error" wx:if="{{error}}">{{error}}</text>
-    <button class="btn btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">保存资料</button>
-    <text class="form-hint save-hint">保存资料不会自动提交审核。请确认上方清单全部完成后，点「提交审核」把申请交给管理员。</text>
+    <button class="btn btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">
+        {{memberStatus === 'draft' || memberStatus === 'rejected' ? '保存并提交审核' : '保存资料'}}
+    </button>
+    <text class="form-hint save-hint" wx:if="{{memberStatus === 'draft' || memberStatus === 'rejected'}}">填写完整后点上方按钮，资料会一次保存并直接提交审核，无需分两步操作。</text>
+    <text class="form-hint save-hint" wx:else>资料修改后立即保存；如处于审核中，可先撤回申请再修改并重新提交。</text>
 
     <view class="agreement-mask" wx:if="{{agreementVisible}}"></view>
     <view class="agreement-panel" wx:if="{{agreementVisible}}">

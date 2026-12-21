@@ -83,11 +83,9 @@ Page({
         activeFrame: '',
         unlockedCount: 0,
         frameSaving: false,
-        // 实名信息 / 基础信息可折叠：进入资料页默认收起，点标题展开，标题显示完成状态。
-        realInfoExpanded: false,
-        basicInfoExpanded: false,
-        realInfoDone: false,
-        basicInfoDone: false,
+        // 个人信息（实名 + 基础合并）：进入资料页默认收起，点标题展开，标题显示完成状态。
+        infoExpanded: false,
+        infoDone: false,
         artPresets: ui.AVATAR_ILLUSTRATIONS,
         uploading: false,
         cropShow: false,
@@ -216,28 +214,21 @@ Page({
         this.applyFrame('');
     },
 
-    // 实名信息 / 基础信息区块折叠切换。
-    onToggleRealInfo() {
-        this.setData({ realInfoExpanded: !this.data.realInfoExpanded });
-    },
-
-    onToggleBasicInfo() {
-        this.setData({ basicInfoExpanded: !this.data.basicInfoExpanded });
+    // 个人信息区块折叠切换。
+    onToggleInfo() {
+        this.setData({ infoExpanded: !this.data.infoExpanded });
     },
 
     // 每次输入都刷新审核清单：列出还缺哪些基本信息，实时决定能否提交审核。
     refreshReview() {
         const member = formMember(this.data);
         const check = profile.reviewCheck(member);
-        // 分组完成度：实名信息看姓名/证件/手机号/性别，基础信息看昵称/滑雪水平。
-        // 与审核清单同源，折叠标题上的徽章可直接反映填写状态。
-        const doneKeys = check.checklist.filter(item => item.done).map(item => item.key);
+        // 合并后个人信息区块的完成度即审核清单是否全部完成，与提交按钮同源。
         this.setData({
             reviewChecklist: check.checklist,
             reviewHint: profile.reviewHint(member),
             canSubmitReview: check.complete,
-            realInfoDone: ['real_name', 'id_card_no', 'phone', 'gender'].every(key => doneKeys.indexOf(key) >= 0),
-            basicInfoDone: ['display_name', 'snow_level'].every(key => doneKeys.indexOf(key) >= 0),
+            infoDone: check.complete,
         });
     },
 
@@ -390,8 +381,10 @@ Page({
         this.refreshReview();
     },
 
-    // 保存资料不等于提交审核：允许先保存半成品，之后再补全并正式提交。
+    // 一步保存并提交：草稿/被驳回状态一次请求同时写入资料与 status=pending，
+    // 不再分「保存资料」和「提交审核」两步；正式会员/审核中仅保存资料。
     async onSubmit() {
+        if (this.data.submitting) return;
         if (!this.data.termsAgreedAtText) {
             this.setData({ agreementVisible: true, agreementChecked: false, error: '请先阅读并同意《用户服务协议》' });
             return;
@@ -406,54 +399,41 @@ Page({
             this.setData({ error });
             return;
         }
+        const needsReview = this.data.memberStatus === 'draft' || this.data.memberStatus === 'rejected';
+        if (needsReview) {
+            const check = profile.reviewCheck(member);
+            if (!check.complete) {
+                const message = `请先补充：${check.missing.join('、')}`;
+                this.setData({ error: message });
+                ui.toast('资料未填写完整，请按清单补全');
+                return;
+            }
+            const agreed = await ui.confirm(
+                '提交后管理员将看到你的完整注册信息并进行审核。审核期间如需修改，可撤回申请后重新提交。',
+                '确认保存并提交审核',
+            );
+            if (!agreed) return;
+        }
         this.setData({ submitting: true, error: '' });
-        const result = await api.updateMember(this.buildPayload());
+        // 需要与资料一起提交审核时，把 status 并进同一次 updateMember，避免两次请求。
+        const payload = this.buildPayload();
+        if (needsReview) payload.status = 'pending';
+        const result = await api.updateMember(payload);
         this.setData({ submitting: false });
-        if (result.error) {
-            this.setData({ error: result.error.message });
-            return;
-        }
-        this.setData({ idCardNo: member.id_card_no, profileHint: profile.completenessText(result.data) });
-        this.refreshReview();
-        ui.success('资料已保存');
-        setTimeout(() => wx.navigateBack(), 700);
-    },
-
-    // 提交审核：先保存表单，再由云端触发器复核完整度并写入 submitted_at。
-    async onSubmitReview() {
-        if (this.data.reviewSubmitting) return;
-        if (!this.data.termsAgreedAtText) {
-            this.setData({ agreementVisible: true, agreementChecked: false, error: '请先阅读并同意《用户服务协议》' });
-            return;
-        }
-        const check = profile.reviewCheck(formMember(this.data));
-        if (!check.complete) {
-            const message = `请先补充：${check.missing.join('、')}`;
-            this.setData({ error: message });
-            ui.toast('基本信息未填写完整，请按清单补全');
-            return;
-        }
-        const agreed = await ui.confirm(
-            '提交后管理员将看到你的完整注册信息并进行审核。审核期间如需修改，可撤回申请后重新提交。',
-            '确认提交审核',
-        );
-        if (!agreed) return;
-        this.setData({ reviewSubmitting: true, error: '' });
-        const saved = await api.updateMember(this.buildPayload());
-        if (saved.error) {
-            this.setData({ reviewSubmitting: false, error: saved.error.message });
-            ui.toast(saved.error.message);
-            return;
-        }
-        const result = await api.submitForReview();
-        this.setData({ reviewSubmitting: false });
         if (result.error) {
             this.setData({ error: result.error.message });
             ui.toast(result.error.message);
             return;
         }
-        ui.success('已提交审核，等待管理员审批');
-        await this.load();
+        this.setData({ idCardNo: member.id_card_no, profileHint: profile.completenessText(result.data) });
+        this.refreshReview();
+        if (needsReview) {
+            ui.success('已保存并提交审核，等待管理员审批');
+            await this.load();
+        } else {
+            ui.success('资料已保存');
+            setTimeout(() => wx.navigateBack(), 700);
+        }
     },
 
     // 撤回申请：回到 draft，资料保留，补全后再次提交。

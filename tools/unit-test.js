@@ -676,24 +676,27 @@ assert.deepStrictEqual(
         'global roster and export pages removed');
     check(memberEditNow.indexOf('real_name') >= 0 && memberEditNow.indexOf('id_card_no') >= 0
         && memberEditNow.indexOf('gender') >= 0, 'member edit saves profile');
-    check(memberEditViewNow.indexOf('实名信息') >= 0 && memberEditViewNow.indexOf('onGenderChange') >= 0, 'profile form fields');
-    // 资料页实名信息 / 基础信息可折叠：标题行点击切换，内容 wx:if 控制，徽章反映分组完成度。
+    check(memberEditViewNow.indexOf('个人信息') >= 0 && memberEditViewNow.indexOf('onGenderChange') >= 0, 'profile form fields');
+    // 资料页实名 + 基础信息合并为单一「个人信息」折叠区块：标题点击切换，wx:if 控制，徽章反映整体完成度。
     const memberEditStyleNow = fs.readFileSync(path.join(root, 'pages/member-edit/member-edit.wxss'), 'utf8');
-    check(memberEditNow.indexOf('realInfoExpanded: false') >= 0
-        && memberEditNow.indexOf('basicInfoExpanded: false') >= 0
-        && memberEditNow.indexOf('onToggleRealInfo()') >= 0
-        && memberEditNow.indexOf('onToggleBasicInfo()') >= 0
-        && memberEditNow.indexOf("['real_name', 'id_card_no', 'phone', 'gender'].every(key => doneKeys.indexOf(key) >= 0)") >= 0
-        && memberEditNow.indexOf("['display_name', 'snow_level'].every(key => doneKeys.indexOf(key) >= 0)") >= 0,
-        'profile real-name and basic sections track collapse state and per-group completion');
-    check(memberEditViewNow.indexOf('bindtap="onToggleRealInfo"') >= 0
-        && memberEditViewNow.indexOf('bindtap="onToggleBasicInfo"') >= 0
-        && memberEditViewNow.indexOf('wx:if="{{realInfoExpanded}}"') >= 0
-        && memberEditViewNow.indexOf('wx:if="{{basicInfoExpanded}}"') >= 0
-        && memberEditViewNow.indexOf('{{realInfoDone ? \'已填写完整\' : \'待补充\'}}') >= 0
-        && memberEditViewNow.indexOf('{{basicInfoDone ? \'已填写完整\' : \'待补充\'}}') >= 0
-        && memberEditViewNow.indexOf('class="fold-arrow {{realInfoExpanded ? \'fold-arrow-open\' : \'\'}}"') >= 0,
-        'profile sections render collapsible heads with badges and rotating arrows');
+    check(memberEditNow.indexOf('infoExpanded: false') >= 0
+        && memberEditNow.indexOf('infoDone: false') >= 0
+        && memberEditNow.indexOf('onToggleInfo()') >= 0
+        && memberEditNow.indexOf('infoDone: check.complete') >= 0
+        && memberEditNow.indexOf('realInfoExpanded') < 0
+        && memberEditNow.indexOf('basicInfoExpanded') < 0,
+        'merged personal-info section tracks collapse state and overall completion');
+    check(memberEditViewNow.indexOf('bindtap="onToggleInfo"') >= 0
+        && memberEditViewNow.indexOf('wx:if="{{infoExpanded}}"') >= 0
+        && memberEditViewNow.indexOf('{{infoDone ? \'已填写完整\' : \'待补充\'}}') >= 0
+        && memberEditViewNow.indexOf('class="fold-arrow {{infoExpanded ? \'fold-arrow-open\' : \'\'}}"') >= 0
+        && memberEditViewNow.indexOf('onToggleRealInfo') < 0
+        && memberEditViewNow.indexOf('onToggleBasicInfo') < 0,
+        'profile renders one collapsible personal-info head with badge and rotating arrow');
+    // 所有 6 个必填字段都收在同一折叠区块内。
+    check(['onDisplayNameInput', 'onRealNameInput', 'onIdCardInput', 'onPhoneInput', 'onGenderChange', 'onLevelChange']
+        .every(handler => memberEditViewNow.indexOf(handler) >= 0),
+        'merged section keeps all six required profile fields');
     check(memberEditStyleNow.indexOf('.fold-head') >= 0
         && memberEditStyleNow.indexOf('.fold-arrow-open') >= 0
         && /\.fold-arrow\s*\{[^}]*transform:\s*rotate\(-90deg\)/.test(memberEditStyleNow)
@@ -765,14 +768,20 @@ assert.deepStrictEqual(
     const loginSource = fs.readFileSync(path.join(root, 'pages/login/login.js'), 'utf8');
     const gateSource = fs.readFileSync(path.join(root, 'components/access-gate/access-gate.js'), 'utf8');
     const apiSource = fs.readFileSync(path.join(root, 'utils/api.js'), 'utf8');
-    check(reviewEdit.indexOf('onSubmitReview') >= 0 && reviewEdit.indexOf('api.submitForReview') >= 0,
-        'submit review action wired');
+    // 保存与提交合并为一步：草稿/驳回时一次 updateMember 同时写资料与 status=pending。
+    check(reviewEdit.indexOf('async onSubmit()') >= 0
+        && reviewEdit.indexOf("payload.status = 'pending'") >= 0
+        && reviewEdit.indexOf('api.updateMember(payload)') >= 0
+        && reviewEdit.indexOf('onSubmitReview') < 0
+        && reviewEdit.indexOf('api.submitForReview') < 0,
+        'save and submit merged into one updateMember call with pending status');
     check(reviewEdit.indexOf('onWithdraw') >= 0 && reviewEdit.indexOf('api.withdrawReview') >= 0,
         'withdraw review action wired');
     check(reviewEdit.indexOf('refreshReview') >= 0 && reviewEdit.indexOf('buildPayload') >= 0,
-        'profile saves before submitting');
-    check(reviewEditView.indexOf('提交审核') >= 0 && reviewEditView.indexOf('撤回申请') >= 0,
-        'review buttons visible');
+        'profile payload built before saving');
+    check(reviewEditView.indexOf('保存并提交审核') >= 0 && reviewEditView.indexOf('撤回申请') >= 0
+        && reviewEditView.indexOf('bindtap="onSubmitReview"') < 0,
+        'single save-and-submit button visible, separate submit button removed');
     check(adminSource.indexOf("label: '未提交'") >= 0
         && adminSource.indexOf("canApprove: row.status === 'pending'") >= 0,
         'admin only approves submitted requests');
