@@ -2399,6 +2399,39 @@ assert.deepStrictEqual(
         && adminLogicRefund.indexOf('WX_REFUND_STATUS_LABEL[d.status]') >= 0,
         '退款状态弹窗：微信原始状态码转中文显示');
 
+    // 报名截止水印：deadline 严格早于今天才算截止，截止当天仍可报名。
+    check(typeof ui.isSignupClosed === 'function'
+        && ui.isSignupClosed('') === false
+        && ui.isSignupClosed(null) === false
+        && ui.isSignupClosed('2000-01-01') === true
+        && ui.isSignupClosed('2099-12-31') === false
+        && ui.isSignupClosed(ui.today()) === false,
+        '报名截止判定：空/未来/当天不截止，早于今天才截止（当天仍可报名）');
+    const tripEditViewSignup = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.wxml'), 'utf8');
+    const activityListViewSignup = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.wxml'), 'utf8');
+    const activityListLogicSignup = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.js'), 'utf8');
+    const tripDetailViewSignup = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.wxml'), 'utf8');
+    const tripDetailLogicSignup = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.js'), 'utf8');
+    const appStyleSignup = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8');
+    check(tripEditViewSignup.indexOf('bindchange="onDeadline"') >= 0
+        && tripEditViewSignup.indexOf('报名截止') >= 0,
+        '编辑页：报名截止日期字段保留原位置（时间·地点·出行区块）');
+    check(activityListLogicSignup.indexOf('signupClosed: ui.isSignupClosed(row.deadline)') >= 0
+        && activityListViewSignup.indexOf('class="signup-closed-stamp"') >= 0
+        && activityListViewSignup.indexOf('{{item.signupClosed}}') >= 0
+        && activityListViewSignup.indexOf('已截止报名') >= 0,
+        '活动列表卡片：到期时右上角显示「已截止报名」水印');
+    check(tripDetailLogicSignup.indexOf('signupClosed: ui.isSignupClosed(raw.deadline)') >= 0
+        && tripDetailViewSignup.indexOf('class="signup-closed-stamp"') >= 0
+        && tripDetailViewSignup.indexOf('{{trip.signupClosed}}') >= 0
+        && tripDetailViewSignup.indexOf('已截止报名') >= 0,
+        '活动详情页：到期时右上角显示「已截止报名」水印');
+    check(appStyleSignup.indexOf('.card-stampable { position: relative') >= 0
+        && appStyleSignup.indexOf('.signup-closed-stamp') >= 0
+        && appStyleSignup.indexOf('pointer-events: none') >= 0
+        && appStyleSignup.indexOf('transform: rotate(38deg)') >= 0,
+        '水印样式：卡片内斜向印章、半透明红边、不拦截点击');
+
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像同步会员资料、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、退款审核闭环、合规断言`);
 })().catch(error => {
     console.error('FAIL', error.message);

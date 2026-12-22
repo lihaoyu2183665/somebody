@@ -189,6 +189,28 @@ page {
     border: 2rpx solid #DCEAF5;
 }
 
+/* 报名截止水印：到期活动的卡片右上角盖一个斜向印章，pointer-events:none 不影响卡片点击。 */
+.card-stampable { position: relative; overflow: hidden; }
+.signup-closed-stamp {
+    position: absolute;
+    top: 22rpx;
+    right: -56rpx;
+    z-index: 3;
+    padding: 6rpx 72rpx;
+    transform: rotate(38deg);
+    transform-origin: center;
+    background: rgba(178, 58, 50, 0.08);
+    border-top: 2rpx solid rgba(178, 58, 50, 0.55);
+    border-bottom: 2rpx solid rgba(178, 58, 50, 0.55);
+    color: rgba(178, 58, 50, 0.72);
+    font-size: 22rpx;
+    font-weight: 700;
+    letter-spacing: 2rpx;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
 .card-head {
     display: flex;
     align-items: flex-start;

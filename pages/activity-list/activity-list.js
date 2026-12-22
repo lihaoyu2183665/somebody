@@ -70,6 +70,8 @@ Page({
                 statusText: ui.statusLabel(row.status),
                 statusTone: ui.statusTone(row.status),
                 isOpen: row.status === 'open',
+                // 报名截止水印：deadline 严格早于今天才算截止，截止当天仍可报名。
+                signupClosed: ui.isSignupClosed(row.deadline),
                 resortText: row.resort || '待定',
                 priceText: lowest === null ? '价格待定' : `¥${ui.money(lowest)}`,
                 paymentText: payment.methodLabel(row.payment_method, degraded),

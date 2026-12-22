@@ -98,6 +98,13 @@ function statusTone(value) {
     return 'blue';
 }
 
+// 报名是否已截止：截止日期严格早于今天才算截止，截止当天仍可报名（次日零点起才显示水印）。
+// deadline 为 YYYY-MM-DD 日期串，按字典序与今天比较即可，避免时区干扰；无截止日期视为不截止。
+function isSignupClosed(deadline) {
+    if (!deadline) return false;
+    return String(deadline).slice(0, 10) < today();
+}
+
 // 活动卡片人数进度：与详情页 enrollment 同口径（enrolled 已报名、capacity 总名额）。
 // capacity<=0 视为不限：不画进度条，文案显示「已报名 X 人 · 名额不限」。
 // 有限名额：百分比封顶 100，文案「X / Y 人」；满员时 tone=coral 让进度条转为暖色强调。
@@ -333,6 +340,7 @@ module.exports = {
     statusLabel,
     statusTone,
     enrollmentProgress,
+    isSignupClosed,
     reviewLabel,
     memberStatusLabel,
     roleLabel,

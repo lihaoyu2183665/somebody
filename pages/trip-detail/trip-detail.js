@@ -291,6 +291,8 @@ Page({
         const trip = Object.assign({}, raw, {
             statusText: ui.statusLabel(raw.status),
             isOpen: raw.status === 'open',
+            // 报名截止水印：deadline 严格早于今天才算截止，截止当天仍可报名。
+            signupClosed: ui.isSignupClosed(raw.deadline),
             deadlineText: raw.deadline || '未设置',
             feeNoteText: raw.fee_note || '详见活动说明',
             itineraryText: raw.itinerary || '发起人未填写',
