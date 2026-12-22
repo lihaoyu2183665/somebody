@@ -4,6 +4,7 @@ const policy = require('../policy');
 const { requireActive } = require('../auth');
 const seccheck = require('../seccheck');
 const achievements = require('../achievements');
+const capacity = require('../capacity');
 
 const router = express.Router();
 
@@ -242,6 +243,11 @@ router.post('/:table', requireActive, async (req, res) => {
 
         const keys = Object.keys(payload).filter(k => SAFE_COLUMNS.test(k));
         if (keys.length === 0) return res.json(fail('没有可保存的字段'));
+        // 报名截止：过期活动禁止新建报名订单，防止绕过前端直接调通用接口下单。
+        if (table === 'trip_orders' && payload.trip_id) {
+            const open = await capacity.checkSignupOpen(payload.trip_id);
+            if (!open.ok) return res.json(fail(open.reason));
+        }
         const unsafe = await scanTextFields(table, payload, req.openid);
         if (unsafe) return res.json(fail(unsafe));
         const sql = `INSERT INTO \`${table}\` (${keys.map(k => `\`${k}\``).join(',')}) VALUES (${keys.map(() => '?').join(',')})`;

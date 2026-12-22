@@ -52,4 +52,20 @@ async function checkCapacity(tripId, addCount) {
     return { ok: true, state };
 }
 
-module.exports = { getCapacity, getEnrolled, enrollment, checkCapacity };
+// 报名截止判定：deadline 严格早于今天才拒绝，截止当天仍可报名（与前端 ui.isSignupClosed 同口径）。
+// 服务器按北京时间计算，避免部署机时区影响判定；无截止日期视为不截止。
+function signupClosed(deadline) {
+    if (!deadline) return false;
+    const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    return String(deadline).slice(0, 10) < today;
+}
+
+// 下单前校验：活动是否已过报名截止日期。返回 {ok, reason}。
+async function checkSignupOpen(tripId) {
+    const [rows] = await pool.execute('SELECT deadline FROM trip_activities WHERE id = ? LIMIT 1', [tripId]);
+    if (!rows.length) return { ok: false, reason: '活动不存在' };
+    if (signupClosed(rows[0].deadline)) return { ok: false, reason: '报名已截止' };
+    return { ok: true };
+}
+
+module.exports = { getCapacity, getEnrolled, enrollment, checkCapacity, signupClosed, checkSignupOpen };

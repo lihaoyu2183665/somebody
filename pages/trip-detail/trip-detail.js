@@ -654,6 +654,10 @@ Page({
     },
 
     async onSubmit() {
+        if (this.data.trip && this.data.trip.signupClosed) {
+            ui.toast('报名已截止');
+            return;
+        }
         if (!(await guard.requireAction())) return;
         const option = this.data.options.find(row => row.id === this.data.selectedId);
         if (!option) {
@@ -717,6 +721,12 @@ Page({
 
     async onAgreeRisk() {
         if (this.data.submitting) return;
+        // 风险弹窗打开期间可能跨过截止零点，确认时再校验一次，防止过期提交。
+        if (this.data.trip && this.data.trip.signupClosed) {
+            this.onCloseRisk();
+            ui.toast('报名已截止');
+            return;
+        }
         if (!this.data.riskAgreed) {
             ui.toast('请先阅读并勾选「我已阅读并自愿承担以上风险」');
             return;

@@ -782,6 +782,17 @@ check(wxpayRouteSrc.indexOf('capacity.checkCapacity(tripId, quantity)') >= 0
     && wxpayRouteSrc.indexOf('verifyNotify') >= 0
     && wxpayRouteSrc.indexOf("payment_status='paid'") >= 0,
     '普通支付：下单校验名额、回调验签后幂等发货');
+// 报名截止：过期活动一律不允许新建报名订单，前端按钮 + 服务端三条下单路径共同兜底。
+check(capacitySrc.indexOf('function signupClosed(deadline)') >= 0
+    && capacitySrc.indexOf('Date.now() + 8 * 3600 * 1000') >= 0
+    && capacitySrc.indexOf('async function checkSignupOpen(tripId)') >= 0
+    && capacitySrc.indexOf("reason: '报名已截止'") >= 0,
+    '报名截止：服务端按北京时间判定，deadline 早于今天即拒绝下单');
+check(read('src/routes/data.js').indexOf("table === 'trip_orders' && payload.trip_id") >= 0
+    && read('src/routes/data.js').indexOf('capacity.checkSignupOpen(payload.trip_id)') >= 0
+    && vpRoute.indexOf('capacity.checkSignupOpen(tripId)') >= 0
+    && wxpayRouteSrc.indexOf('capacity.checkSignupOpen(tripId)') >= 0,
+    '报名截止：通用建单 / 虚拟支付 / 普通支付三条下单路径全部拦截过期活动');
 // 未付款订单重新拉起付款：服务端按订单快照定价、本人/管理员校验、复用原业务单号；管理员生成小程序码带订单 scene。
 check(wxpayRouteSrc.indexOf("router.post('/repay'") >= 0
     && wxpayRouteSrc.indexOf("router.post('/repay-code'") >= 0

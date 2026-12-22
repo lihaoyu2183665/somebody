@@ -103,6 +103,9 @@ router.post('/order', requireActive, async (req, res) => {
         const quantity = participants.length ? participants.length : Math.max(1, Math.floor(Number(body.quantity) || 1));
         if (!tripId || !optionId) return res.json(fail('缺少活动或价格档位'));
 
+        // 报名截止：过期活动不建单、不拉起支付（防绕过前端直接调下单接口）。
+        const signupOpen = await capacity.checkSignupOpen(tripId);
+        if (!signupOpen.ok) return res.json(fail(signupOpen.reason));
         // 名额校验：建单即占位，超出总名额直接拒绝，不建单也不拉起支付（防超卖）。
         const cap = await capacity.checkCapacity(tripId, quantity);
         if (!cap.ok) return res.json(fail(cap.reason));
