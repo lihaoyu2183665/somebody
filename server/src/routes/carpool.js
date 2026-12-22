@@ -29,9 +29,13 @@ router.post('/:id/join', requireActive, async (req, res) => {
         const post = posts[0];
         if (!post) return res.json(fail('信息不存在'));
         if (post.status !== 'open') return res.json(fail('这条信息已停止报名'));
-        // 报名截止：出发日期已过（按北京时间，与前端同口径）或拼车人数已满，不再接受报名。
-        const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
-        if (post.depart_time && String(post.depart_time).slice(0, 10) < today) {
+        // 报名截止：出发时刻已过（按北京时间，与前端同口径）或拼车人数已满，不再接受报名。
+        const departRaw = String(post.depart_time || '');
+        const departFull = departRaw.length <= 10 ? `${departRaw} 23:59` : departRaw.slice(0, 16);
+        const d = new Date(Date.now() + 8 * 3600 * 1000);
+        const pad = n => String(n).padStart(2, '0');
+        const now = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+        if (departFull && departFull < now) {
             return res.json(fail('报名已截止'));
         }
         const seats = Number(post.seats) || 0;

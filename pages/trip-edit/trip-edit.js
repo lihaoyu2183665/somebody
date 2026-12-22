@@ -44,7 +44,8 @@ Page({
         departPlace: '',
         gatherPlace: '',
         capacity: '20',
-        deadline: ui.today(),
+        deadlineDate: ui.today(),
+        deadlineTime: '23:59',
         feeNote: '',
         itinerary: '',
         isOfficial: true,
@@ -89,6 +90,9 @@ Page({
         const row = activityResult.data;
         const depart = ui.splitDateTime(row.depart_time);
         const back = ui.splitDateTime(row.return_time);
+        // 旧截止数据只有日期，拆不出时间时按 23:59 处理，保持「截止当天仍可报名」语义。
+        const deadlineRaw = String(row.deadline || '').split(' ');
+        const deadlineParts = { date: deadlineRaw[0] || ui.today(), time: deadlineRaw[1] || '23:59' };
         const transportIndex = Math.max(0, ui.TRANSPORTS.indexOf(row.transport));
         const statusIndex = Math.max(0, STATUSES.findIndex(item => item.value === row.status));
         const methodIndex = Math.max(0, payment.METHODS.findIndex(item => item.value === row.payment_method));
@@ -127,7 +131,8 @@ Page({
             departPlace: row.depart_place || '',
             gatherPlace: row.gather_place || '',
             capacity: String(row.capacity || 20),
-            deadline: row.deadline || ui.today(),
+            deadlineDate: deadlineParts.date,
+            deadlineTime: deadlineParts.time,
             feeNote: row.fee_note || '',
             itinerary: row.itinerary || '',
             options,
@@ -147,7 +152,8 @@ Page({
     onDepartTime(event) { this.setData({ departTime: event.detail.value }); },
     onReturnDate(event) { this.setData({ returnDate: event.detail.value }); },
     onReturnTime(event) { this.setData({ returnTime: event.detail.value }); },
-    onDeadline(event) { this.setData({ deadline: event.detail.value }); },
+    onDeadlineDate(event) { this.setData({ deadlineDate: event.detail.value }); },
+    onDeadlineTime(event) { this.setData({ deadlineTime: event.detail.value }); },
     onStatusChange(event) {
         const index = Number(event.detail.value);
         this.setData({ statusIndex: index, statusText: STATUSES[index].label });
@@ -229,7 +235,7 @@ Page({
             fee_note: data.feeNote.trim(),
             itinerary: data.itinerary.trim(),
             capacity,
-            deadline: data.deadline,
+            deadline: ui.joinDateTime(data.deadlineDate, data.deadlineTime),
             status: STATUSES[data.statusIndex].value,
             is_official: data.isOfficial,
             category: CATEGORY_VALUES[data.categoryIndex],

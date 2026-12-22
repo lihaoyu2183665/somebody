@@ -88,8 +88,11 @@
             </view>
             <view class="form-item">
                 <text class="form-label">报名截止</text>
-                <picker mode="date" value="{{deadline}}" bindchange="onDeadline">
-                    <view class="form-picker">{{deadline}}<text class="muted">›</text></view>
+                <picker mode="date" value="{{deadlineDate}}" bindchange="onDeadlineDate">
+                    <view class="form-picker">{{deadlineDate}}<text class="muted">›</text></view>
+                </picker>
+                <picker mode="time" value="{{deadlineTime}}" bindchange="onDeadlineTime">
+                    <view class="form-picker">{{deadlineTime}}<text class="muted">›</text></view>
                 </picker>
             </view>
         </view>

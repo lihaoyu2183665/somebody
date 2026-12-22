@@ -98,11 +98,19 @@ function statusTone(value) {
     return 'blue';
 }
 
-// 报名是否已截止：截止日期严格早于今天才算截止，截止当天仍可报名（次日零点起才显示水印）。
-// deadline 为 YYYY-MM-DD 日期串，按字典序与今天比较即可，避免时区干扰；无截止日期视为不截止。
+// 当前本地时刻，格式 YYYY-MM-DD HH:mm，用于与截止时间做字典序比较（避免时区干扰）。
+function nowDateTime() {
+    const now = new Date();
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
+
+// 报名是否已截止：截止时间点严格早于当前时刻才算截止，到达截止时间那一刻即截止。
+// deadline 为 YYYY-MM-DD HH:mm；兼容旧纯日期数据，视为当天 23:59 截止（保持旧语义）。
 function isSignupClosed(deadline) {
     if (!deadline) return false;
-    return String(deadline).slice(0, 10) < today();
+    const text = String(deadline);
+    const full = text.length <= 10 ? `${text.slice(0, 10)} 23:59` : text.slice(0, 16);
+    return full < nowDateTime();
 }
 
 // 滑雪搭子报名截止：出发日期已过 或 拼车人数已满，任一满足即截止（与活动模块印章/状态同口径）。
@@ -351,6 +359,7 @@ module.exports = {
     enrollmentProgress,
     isSignupClosed,
     isCarpoolClosed,
+    nowDateTime,
     reviewLabel,
     memberStatusLabel,
     roleLabel,

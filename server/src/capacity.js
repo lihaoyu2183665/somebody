@@ -52,12 +52,16 @@ async function checkCapacity(tripId, addCount) {
     return { ok: true, state };
 }
 
-// 报名截止判定：deadline 严格早于今天才拒绝，截止当天仍可报名（与前端 ui.isSignupClosed 同口径）。
-// 服务器按北京时间计算，避免部署机时区影响判定；无截止日期视为不截止。
+// 报名截止判定：截止时间点严格早于当前时刻才拒绝，到达截止时间即截止（与前端 ui.isSignupClosed 同口径）。
+// 服务器按北京时间计算，避免部署机时区影响判定；兼容旧纯日期数据，视为当天 23:59 截止。
 function signupClosed(deadline) {
     if (!deadline) return false;
-    const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
-    return String(deadline).slice(0, 10) < today;
+    const text = String(deadline);
+    const full = text.length <= 10 ? `${text.slice(0, 10)} 23:59` : text.slice(0, 16);
+    const d = new Date(Date.now() + 8 * 3600 * 1000);
+    const p = n => String(n).padStart(2, '0');
+    const now = `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+    return full < now;
 }
 
 // 下单前校验：活动是否已过报名截止日期。返回 {ok, reason}。

@@ -785,9 +785,11 @@ check(wxpayRouteSrc.indexOf('capacity.checkCapacity(tripId, quantity)') >= 0
 // 报名截止：过期活动一律不允许新建报名订单，前端按钮 + 服务端三条下单路径共同兜底。
 check(capacitySrc.indexOf('function signupClosed(deadline)') >= 0
     && capacitySrc.indexOf('Date.now() + 8 * 3600 * 1000') >= 0
+    && capacitySrc.indexOf("text.length <= 10 ? `${text.slice(0, 10)} 23:59` : text.slice(0, 16)") >= 0
+    && capacitySrc.indexOf("getUTCHours()") >= 0
     && capacitySrc.indexOf('async function checkSignupOpen(tripId)') >= 0
     && capacitySrc.indexOf("reason: '报名已截止'") >= 0,
-    '报名截止：服务端按北京时间判定，deadline 早于今天即拒绝下单');
+    '报名截止：服务端按北京时间精确到分钟判定，兼容旧纯日期按当天 23:59，过期拒绝下单');
 check(read('src/routes/data.js').indexOf("table === 'trip_orders' && payload.trip_id") >= 0
     && read('src/routes/data.js').indexOf('capacity.checkSignupOpen(payload.trip_id)') >= 0
     && vpRoute.indexOf('capacity.checkSignupOpen(tripId)') >= 0
@@ -1116,8 +1118,9 @@ check(read('../utils/api.js').indexOf("request('/api/contacts')") >= 0,
 // 滑雪搭子报名截止：出发日期已过或拼满人数，服务端加入接口兜底拒绝（防绕过前端）。
 check(carpoolRouteSrc.indexOf("status, depart_time, seats FROM carpool_posts") >= 0
     && carpoolRouteSrc.indexOf("Date.now() + 8 * 3600 * 1000") >= 0
-    && carpoolRouteSrc.indexOf("String(post.depart_time).slice(0, 10) < today") >= 0,
-    '滑雪搭子加入：服务端按北京时间校验出发日期，过期拒绝报名');
+    && carpoolRouteSrc.indexOf("departRaw.length <= 10 ? `${departRaw} 23:59` : departRaw.slice(0, 16)") >= 0
+    && carpoolRouteSrc.indexOf("departFull < now") >= 0,
+    '滑雪搭子加入：服务端按北京时间精确到分钟校验出发时刻，过期拒绝报名');
 check(carpoolRouteSrc.indexOf('SUM(GREATEST(1, COALESCE(seats, 0)))') >= 0
     && carpoolRouteSrc.indexOf('enrolled >= seats') >= 0
     && carpoolRouteSrc.indexOf('拼车人数已满') >= 0,

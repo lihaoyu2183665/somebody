@@ -2399,23 +2399,31 @@ assert.deepStrictEqual(
         && adminLogicRefund.indexOf('WX_REFUND_STATUS_LABEL[d.status]') >= 0,
         '退款状态弹窗：微信原始状态码转中文显示');
 
-    // 报名截止水印：deadline 严格早于今天才算截止，截止当天仍可报名。
+    // 报名截止：精确到分钟；旧纯日期视为当天 23:59 截止；到达截止时间点即截止。
     check(typeof ui.isSignupClosed === 'function'
+        && typeof ui.nowDateTime === 'function'
         && ui.isSignupClosed('') === false
         && ui.isSignupClosed(null) === false
         && ui.isSignupClosed('2000-01-01') === true
+        && ui.isSignupClosed('2099-12-31 23:59') === false
         && ui.isSignupClosed('2099-12-31') === false
-        && ui.isSignupClosed(ui.today()) === false,
-        '报名截止判定：空/未来/当天不截止，早于今天才截止（当天仍可报名）');
+        && ui.isSignupClosed(ui.today()) === false
+        && ui.isSignupClosed('2000-01-01 23:59') === true
+        && ui.isSignupClosed('2099-12-31 00:00') === false,
+        '报名截止判定：精确到分钟，旧纯日期按当天 23:59，到达时刻即截止');
     const tripEditViewSignup = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.wxml'), 'utf8');
     const activityListViewSignup = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.wxml'), 'utf8');
     const activityListLogicSignup = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.js'), 'utf8');
     const tripDetailViewSignup = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.wxml'), 'utf8');
     const tripDetailLogicSignup = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.js'), 'utf8');
     const appStyleSignup = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8');
-    check(tripEditViewSignup.indexOf('bindchange="onDeadline"') >= 0
-        && tripEditViewSignup.indexOf('报名截止') >= 0,
-        '编辑页：报名截止日期字段保留原位置（时间·地点·出行区块）');
+    const tripEditLogicDeadline = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.js'), 'utf8');
+    check(tripEditViewSignup.indexOf('bindchange="onDeadlineDate"') >= 0
+        && tripEditViewSignup.indexOf('bindchange="onDeadlineTime"') >= 0
+        && tripEditViewSignup.indexOf('mode="time" value="{{deadlineTime}}"') >= 0
+        && tripEditViewSignup.indexOf('报名截止') >= 0
+        && tripEditLogicDeadline.indexOf("deadline: ui.joinDateTime(data.deadlineDate, data.deadlineTime)") >= 0,
+        '编辑页：报名截止拆为日期+时间两个 picker，提交拼成 YYYY-MM-DD HH:mm');
     check(activityListLogicSignup.indexOf('const signupClosed = ui.isSignupClosed(row.deadline)') >= 0
         && activityListLogicSignup.indexOf("statusText: signupClosed ? '已截止'") >= 0
         && activityListViewSignup.indexOf('class="signup-closed-stamp"') >= 0
