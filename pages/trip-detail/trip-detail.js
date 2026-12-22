@@ -288,11 +288,13 @@ Page({
         // 在线支付是否真正可用：活动标记 online 且任一支付通道就绪（优先普通支付）。
         const onlineEnabled = raw.payment_method === 'online' && !!payChannel;
         const degraded = raw.payment_method === 'online' && !payChannel;
+        // 报名截止：deadline 严格早于今天才算截止，截止当天仍可报名。
+        // 状态标签与水印印章同口径，过期后不再显示「报名中」。
+        const signupClosed = ui.isSignupClosed(raw.deadline);
         const trip = Object.assign({}, raw, {
-            statusText: ui.statusLabel(raw.status),
-            isOpen: raw.status === 'open',
-            // 报名截止水印：deadline 严格早于今天才算截止，截止当天仍可报名。
-            signupClosed: ui.isSignupClosed(raw.deadline),
+            statusText: signupClosed ? '已截止' : ui.statusLabel(raw.status),
+            isOpen: raw.status === 'open' && !signupClosed,
+            signupClosed: signupClosed,
             deadlineText: raw.deadline || '未设置',
             feeNoteText: raw.fee_note || '详见活动说明',
             itineraryText: raw.itinerary || '发起人未填写',

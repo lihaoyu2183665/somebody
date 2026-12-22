@@ -1204,7 +1204,7 @@ assert.deepStrictEqual(
     cardListPages.forEach(([base]) => {
         const js = fs.readFileSync(path.join(root, base + '.js'), 'utf8');
         const view = fs.readFileSync(path.join(root, base + '.wxml'), 'utf8');
-        check(js.indexOf('statusTone: ui.statusTone(row.status)') >= 0
+        check(js.indexOf('ui.statusTone(row.status)') >= 0
             && view.indexOf('status-tag status-tag--{{item.statusTone}}') >= 0,
             base + ' renders unified status tag with semantic tone');
     });
@@ -2416,12 +2416,14 @@ assert.deepStrictEqual(
     check(tripEditViewSignup.indexOf('bindchange="onDeadline"') >= 0
         && tripEditViewSignup.indexOf('报名截止') >= 0,
         '编辑页：报名截止日期字段保留原位置（时间·地点·出行区块）');
-    check(activityListLogicSignup.indexOf('signupClosed: ui.isSignupClosed(row.deadline)') >= 0
+    check(activityListLogicSignup.indexOf('const signupClosed = ui.isSignupClosed(row.deadline)') >= 0
+        && activityListLogicSignup.indexOf("statusText: signupClosed ? '已截止'") >= 0
         && activityListViewSignup.indexOf('class="signup-closed-stamp"') >= 0
         && activityListViewSignup.indexOf('{{item.signupClosed}}') >= 0
         && activityListViewSignup.indexOf('<text>已截止</text><text>报名</text>') >= 0,
         '活动列表卡片：到期时右上角显示「已截止报名」水印');
-    check(tripDetailLogicSignup.indexOf('signupClosed: ui.isSignupClosed(raw.deadline)') >= 0
+    check(tripDetailLogicSignup.indexOf('const signupClosed = ui.isSignupClosed(raw.deadline)') >= 0
+        && tripDetailLogicSignup.indexOf("statusText: signupClosed ? '已截止'") >= 0
         && tripDetailViewSignup.indexOf('class="signup-closed-stamp"') >= 0
         && tripDetailViewSignup.indexOf('{{trip.signupClosed}}') >= 0
         && tripDetailViewSignup.indexOf('<text>已截止</text><text>报名</text>') >= 0,

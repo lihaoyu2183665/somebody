@@ -66,12 +66,14 @@ Page({
                 .filter(value => Number.isFinite(value));
             const lowest = prices.length > 0 ? Math.min.apply(null, prices) : null;
             const degraded = false;
+            // 报名截止：deadline 严格早于今天才算截止，截止当天仍可报名。
+            // 状态标签与水印印章保持同口径，避免过期卡片仍显示「报名中」自相矛盾。
+            const signupClosed = ui.isSignupClosed(row.deadline);
             return Object.assign({}, row, {
-                statusText: ui.statusLabel(row.status),
-                statusTone: ui.statusTone(row.status),
-                isOpen: row.status === 'open',
-                // 报名截止水印：deadline 严格早于今天才算截止，截止当天仍可报名。
-                signupClosed: ui.isSignupClosed(row.deadline),
+                statusText: signupClosed ? '已截止' : ui.statusLabel(row.status),
+                statusTone: signupClosed ? 'muted' : ui.statusTone(row.status),
+                isOpen: row.status === 'open' && !signupClosed,
+                signupClosed: signupClosed,
                 resortText: row.resort || '待定',
                 priceText: lowest === null ? '价格待定' : `¥${ui.money(lowest)}`,
                 paymentText: payment.methodLabel(row.payment_method, degraded),
