@@ -2430,10 +2430,10 @@ assert.deepStrictEqual(
         && appStyleSignup.indexOf('.card-stampable .card-head { padding-right: 96rpx; }') >= 0
         && appStyleSignup.indexOf('.signup-closed-stamp') >= 0
         && appStyleSignup.indexOf('border-radius: 50%') >= 0
-        && appStyleSignup.indexOf('background: #B23A32') >= 0
+        && appStyleSignup.indexOf('background: rgba(108, 117, 125, 0.55)') >= 0
         && appStyleSignup.indexOf('pointer-events: none') >= 0
         && appStyleSignup.indexOf('transform: rotate(-12deg)') >= 0,
-        '水印样式：不透明圆形红章，状态标签左移让位不遮挡，不拦截点击');
+        '水印样式：灰色半透明圆形印章，状态标签左移让位不遮挡，不拦截点击');
     const closedGuardCount = tripDetailLogicSignup.split('if (this.data.trip && this.data.trip.signupClosed)').length - 1;
     check(tripDetailViewSignup.indexOf('wx:if="{{trip.signupClosed}}" disabled>报名已截止') >= 0
         && closedGuardCount >= 2,
