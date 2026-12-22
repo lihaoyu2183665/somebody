@@ -10,7 +10,7 @@
 
     <view wx:else>
         <view class="card card-stampable">
-            <view class="signup-closed-stamp" wx:if="{{trip.signupClosed}}">已截止报名</view>
+            <view class="signup-closed-stamp" wx:if="{{trip.signupClosed}}"><text>已截止</text><text>报名</text></view>
             <view class="card-head">
                 <text class="card-title">{{trip.title}}</text>
                 <text class="tag-official" wx:if="{{trip.isOpen}}">报名中</text>

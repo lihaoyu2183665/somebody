@@ -2419,18 +2419,21 @@ assert.deepStrictEqual(
     check(activityListLogicSignup.indexOf('signupClosed: ui.isSignupClosed(row.deadline)') >= 0
         && activityListViewSignup.indexOf('class="signup-closed-stamp"') >= 0
         && activityListViewSignup.indexOf('{{item.signupClosed}}') >= 0
-        && activityListViewSignup.indexOf('已截止报名') >= 0,
+        && activityListViewSignup.indexOf('<text>已截止</text><text>报名</text>') >= 0,
         '活动列表卡片：到期时右上角显示「已截止报名」水印');
     check(tripDetailLogicSignup.indexOf('signupClosed: ui.isSignupClosed(raw.deadline)') >= 0
         && tripDetailViewSignup.indexOf('class="signup-closed-stamp"') >= 0
         && tripDetailViewSignup.indexOf('{{trip.signupClosed}}') >= 0
-        && tripDetailViewSignup.indexOf('已截止报名') >= 0,
+        && tripDetailViewSignup.indexOf('<text>已截止</text><text>报名</text>') >= 0,
         '活动详情页：到期时右上角显示「已截止报名」水印');
     check(appStyleSignup.indexOf('.card-stampable { position: relative') >= 0
+        && appStyleSignup.indexOf('.card-stampable .card-head { padding-right: 96rpx; }') >= 0
         && appStyleSignup.indexOf('.signup-closed-stamp') >= 0
+        && appStyleSignup.indexOf('border-radius: 50%') >= 0
+        && appStyleSignup.indexOf('background: #B23A32') >= 0
         && appStyleSignup.indexOf('pointer-events: none') >= 0
-        && appStyleSignup.indexOf('transform: rotate(38deg)') >= 0,
-        '水印样式：卡片内斜向印章、半透明红边、不拦截点击');
+        && appStyleSignup.indexOf('transform: rotate(-12deg)') >= 0,
+        '水印样式：不透明圆形红章，状态标签左移让位不遮挡，不拦截点击');
 
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像同步会员资料、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、退款审核闭环、合规断言`);
 })().catch(error => {
