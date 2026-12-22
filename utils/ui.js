@@ -105,6 +105,15 @@ function isSignupClosed(deadline) {
     return String(deadline).slice(0, 10) < today();
 }
 
+// 滑雪搭子报名截止：出发日期已过 或 拼车人数已满，任一满足即截止（与活动模块印章/状态同口径）。
+// depart_time 为「YYYY-MM-DD HH:mm」日期串，沿用日期字典序比较；seats<=0 视为不限人数。
+function isCarpoolClosed(departTime, enrolled, seats) {
+    if (isSignupClosed(departTime)) return true;
+    const cap = Number(seats) || 0;
+    const n = Number(enrolled) || 0;
+    return cap > 0 && n >= cap;
+}
+
 // 活动卡片人数进度：与详情页 enrollment 同口径（enrolled 已报名、capacity 总名额）。
 // capacity<=0 视为不限：不画进度条，文案显示「已报名 X 人 · 名额不限」。
 // 有限名额：百分比封顶 100，文案「X / Y 人」；满员时 tone=coral 让进度条转为暖色强调。
@@ -341,6 +350,7 @@ module.exports = {
     statusTone,
     enrollmentProgress,
     isSignupClosed,
+    isCarpoolClosed,
     reviewLabel,
     memberStatusLabel,
     roleLabel,

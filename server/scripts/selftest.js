@@ -1113,5 +1113,15 @@ check(contactsRoute.indexOf('display_name, avatar, active_frame') >= 0
 check(read('../utils/api.js').indexOf("request('/api/contacts')") >= 0,
     'client api exposes contacts()');
 
+// 滑雪搭子报名截止：出发日期已过或拼满人数，服务端加入接口兜底拒绝（防绕过前端）。
+check(carpoolRouteSrc.indexOf("status, depart_time, seats FROM carpool_posts") >= 0
+    && carpoolRouteSrc.indexOf("Date.now() + 8 * 3600 * 1000") >= 0
+    && carpoolRouteSrc.indexOf("String(post.depart_time).slice(0, 10) < today") >= 0,
+    '滑雪搭子加入：服务端按北京时间校验出发日期，过期拒绝报名');
+check(carpoolRouteSrc.indexOf('SUM(GREATEST(1, COALESCE(seats, 0)))') >= 0
+    && carpoolRouteSrc.indexOf('enrolled >= seats') >= 0
+    && carpoolRouteSrc.indexOf('拼车人数已满') >= 0,
+    '滑雪搭子加入：服务端统计已报名人数，拼满后拒绝报名');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

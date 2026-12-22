@@ -109,10 +109,13 @@ Page({
         const canSeeRoster = isAdmin || isHost;
         const canJoin = !isHost && !isAdmin;
         const joined = !mineResult.error && !!(mineResult.data && mineResult.data.length);
+        // 滑雪搭子截止：出发日期已过或拼满人数，状态标签与印章同口径。
+        const signupClosed = ui.isCarpoolClosed(raw.depart_time, raw.enrolled, raw.seats);
         const post = Object.assign({}, raw, {
             kindText: ui.kindLabel(raw.kind),
-            statusText: ui.statusLabel(raw.status),
-            isOpen: raw.status === 'open',
+            statusText: signupClosed ? '已截止' : ui.statusLabel(raw.status),
+            isOpen: raw.status === 'open' && !signupClosed,
+            signupClosed: signupClosed,
             returnPlaceText: raw.return_place || '同出发地',
             resortText: raw.resort || '待定',
             feeRuleText: raw.fee_rule || '费用面议',
@@ -155,6 +158,10 @@ Page({
         if (!(await guard.requireAction())) return;
         if (this.data.joined) {
             ui.toast('你已经报名过了');
+            return;
+        }
+        if (this.data.post && this.data.post.signupClosed) {
+            ui.toast('报名已截止');
             return;
         }
         if (!this.data.post || !this.data.post.isOpen) {

@@ -25,10 +25,23 @@ router.post('/:id/join', requireActive, async (req, res) => {
         const postId = Number(req.params.id);
         if (!postId) return res.json(fail('信息不存在'));
         const [posts] = await pool.execute(
-            'SELECT id, owner_id, status FROM carpool_posts WHERE id = ? LIMIT 1', [postId]);
+            'SELECT id, owner_id, status, depart_time, seats FROM carpool_posts WHERE id = ? LIMIT 1', [postId]);
         const post = posts[0];
         if (!post) return res.json(fail('信息不存在'));
         if (post.status !== 'open') return res.json(fail('这条信息已停止报名'));
+        // 报名截止：出发日期已过（按北京时间，与前端同口径）或拼车人数已满，不再接受报名。
+        const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+        if (post.depart_time && String(post.depart_time).slice(0, 10) < today) {
+            return res.json(fail('报名已截止'));
+        }
+        const seats = Number(post.seats) || 0;
+        if (seats > 0) {
+            const [counts] = await pool.execute(
+                'SELECT COALESCE(SUM(GREATEST(1, COALESCE(seats, 0))),0) AS n FROM carpool_signups WHERE post_id = ?',
+                [postId]);
+            const enrolled = Number(counts[0] && counts[0].n) || 0;
+            if (enrolled >= seats) return res.json(fail('拼车人数已满，报名已截止'));
+        }
         const openid = req.openid;
         if (post.owner_id === openid) return res.json(fail('不能报名自己发起的信息'));
         const [dup] = await pool.execute(

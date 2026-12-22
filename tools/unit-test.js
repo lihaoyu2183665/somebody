@@ -2440,6 +2440,28 @@ assert.deepStrictEqual(
     check(tripDetailViewSignup.indexOf('wx:if="{{trip.signupClosed}}" disabled>报名已截止') >= 0
         && closedGuardCount >= 2,
         '报名截止门禁：过期活动底部按钮禁用，提交与风险确认双重拦截');
+    // 滑雪搭子截止：出发日期已过或拼满人数，列表/详情印章与状态标签同口径，加入按钮禁用。
+    const carpoolClosedUtil = fs.readFileSync(path.join(root, 'utils/ui.js'), 'utf8');
+    const homeJsCarpool = fs.readFileSync(path.join(root, 'pages/index/index.js'), 'utf8');
+    const homeViewCarpool = fs.readFileSync(path.join(root, 'pages/index/index.wxml'), 'utf8');
+    const carpoolCloseJs = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.js'), 'utf8');
+    const carpoolCloseView = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.wxml'), 'utf8');
+    check(carpoolClosedUtil.indexOf('function isCarpoolClosed(departTime, enrolled, seats)') >= 0
+        && carpoolClosedUtil.indexOf('isCarpoolClosed,') >= 0
+        && typeof ui.isCarpoolClosed === 'function'
+        && ui.isCarpoolClosed('2020-01-01 08:00', 1, 2) === true
+        && ui.isCarpoolClosed('2099-01-01 08:00', 2, 2) === true
+        && ui.isCarpoolClosed('2099-01-01 08:00', 1, 2) === false,
+        '滑雪搭子截止判定：出发日期已过或拼满人数即截止，未截止仍可加入');
+    check(homeJsCarpool.indexOf('const signupClosed = ui.isCarpoolClosed(row.depart_time, row.enrolled, row.seats)') >= 0
+        && homeViewCarpool.indexOf('class="card card-stampable" wx:for="{{list}}"') >= 0
+        && homeViewCarpool.indexOf('wx:if="{{item.signupClosed}}"') >= 0,
+        '滑雪搭子列表：截止时盖「已截止报名」印章，状态标签同步灰色已截止');
+    check(carpoolCloseJs.indexOf('const signupClosed = ui.isCarpoolClosed(raw.depart_time, raw.enrolled, raw.seats)') >= 0
+        && carpoolCloseJs.indexOf("this.data.post.signupClosed") >= 0
+        && carpoolCloseView.indexOf('wx:if="{{post.signupClosed}}" disabled>报名已截止') >= 0
+        && carpoolCloseView.indexOf('wx:if="{{post.signupClosed}}"') >= 0,
+        '滑雪搭子详情：截止时印章+状态统一，加入按钮禁用且 onJoin 二次拦截');
 
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像同步会员资料、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、退款审核闭环、合规断言`);
 })().catch(error => {

@@ -9,7 +9,8 @@
     </view>
 
     <view wx:else>
-        <view class="card">
+        <view class="card card-stampable">
+            <view class="signup-closed-stamp" wx:if="{{post.signupClosed}}"><text>已截止</text><text>报名</text></view>
             <view class="card-head">
                 <text class="card-title">{{post.title}}</text>
                 <text class="chip chip-muted">{{post.statusText}}</text>
@@ -96,7 +97,8 @@
             <view class="card">
                 <text class="card-desc">点击下面按钮即用自己的会员档案（昵称、性别、联系方式）报名，报名人员仅发起人与俱乐部管理员可见。</text>
                 <view class="btn-row">
-                    <button class="btn btn-primary" wx:if="{{post.isOpen && !joined}}" loading="{{joining}}" disabled="{{joining}}" bindtap="onJoin">加入</button>
+                    <button class="btn btn-neutral" wx:if="{{post.signupClosed}}" disabled>报名已截止</button>
+                    <button class="btn btn-primary" wx:elif="{{post.isOpen && !joined}}" loading="{{joining}}" disabled="{{joining}}" bindtap="onJoin">加入</button>
                     <button class="btn btn-neutral" wx:elif="{{joined}}" disabled>已加入</button>
                     <button class="btn btn-neutral" wx:else disabled>报名已结束</button>
                 </view>
