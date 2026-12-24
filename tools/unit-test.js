@@ -2662,11 +2662,24 @@ assert.deepStrictEqual(
         && appSrcAvatar.indexOf('wx.previewImage({ current: full, urls: [full] })') >= 0
         && gearLogicAvatar.indexOf('onOwnerAvatarTap(event)') >= 0
         && tripLogicAvatar.indexOf('this.onPreviewAvatar({ currentTarget: { dataset: { url: item.photoUrl } } })') >= 0
-        && uncoveredAvatars.length === 3
+        && uncoveredAvatars.length === 4
         && uncoveredAvatars.every(line => line.indexOf('wx:elif="{{item.photoUrl}}"') >= 0
             || line.indexOf('wx:if="{{item.photoUrl}}" class="avatar-photo"') >= 0
-            || line.indexOf('src="{{item.image}}"') >= 0),
+            || line.indexOf('src="{{item.image}}"') >= 0
+            || line.indexOf('src="{{post.ownerPhotoUrl}}"') >= 0),
         '全站头像点击大图：全局注入预览并优先高清档，管理员保留实名资料弹窗、资料页头像可放大');
+
+    const carpoolPublisherLogic = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.js'), 'utf8');
+    const carpoolPublisherView = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.wxml'), 'utf8');
+    check(carpoolPublisherView.indexOf('class="owner-inline owner-inline-tappable" catchtap="onOwnerTap"') >= 0
+        && carpoolPublisherView.indexOf('wx:if="{{isAdmin}}">查看详情 ›') >= 0
+        && carpoolPublisherView.indexOf('data-url="{{detailPerson.avatarPhotoUrl}}" catchtap="onPreviewAvatar"') >= 0
+        && carpoolPublisherLogic.indexOf('onOwnerTap() {') >= 0
+        && carpoolPublisherLogic.indexOf('this.onPreviewAvatar({ currentTarget: { dataset: { url: post.ownerPhotoUrl || \'\' } } })') >= 0
+        && carpoolPublisherLogic.indexOf('async onOpenOwner()') >= 0
+        && carpoolPublisherLogic.indexOf("filters: [{ column: 'owner_id', method: 'eq', value: post.owner_id }]") >= 0
+        && carpoolPublisherLogic.indexOf('lines: person.detailLines(fullPerson, true)') >= 0,
+        '搭子发布者点击：正式用户只显示头像大图，管理员查看完整资料且资料弹窗内点头像放大');
 
     global.Page = savedPage;
     global.App = savedApp;

@@ -13,6 +13,14 @@ function createdText(value) {
     return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+function fullTimeText(value) {
+    if (!value) return '';
+    const date = new Date(value);
+    if (isNaN(date.getTime())) return '';
+    const pad = number => (number < 10 ? `0${number}` : `${number}`);
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 function genderText(gender) {
     return gender === 'male' ? '男' : gender === 'female' ? '女' : '未填写';
 }
@@ -201,6 +209,81 @@ Page({
         ui.success('举报已提交，管理员会尽快核实');
     },
 
+    // 发布者行：正式会员点击只看头像大图；管理员点击打开完整会员资料。
+    onOwnerTap() {
+        const post = this.data.post;
+        if (!post) return;
+        if (!this.data.isAdmin) {
+            this.onPreviewAvatar({ currentTarget: { dataset: { url: post.ownerPhotoUrl || '' } } });
+            return;
+        }
+        this.onOpenOwner();
+    },
+
+    // 管理员查看发布者详细资料；弹窗内头像可点击看大图。
+    async onOpenOwner() {
+        const post = this.data.post;
+        if (!post || !post.owner_id) return;
+        this.setData({
+            detailPerson: {
+                title: '发布者详细资料',
+                hint: '正在加载会员资料…',
+                lines: [],
+            },
+        });
+        const result = await api.list('members', {
+            filters: [{ column: 'owner_id', method: 'eq', value: post.owner_id }],
+            limit: 1,
+        });
+        if (result.error || !result.data || !result.data.length) {
+            this.setData({
+                detailPerson: {
+                    title: '发布者详细资料',
+                    hint: '俱乐部管理员可查看完整资料与实名信息',
+                    lines: [{ key: '提示', value: '未找到该发布者的会员档案，或无权查看。', color: '#374D62' }],
+                },
+            });
+            return;
+        }
+        const member = result.data[0];
+        const name = member.display_name || member.owner_name || post.ownerText || '雪友';
+        const avatar = await avatarUtil.resolve(member.avatar, name);
+        const roleText = ui.roleLabel(member.role);
+        const statusText = ui.memberStatusLabel(member.status);
+        const fullPerson = {
+            name: member.real_name || '未填写',
+            nickname: name,
+            genderText: profile.genderLabel(member.gender),
+            idCardText: profile.normalizeIdCard(member.id_card_no) || '未填写',
+            idCardSource: member.id_card_no ? '会员档案' : '未填写',
+            phone: member.phone || '未填写',
+            roleText,
+            roleColor: ui.roleColor(member.role, member.status),
+            level: ui.levelLabel(member.snow_level),
+            hasProfile: true,
+            extraLines: [
+                person.line('微信昵称', member.owner_name || '未填写'),
+                person.line('审核状态', statusText),
+                person.line('注册时间', fullTimeText(member.created_at) || '未记录'),
+                person.line('审核意见', member.review_note || '无'),
+            ],
+        };
+        this.setData({
+            detailPerson: {
+                title: `发布者详细资料 · ${name}`,
+                hint: '俱乐部管理员可查看完整资料与实名信息；点击头像查看大图',
+                displayName: name,
+                roleText,
+                statusText,
+                avatarPhotoUrl: avatar.photoUrl || '',
+                avatarClass: avatar.className || '',
+                glyph: avatar.glyph || '雪',
+                frameClass: avatarUtil.frameClass(member.active_frame),
+                lines: person.detailLines(fullPerson, true),
+            },
+        });
+    },
+
     // 头像墙点头像：发起人看三要素（昵称/性别/联系方式）；管理员以上看完整会员档案。
     onOpenWallAvatar(event) {
         const key = event.currentTarget.dataset.key;
@@ -224,7 +307,14 @@ Page({
             this.setData({
                 detailPerson: {
                     title: `报名人 · ${item.nickname}`,
-                    hint: '俱乐部管理员可查看完整资料与实名信息',
+                    hint: '俱乐部管理员可查看完整资料与实名信息；点击头像查看大图',
+                    displayName: item.fullNickname,
+                    roleText: ui.roleLabel(fp.role),
+                    statusText: '',
+                    avatarPhotoUrl: item.photoUrl,
+                    avatarClass: item.avatarClass,
+                    glyph: item.glyph,
+                    frameClass: item.frameClass,
                     lines: person.detailLines(fullPerson, true),
                 },
             });
@@ -235,6 +325,11 @@ Page({
             detailPerson: {
                 title: `报名人 · ${item.nickname}`,
                 hint: '发起人可查看报名人的昵称、性别与联系方式',
+                displayName: item.fullNickname,
+                avatarPhotoUrl: item.photoUrl,
+                avatarClass: item.avatarClass,
+                glyph: item.glyph,
+                frameClass: item.frameClass,
                 lines: [
                     { key: '昵称', value: item.fullNickname, color: '#374D62' },
                     { key: '性别', value: item.genderText, color: '#374D62' },

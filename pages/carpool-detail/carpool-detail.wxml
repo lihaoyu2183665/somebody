@@ -71,14 +71,15 @@
                 <text class="info-value">{{post.contactText}}</text>
             </view>
             <view class="card-foot">
-                <view class="owner-inline">
+                <view class="owner-inline owner-inline-tappable" catchtap="onOwnerTap">
                     <view class="avatar-frame card-owner-frame {{post.ownerFrameClass}}">
                         <view class="avatar card-owner-avatar {{post.ownerAvatarClass}}">
-                            <image wx:if="{{post.ownerPhotoUrl}}" class="avatar-photo" src="{{post.ownerPhotoUrl}}" data-url="{{post.ownerPhotoUrl}}" catchtap="onPreviewAvatar" mode="aspectFill" />
+                            <image wx:if="{{post.ownerPhotoUrl}}" class="avatar-photo" src="{{post.ownerPhotoUrl}}" mode="aspectFill" />
                             <text wx:else>{{post.ownerGlyph}}</text>
                         </view>
                     </view>
                     <text class="muted card-owner-name">{{post.ownerText}} 发起</text>
+                    <text class="owner-admin-hint" wx:if="{{isAdmin}}">查看详情 ›</text>
                 </view>
                 <text class="muted">{{post.createdText}}</text>
             </view>
@@ -160,6 +161,18 @@
             <text class="person-panel-close" bindtap="onClosePerson">✕</text>
         </view>
         <text class="person-panel-hint">{{detailPerson.hint}}</text>
+        <view class="owner-detail-head" wx:if="{{detailPerson.displayName}}">
+            <view class="avatar-frame owner-frame {{detailPerson.frameClass}}">
+                <view class="avatar owner-avatar {{detailPerson.avatarClass}}">
+                    <image wx:if="{{detailPerson.avatarPhotoUrl}}" class="avatar-photo" src="{{detailPerson.avatarPhotoUrl}}" data-url="{{detailPerson.avatarPhotoUrl}}" catchtap="onPreviewAvatar" mode="aspectFill" />
+                    <text wx:else>{{detailPerson.glyph}}</text>
+                </view>
+            </view>
+            <view class="owner-detail-name">
+                <text class="contact-name">{{detailPerson.displayName}}</text>
+                <text class="contact-wechat" wx:if="{{detailPerson.roleText}}">{{detailPerson.roleText}}{{detailPerson.statusText ? ' · ' + detailPerson.statusText : ''}}</text>
+            </view>
+        </view>
         <view class="person-panel-body">
             <view class="detail-line" wx:for="{{detailPerson.lines}}" wx:key="key">
                 <text class="detail-key">{{item.key}}</text>
