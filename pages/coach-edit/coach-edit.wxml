@@ -57,6 +57,21 @@
             <textarea class="form-textarea" value="{{bio}}" bindinput="onBioInput" placeholder="教学风格、课程安排、适合人群" />
         </view>
         <view class="form-item">
+            <text class="form-label">简介图片</text>
+            <view class="image-grid">
+                <view class="image-box" wx:for="{{bioImages}}" wx:key="key">
+                    <image src="{{item.url}}" data-index="{{index}}" catchtap="onPreviewBioImage" mode="aspectFill" />
+                    <view class="image-del" data-index="{{index}}" bindtap="onRemoveBioImage">×</view>
+                </view>
+                <view class="image-add" wx:if="{{bioImages.length < 6 && !compressing}}" bindtap="onChooseBioImage">
+                    <text class="image-add-plus">＋</text>
+                    <text>添加图片</text>
+                </view>
+            </view>
+            <text class="form-hint" wx:if="{{compressing}}">正在压缩图片，请稍候…</text>
+            <text class="form-hint" wx:else>最多 6 张，展示在教练简介下方，点图可看大图。</text>
+        </view>
+        <view class="form-item">
             <text class="form-label">联系方式</text>
             <view class="contact-row">
                 <picker mode="selector" range="{{contactTypeLabels}}" value="{{contactTypeIndex}}" bindchange="onContactTypeChange">

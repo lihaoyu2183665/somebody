@@ -1134,5 +1134,22 @@ check(carpoolRouteSrc.indexOf('SUM(GREATEST(1, COALESCE(seats, 0)))') >= 0
     && carpoolRouteSrc.indexOf('拼车人数已满') >= 0,
     '滑雪搭子加入：服务端统计已报名人数，拼满后拒绝报名');
 
+// 教练简介图片：init.sql 与幂等迁移脚本均含 bio_images，前端编辑/详情支持上传与预览。
+const coachEditJs = read('../pages/coach-edit/coach-edit.js');
+const coachEditView = read('../pages/coach-edit/coach-edit.wxml');
+const coachDetailJs = read('../pages/coach-detail/coach-detail.js');
+const coachDetailView = read('../pages/coach-detail/coach-detail.wxml');
+const coachMigrateSrc = read('scripts/ensure-coach-bio-images.js');
+check(initSqlSrc.indexOf('bio_images     TEXT         NULL') >= 0
+    && coachMigrateSrc.indexOf('ALTER TABLE coaches ADD COLUMN bio_images TEXT NULL') >= 0
+    && coachMigrateSrc.indexOf('information_schema.columns') >= 0
+    && coachEditJs.indexOf('bio_images: ui.stringifyImages(bioPaths)') >= 0
+    && coachEditJs.indexOf('api.uploadImages(pending.map(item => item.tempPath))') >= 0
+    && coachEditView.indexOf('catchtap="onPreviewBioImage"') >= 0
+    && coachDetailJs.indexOf('ui.parseImages(raw.bio_images)') >= 0
+    && coachDetailJs.indexOf('ui.previewImages(this.data.bioPreviewUrls') >= 0
+    && coachDetailView.indexOf('catchtap="onPreviewBioImage"') >= 0,
+    '教练简介图片：表结构含 bio_images 且幂等补列，编辑页可上传预览、详情页展示并点开大图');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

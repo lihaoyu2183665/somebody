@@ -2605,6 +2605,24 @@ assert.deepStrictEqual(
     check(registeredPages[registeredPages.length - 1].onShareAppMessage().title === '自定义'
         && registeredPages[registeredPages.length - 1].onShareTimeline().title === '自定义朋友圈',
         '转发内容：页面自定义 onShareAppMessage / onShareTimeline 均不被覆盖');
+    // 教练简介图片：编辑页选图压缩上传与删除预览，详情页展示并支持点开大图。
+    const bioCoachEditJs = fs.readFileSync(path.join(root, 'pages/coach-edit/coach-edit.js'), 'utf8');
+    const bioCoachEditView = fs.readFileSync(path.join(root, 'pages/coach-edit/coach-edit.wxml'), 'utf8');
+    const bioCoachDetailJs = fs.readFileSync(path.join(root, 'pages/coach-detail/coach-detail.js'), 'utf8');
+    const bioCoachDetailView = fs.readFileSync(path.join(root, 'pages/coach-detail/coach-detail.wxml'), 'utf8');
+    const bioImageUtilSrc = fs.readFileSync(path.join(root, 'utils/image.js'), 'utf8');
+    check(bioImageUtilSrc.indexOf('function chooseImages(count)') >= 0
+        && bioCoachEditJs.indexOf('utils/image') >= 0
+        && bioCoachEditJs.indexOf('async onChooseBioImage()') >= 0
+        && bioCoachEditJs.indexOf('bio_images: ui.stringifyImages(bioPaths)') >= 0
+        && bioCoachEditJs.indexOf('onRemoveBioImage(event)') >= 0
+        && bioCoachEditView.indexOf('bindtap="onChooseBioImage"') >= 0
+        && bioCoachEditView.indexOf('catchtap="onPreviewBioImage"') >= 0
+        && bioCoachDetailJs.indexOf('const bioPaths = ui.parseImages(raw.bio_images)') >= 0
+        && bioCoachDetailJs.indexOf('ui.previewImages(this.data.bioPreviewUrls') >= 0
+        && bioCoachDetailView.indexOf('catchtap="onPreviewBioImage"') >= 0,
+        '教练简介图片：编辑页支持选图压缩上传与删除预览，详情页展示并可点开大图');
+
     global.Page = savedPage;
     global.App = savedApp;
     check(fs.readFileSync(path.join(root, 'utils/guard.js'), 'utf8').indexOf('onShare') < 0

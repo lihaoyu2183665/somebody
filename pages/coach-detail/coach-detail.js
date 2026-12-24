@@ -20,6 +20,8 @@ Page({
         loading: true,
         error: '',
         coach: null,
+        bioImages: [],
+        bioPreviewUrls: [],
         slots: [],
         bookings: [],
         myBookings: [],
@@ -61,6 +63,11 @@ Page({
         this.setData({ id: Number(options.id) || null });
     },
 
+    // 点击教练简介图片打开全屏大图预览，支持左右切换。
+    onPreviewBioImage(event) {
+        ui.previewImages(this.data.bioPreviewUrls, Number(event.currentTarget.dataset.index) || 0);
+    },
+
     onShow() {
         this.load();
     },
@@ -74,7 +81,7 @@ Page({
         this.setData({ loading: true, error: '' });
         const access = await guard.access();
         if (!access.canView) {
-            this.setData({ loading: false, gate: access.gate, list: [], coach: null, slots: [], bookings: [], myBookings: [] });
+            this.setData({ loading: false, gate: access.gate, list: [], coach: null, bioImages: [], bioPreviewUrls: [], slots: [], bookings: [], myBookings: [] });
             return;
         }
         this.setData({ gate: null });
@@ -100,8 +107,14 @@ Page({
                 capacityText: Number(row.capacity) > 0 ? `${row.capacity} 人` : '不限',
             }));
         const bookings = (bookingResult.error ? [] : bookingResult.data).map(decorateBooking);
+        const bioPaths = ui.parseImages(raw.bio_images);
+        const bioSigned = await api.signedUrlsWithThumb(bioPaths);
+        const bioImages = bioSigned.map(s => s.thumb || s.hd || s.url).filter(Boolean);
+        const bioPreviewUrls = bioSigned.map(s => s.hd || s.url).filter(Boolean);
         const patch = {
             loading: false,
+            bioImages,
+            bioPreviewUrls,
             coach: Object.assign({}, raw, {
                 avatarUrl: avatarInfo.photoUrl,
                 avatarClass: avatarInfo.className,

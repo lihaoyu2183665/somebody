@@ -49,6 +49,11 @@
             <view class="divider"></view>
             <text class="form-label">教练简介</text>
             <text class="info-value">{{coach.bioText}}</text>
+            <view class="image-grid" wx:if="{{bioImages.length > 0}}">
+                <view class="image-box" wx:for="{{bioImages}}" wx:key="*this">
+                    <image src="{{item}}" data-index="{{index}}" catchtap="onPreviewBioImage" mode="aspectFill" />
+                </view>
+            </view>
         </view>
 
         <block wx:if="{{canManage}}">

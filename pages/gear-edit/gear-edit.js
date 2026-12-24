@@ -15,28 +15,6 @@ const STATUSES = [
 
 let imageSeed = 0;
 
-function chooseImages(count) {
-    return new Promise(resolve => {
-        if (wx.chooseMedia) {
-            wx.chooseMedia({
-                count,
-                mediaType: ['image'],
-                sourceType: ['album', 'camera'],
-                success: result => resolve((result.tempFiles || []).map(file => file.tempFilePath)),
-                fail: () => resolve([]),
-            });
-        } else if (wx.chooseImage) {
-            wx.chooseImage({
-                count,
-                success: result => resolve(result.tempFilePaths || []),
-                fail: () => resolve([]),
-            });
-        } else {
-            resolve([]);
-        }
-    });
-}
-
 Page({
     data: {
         id: null,
@@ -125,7 +103,7 @@ Page({
             ui.toast('最多上传 6 张图片');
             return;
         }
-        const temps = await chooseImages(remain);
+        const temps = await image.chooseImages(remain);
         if (temps.length === 0) return;
         this.setData({ compressing: true });
         // 选图后立即压缩到 480p：预览与最终上传都用压缩后的临时文件，避免大图上传。

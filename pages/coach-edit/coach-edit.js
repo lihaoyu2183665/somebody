@@ -2,6 +2,9 @@ const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const avatarUtil = require('../../utils/avatar');
+const image = require('../../utils/image');
+
+let imageSeed = 0;
 
 const STATUSES = [
     { value: 'active', label: '可预约' },
@@ -28,6 +31,9 @@ Page({
         resort: '',
         specialties: '',
         bio: '',
+        bioImages: [],
+        removedBioPaths: [],
+        compressing: false,
         contact: '',
         contactTypeIndex: 0,
         contactTypeLabels: ui.CONTACT_TYPES.map(item => item.label),
@@ -106,7 +112,14 @@ Page({
             const statusIndex = Math.max(0, STATUSES.findIndex(item => item.value === row.status));
             const contact = ui.parseContact(row.contact);
             const contactTypeIndex = Math.max(0, ui.CONTACT_TYPES.findIndex(item => item.value === contact.type));
+            const bioPaths = ui.parseImages(row.bio_images);
+            const bioUrls = await api.signedUrls(bioPaths);
             Object.assign(patch, {
+                bioImages: bioPaths.map((path, i) => {
+                    imageSeed += 1;
+                    return { key: `bi${imageSeed}`, path, tempPath: '', url: bioUrls[i] || '' };
+                }),
+                removedBioPaths: [],
                 contact: contact.value,
                 contactTypeIndex,
                 contactTypeText: ui.CONTACT_TYPES[contactTypeIndex].label,
@@ -137,6 +150,35 @@ Page({
     onResortInput(event) { this.setData({ resort: event.detail.value }); },
     onSpecialtiesInput(event) { this.setData({ specialties: event.detail.value }); },
     onBioInput(event) { this.setData({ bio: event.detail.value }); },
+    onPreviewBioImage(event) {
+        const urls = (this.data.bioImages || []).map(item => item.url);
+        ui.previewImages(urls, Number(event.currentTarget.dataset.index) || 0);
+    },
+    async onChooseBioImage() {
+        const remain = 6 - this.data.bioImages.length;
+        if (remain <= 0) {
+            ui.toast('简介最多上传 6 张图片');
+            return;
+        }
+        const temps = await image.chooseImages(remain);
+        if (temps.length === 0) return;
+        this.setData({ compressing: true });
+        const compressed = await image.compressAll(temps);
+        this.setData({ compressing: false });
+        const added = compressed.map(tempPath => {
+            imageSeed += 1;
+            return { key: `bi${imageSeed}`, path: '', tempPath, url: tempPath };
+        });
+        this.setData({ bioImages: this.data.bioImages.concat(added) });
+    },
+    onRemoveBioImage(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        const bioImages = this.data.bioImages.slice();
+        const removed = bioImages.splice(index, 1)[0];
+        const removedBioPaths = this.data.removedBioPaths.slice();
+        if (removed && removed.path) removedBioPaths.push(removed.path);
+        this.setData({ bioImages, removedBioPaths });
+    },
     onContactTypeChange(event) {
         const index = Number(event.detail.value);
         this.setData({ contactTypeIndex: index, contactTypeText: ui.CONTACT_TYPES[index].label });
@@ -178,6 +220,23 @@ Page({
             return;
         }
         this.setData({ submitting: true, error: '' });
+        const pending = (data.bioImages || []).filter(item => item.tempPath);
+        let uploaded = [];
+        if (pending.length > 0) {
+            const uploadResult = await api.uploadImages(pending.map(item => item.tempPath));
+            if (uploadResult.error) {
+                this.setData({ submitting: false, error: uploadResult.error.message });
+                return;
+            }
+            uploaded = uploadResult.data;
+        }
+        let cursor = 0;
+        const bioPaths = (data.bioImages || []).map(item => {
+            if (item.path) return item.path;
+            const path = uploaded[cursor] || '';
+            cursor += 1;
+            return path;
+        }).filter(Boolean);
         const payload = {
             name: data.name.trim(),
             title: data.title.trim(),
@@ -187,6 +246,7 @@ Page({
             specialties: data.specialties.trim(),
             price_per_hour: Number(data.price) || 0,
             bio: data.bio.trim(),
+            bio_images: ui.stringifyImages(bioPaths),
             contact: ui.formatContact(ui.CONTACT_TYPES[data.contactTypeIndex].value, data.contact),
             status: STATUSES[data.statusIndex].value,
         };
@@ -197,6 +257,9 @@ Page({
         if (result.error) {
             this.setData({ error: result.error.message });
             return;
+        }
+        for (const path of data.removedBioPaths || []) {
+            await api.removeImage(path);
         }
         ui.success('已提交审核，通过后展示');
         this.setData({ id: result.data.id });
@@ -269,6 +332,9 @@ Page({
         if (result.error) {
             ui.toast(result.error.message);
             return;
+        }
+        for (const item of this.data.bioImages || []) {
+            if (item.path) await api.removeImage(item.path);
         }
         ui.success('已删除');
         setTimeout(() => wx.navigateBack(), 700);

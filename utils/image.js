@@ -118,4 +118,27 @@ async function compressAll(paths) {
     return result;
 }
 
-module.exports = { MAX_EDGE, JPEG_QUALITY, fit480, compressTo480, compressAll };
+// 从相册或相机选图，返回临时文件路径数组；兼容新旧基础库。
+function chooseImages(count) {
+    return new Promise(resolve => {
+        if (wx.chooseMedia) {
+            wx.chooseMedia({
+                count,
+                mediaType: ['image'],
+                sourceType: ['album', 'camera'],
+                success: result => resolve((result.tempFiles || []).map(file => file.tempFilePath)),
+                fail: () => resolve([]),
+            });
+        } else if (wx.chooseImage) {
+            wx.chooseImage({
+                count,
+                success: result => resolve(result.tempFilePaths || []),
+                fail: () => resolve([]),
+            });
+        } else {
+            resolve([]);
+        }
+    });
+}
+
+module.exports = { MAX_EDGE, JPEG_QUALITY, fit480, compressTo480, compressAll, chooseImages };

@@ -132,6 +132,7 @@ CREATE TABLE IF NOT EXISTS coaches (
   specialties    TEXT         NULL,
   price_per_hour DECIMAL(12,2) NOT NULL DEFAULT 0,
   bio            TEXT         NULL,
+  bio_images     TEXT         NULL,
   contact        VARCHAR(255) NULL,
   status         VARCHAR(32)  NOT NULL DEFAULT 'active',
   created_at     DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
