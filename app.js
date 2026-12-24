@@ -1,8 +1,9 @@
 const { cloud } = require('./utils/cloud');
 
-// 全站页面转发能力：劫持全局 Page，为未定义 onShareAppMessage 的页面注入默认分享回调。
+// 全站页面转发能力：劫持全局 Page，为未定义 onShareAppMessage / onShareTimeline 的页面注入默认分享回调。
 // 内联在 app.js，避免新增独立模块在开发者工具未刷新文件索引时报 module is not defined。
 // 只提供转发入口与分享卡片内容，不触碰 utils/guard.js 与各页面的访客门禁、会员审核及权限判断。
+// 朋友圈为单页模式：无登录态、不可跳转与支付，getSession() 返回访客态，门禁只会显示不会放宽。
 const SHARE_DEFAULT_TITLE = '雪域俱乐部 · 滑雪搭子、参团活动与二手雪具';
 const SHARE_DEFAULT_PATH = '/pages/index/index';
 
@@ -35,6 +36,16 @@ function buildShare(page) {
     };
 }
 
+// 朋友圈分享：与好友转发同标题，query 只取路径参数部分（不含路径本身）。
+function buildShareTimeline(page) {
+    const share = buildShare(page);
+    const qIndex = share.path.indexOf('?');
+    return {
+        title: share.title,
+        query: qIndex >= 0 ? share.path.slice(qIndex + 1) : '',
+    };
+}
+
 if (typeof Page === 'function') {
     const nativePage = Page;
     const wrappedPage = function (options) {
@@ -42,6 +53,11 @@ if (typeof Page === 'function') {
         if (!config.onShareAppMessage) {
             config.onShareAppMessage = function () {
                 return buildShare(this);
+            };
+        }
+        if (!config.onShareTimeline) {
+            config.onShareTimeline = function () {
+                return buildShareTimeline(this);
             };
         }
         return nativePage(config);

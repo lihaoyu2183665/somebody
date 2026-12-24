@@ -2540,8 +2540,9 @@ assert.deepStrictEqual(
     const appManifest = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
     for (let i = 0; i < appManifest.pages.length; i++) Page({});
     check(registeredPages.length === appManifest.pages.length
-        && registeredPages.every(c => typeof c.onShareAppMessage === 'function'),
-        '全站转发：app.json 全部 ' + appManifest.pages.length + ' 个页面均注入 onShareAppMessage');
+        && registeredPages.every(c => typeof c.onShareAppMessage === 'function')
+        && registeredPages.every(c => typeof c.onShareTimeline === 'function'),
+        '全站转发：app.json 全部 ' + appManifest.pages.length + ' 个页面均注入好友转发与朋友圈分享');
     const sampleShare = registeredPages[0].onShareAppMessage.call({
         route: 'pages/trip-detail/trip-detail',
         options: { id: 2001 },
@@ -2562,15 +2563,28 @@ assert.deepStrictEqual(
     check(listShare.title === '雪域俱乐部 · 滑雪搭子、参团活动与二手雪具'
         && listShare.path === '/pages/index/index',
         '转发内容：无标题页面使用默认品牌标题与自身路径');
-    Page({ onShareAppMessage: function () { return { title: '自定义' }; } });
-    check(registeredPages[registeredPages.length - 1].onShareAppMessage().title === '自定义',
-        '转发内容：页面自定义 onShareAppMessage 不被覆盖');
+    const sampleTimeline = registeredPages[0].onShareTimeline.call({
+        route: 'pages/trip-detail/trip-detail',
+        options: { id: 2001 },
+        data: { trip: { title: '崇礼开板' } },
+    });
+    check(sampleTimeline.title.indexOf('崇礼开板') >= 0 && sampleTimeline.query === 'id=2001',
+        '朋友圈分享：标题与好友转发一致，query 只带路径参数');
+    const listTimeline = registeredPages[0].onShareTimeline.call({ route: 'pages/index/index', options: {}, data: {} });
+    check(listTimeline.title === '雪域俱乐部 · 滑雪搭子、参团活动与二手雪具' && listTimeline.query === '',
+        '朋友圈分享：无参数页面使用默认品牌标题与空 query');
+    Page({ onShareAppMessage: function () { return { title: '自定义' }; },
+        onShareTimeline: function () { return { title: '自定义朋友圈' }; } });
+    check(registeredPages[registeredPages.length - 1].onShareAppMessage().title === '自定义'
+        && registeredPages[registeredPages.length - 1].onShareTimeline().title === '自定义朋友圈',
+        '转发内容：页面自定义 onShareAppMessage / onShareTimeline 均不被覆盖');
     global.Page = savedPage;
     global.App = savedApp;
     check(fs.readFileSync(path.join(root, 'utils/guard.js'), 'utf8').indexOf('onShare') < 0
         && fs.readFileSync(path.join(root, 'app.js'), 'utf8').indexOf('config.onShareAppMessage = function ()') >= 0
+        && fs.readFileSync(path.join(root, 'app.js'), 'utf8').indexOf('config.onShareTimeline = function ()') >= 0
         && !fs.existsSync(path.join(root, 'utils/share.js')),
-        '访客门禁不变：guard.js 未改动，分享回调内联在 app.js 不依赖新增模块');
+        '访客门禁不变：guard.js 未改动，好友转发与朋友圈回调内联在 app.js 不依赖新增模块');
 
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像同步会员资料、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、退款审核闭环、合规断言`);
 })().catch(error => {
