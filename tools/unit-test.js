@@ -2681,6 +2681,14 @@ assert.deepStrictEqual(
         && carpoolPublisherLogic.indexOf('lines: person.detailLines(fullPerson, true)') >= 0,
         '搭子发布者点击：正式用户只显示头像大图，管理员查看完整资料且资料弹窗内点头像放大');
 
+    const avatarFrameStyle = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8');
+    const memberEditAvatarView = fs.readFileSync(path.join(root, 'pages/member-edit/member-edit.wxml'), 'utf8');
+    check(avatarFrameStyle.indexOf('.avatar-frame::before {') >= 0
+        && avatarFrameStyle.indexOf('.avatar-frame::after {') >= 0
+        && (avatarFrameStyle.match(/\.avatar-frame::(?:before|after) \{[^}]*pointer-events: none;/g) || []).length === 2
+        && memberEditAvatarView.indexOf('class="avatar-current" catchtap="onPreviewAvatar" data-url="{{avatarPhotoUrl}}"') >= 0,
+        '我的头像：头像框伪元素不拦截点击，点击当前头像（含头像框）可查看自己上传的头像大图');
+
     global.Page = savedPage;
     global.App = savedApp;
     check(fs.readFileSync(path.join(root, 'utils/guard.js'), 'utf8').indexOf('onShare') < 0

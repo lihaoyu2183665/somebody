@@ -940,6 +940,7 @@ page {
     background: conic-gradient(#2E6DA4, #C8E6FA, #F4FAFF, #8FC7EE, #2E6DA4, #5C9BCF, #2E6DA4);
     box-shadow: 0 0 20rpx 4rpx rgba(61, 120, 168, 0.5);
     animation: frame-spin 3s linear infinite;
+    pointer-events: none;
 }
 
 /* 内垫圈：内收到 5rpx 让光环更宽，再补一圈内描边增加层次 */
@@ -950,6 +951,7 @@ page {
     border-radius: 50%;
     background: #F7FBFD;
     box-shadow: inset 0 0 0 2rpx rgba(61, 120, 168, 0.4);
+    pointer-events: none;
 }
 
 .avatar-frame .avatar {
