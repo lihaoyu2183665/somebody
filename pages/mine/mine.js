@@ -159,6 +159,15 @@ Page({
         if (allowed) action();
     },
 
+    // 点头像：已上传照片时查看头像大图；未上传照片（卡通/首字）时仍进入个人资料编辑。
+    onMineAvatarTap() {
+        if (this.data.avatarPhotoUrl) {
+            this.onPreviewAvatar({ currentTarget: { dataset: { url: this.data.avatarPhotoUrl } } });
+            return;
+        }
+        this.onEditMember();
+    },
+
     onEditMember() {
         wx.navigateTo({ url: '/pages/member-edit/member-edit' });
     },

@@ -2655,7 +2655,8 @@ assert.deepStrictEqual(
     }, []);
     const avatarLines = avatarViews.join('\n').split('\n').filter(line => line.indexOf('class="avatar-photo"') >= 0);
     const uncoveredAvatars = avatarLines.filter(line => line.indexOf('catchtap="onPreviewAvatar"') < 0
-        && line.indexOf('catchtap="onOwnerAvatarTap"') < 0);
+        && line.indexOf('catchtap="onOwnerAvatarTap"') < 0
+        && line.indexOf('catchtap="onMineAvatarTap"') < 0);
     check(appSrcAvatar.indexOf('async function previewAvatar(url)') >= 0
         && appSrcAvatar.indexOf('config.onPreviewAvatar = function (event)') >= 0
         && appSrcAvatar.indexOf('api.signedUrlsWithThumb([name])') >= 0
@@ -2688,6 +2689,16 @@ assert.deepStrictEqual(
         && (avatarFrameStyle.match(/\.avatar-frame::(?:before|after) \{[^}]*pointer-events: none;/g) || []).length === 2
         && memberEditAvatarView.indexOf('class="avatar-current" catchtap="onPreviewAvatar" data-url="{{avatarPhotoUrl}}"') >= 0,
         '我的头像：头像框伪元素不拦截点击，点击当前头像（含头像框）可查看自己上传的头像大图');
+
+    const mineAvatarLogic = fs.readFileSync(path.join(root, 'pages/mine/mine.js'), 'utf8');
+    const mineAvatarView = fs.readFileSync(path.join(root, 'pages/mine/mine.wxml'), 'utf8');
+    check(mineAvatarView.indexOf('class="avatar-frame {{frameClass}}" catchtap="onMineAvatarTap"') >= 0
+        && mineAvatarView.indexOf('class="avatar-photo" src="{{avatarPhotoUrl}}" catchtap="onMineAvatarTap"') >= 0
+        && mineAvatarView.indexOf('class="profile-info" bindtap="onEditMember"') >= 0
+        && mineAvatarLogic.indexOf('onMineAvatarTap() {') >= 0
+        && mineAvatarLogic.indexOf('this.onPreviewAvatar({ currentTarget: { dataset: { url: this.data.avatarPhotoUrl } } })') >= 0
+        && mineAvatarLogic.indexOf('this.onEditMember();') >= 0,
+        '我的页点头像：已上传照片显示头像大图不再跳资料页，昵称区仍可进入个人资料');
 
     global.Page = savedPage;
     global.App = savedApp;
