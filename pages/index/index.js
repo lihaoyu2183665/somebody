@@ -1,6 +1,7 @@
 const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
+const avatarUtil = require('../../utils/avatar');
 
 Page({
     data: {
@@ -30,9 +31,10 @@ Page({
             this.setData({ loading: false, error: result.error.message });
             return;
         }
-        const rows = guard.approvedOnly(result.data).map(row => {
+        const rows = await Promise.all(guard.approvedOnly(result.data).map(async row => {
             // 滑雪搭子截止：出发日期已过或拼满人数，状态标签与印章同口径。
             const signupClosed = ui.isCarpoolClosed(row.depart_time, row.enrolled, row.seats);
+            const owner = await avatarUtil.publisher(row);
             return Object.assign({}, row, {
                 kindText: ui.kindLabel(row.kind),
                 statusText: signupClosed ? '已截止' : ui.statusLabel(row.status),
@@ -40,13 +42,17 @@ Page({
                 isOpen: row.status === 'open' && !signupClosed,
                 signupClosed: signupClosed,
                 resortText: row.resort || '待定',
-                ownerText: row.owner_name || '雪友',
+                ownerText: owner.name,
+                ownerPhotoUrl: owner.photoUrl,
+                ownerAvatarClass: owner.className,
+                ownerGlyph: owner.glyph,
+                ownerFrameClass: owner.frameClass,
                 feeShort: ui.shortText(row.fee_rule || '费用面议', 18),
                 // 搭子进度与活动卡片同口径：已报名人数由后端按报名记录批量附带，
                 // 分母用发布时填的「可拼人数」，与详情页报名人数统计一致。
                 enroll: ui.enrollmentProgress(row.enrolled, row.seats),
             });
-        });
+        }));
         this.setData({ all: rows, loading: false });
         this.applyFilter();
     },

@@ -2,6 +2,7 @@ const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const payment = require('../../utils/payment');
+const avatarUtil = require('../../utils/avatar');
 const ACTIVITY_CATEGORIES = ui.ACTIVITY_CATEGORIES;
 
 // 活动列表：由 trips 页三个图片入口进入，按入口分类只显示对应活动，标题显示实际入口分类。
@@ -59,7 +60,7 @@ Page({
         activities.forEach(row => { visibleIds[row.id] = true; });
         const options = (optionResult.error ? [] : optionResult.data)
             .filter(option => visibleIds[option.trip_id]);
-        const rows = activities.map(row => {
+        const rows = await Promise.all(activities.map(async row => {
             const prices = options
                 .filter(option => option.trip_id === row.id)
                 .map(option => Number(option.price || 0))
@@ -69,6 +70,7 @@ Page({
             // 报名截止：deadline 严格早于今天才算截止，截止当天仍可报名。
             // 状态标签与水印印章保持同口径，避免过期卡片仍显示「报名中」自相矛盾。
             const signupClosed = ui.isSignupClosed(row.deadline);
+            const owner = await avatarUtil.publisher(row);
             return Object.assign({}, row, {
                 statusText: signupClosed ? '已截止' : ui.statusLabel(row.status),
                 statusTone: signupClosed ? 'muted' : ui.statusTone(row.status),
@@ -78,10 +80,15 @@ Page({
                 priceText: lowest === null ? '价格待定' : `¥${ui.money(lowest)}`,
                 paymentText: payment.methodLabel(row.payment_method, degraded),
                 paymentOnline: row.payment_method === 'online',
+                ownerText: owner.name,
+                ownerPhotoUrl: owner.photoUrl,
+                ownerAvatarClass: owner.className,
+                ownerGlyph: owner.glyph,
+                ownerFrameClass: owner.frameClass,
                 // 人数进度条：enrolled 由后端按报名订单人数批量附带，与详情页同口径。
                 enroll: ui.enrollmentProgress(row.enrolled, row.capacity),
             });
-        });
+        }));
         // 只显示与入口分类一致的活动；老数据无 category 字段归入「俱乐部参团」。
         // 无合法分类参数时（found 为空）显示全部，避免空列表。
         const category = this.data.category;

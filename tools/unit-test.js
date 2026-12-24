@@ -2492,6 +2492,43 @@ assert.deepStrictEqual(
         && gearOwnerStyle.indexOf('.owner-frame {') >= 0,
         '二手装备发布者详情：仅管理员可点击查看完整会员资料，普通会员无入口且接口兜底');
 
+    // 全模块发布者头像 + 昵称：统一 avatarUtil.publisher，覆盖首页搭子卡片、搭子详情、活动列表、活动详情。
+    const avatarMod = fs.readFileSync(path.join(root, 'utils/avatar.js'), 'utf8');
+    const homeJsOwner = fs.readFileSync(path.join(root, 'pages/index/index.js'), 'utf8');
+    const homeViewOwner = fs.readFileSync(path.join(root, 'pages/index/index.wxml'), 'utf8');
+    const carpoolJsOwner = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.js'), 'utf8');
+    const carpoolViewOwner = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.wxml'), 'utf8');
+    const activityJsOwner = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.js'), 'utf8');
+    const activityViewOwner = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.wxml'), 'utf8');
+    check(typeof avatarUtil.publisher === 'function'
+        && avatarMod.indexOf('async function publisher(row)') >= 0
+        && avatarMod.indexOf('source.ownerDisplayName || source.owner_name') >= 0
+        && avatarMod.indexOf('frameClass: frameClass(source.ownerFrame)') >= 0,
+        '发布者解析工具：统一按会员实时字段产出头像、昵称与头像框');
+    check(homeJsOwner.indexOf('const owner = await avatarUtil.publisher(row)') >= 0
+        && homeJsOwner.indexOf('ownerPhotoUrl: owner.photoUrl') >= 0
+        && homeViewOwner.indexOf('avatar-frame card-owner-frame {{item.ownerFrameClass}}') >= 0
+        && homeViewOwner.indexOf('{{item.ownerGlyph}}') >= 0
+        && homeViewOwner.indexOf('{{item.ownerText}}') >= 0,
+        '滑雪搭子列表卡片：发布者显示实时头像与昵称');
+    check(carpoolJsOwner.indexOf('const owner = await avatarUtil.publisher(raw)') >= 0
+        && carpoolJsOwner.indexOf('ownerFrameClass: owner.frameClass') >= 0
+        && carpoolViewOwner.indexOf('avatar-frame card-owner-frame {{post.ownerFrameClass}}') >= 0
+        && carpoolViewOwner.indexOf('{{post.ownerText}} 发起') >= 0,
+        '滑雪搭子详情：发起人显示实时头像与昵称');
+    check(activityJsOwner.indexOf('const owner = await avatarUtil.publisher(row)') >= 0
+        && activityJsOwner.indexOf('ownerPhotoUrl: owner.photoUrl') >= 0
+        && activityViewOwner.indexOf('avatar-frame card-owner-frame {{item.ownerFrameClass}}') >= 0
+        && activityViewOwner.indexOf('{{item.ownerText}}') >= 0
+        && tripDetailLogicSignup.indexOf('const owner = await avatarUtil.publisher(raw)') >= 0
+        && tripDetailViewSignup.indexOf('avatar-frame card-owner-frame {{trip.ownerFrameClass}}') >= 0
+        && tripDetailViewSignup.indexOf('{{trip.ownerText}} 发布') >= 0,
+        '活动列表卡片与活动详情：发布者均显示实时头像与昵称');
+    check(gearOwnerStyle.indexOf('.owner-inline {') >= 0
+        && gearOwnerStyle.indexOf('.card-owner-frame {') >= 0
+        && gearOwnerStyle.indexOf('.card-owner-avatar {') >= 0,
+        '发布者样式：卡片底部头像与昵称同行展示');
+
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像同步会员资料、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、退款审核闭环、合规断言`);
 })().catch(error => {
     console.error('FAIL', error.message);

@@ -1938,6 +1938,38 @@ page {
     margin-left: 24rpx;
 }
 
+/* 列表卡片与详情页 card-foot 内的发布者头像 + 昵称。 */
+.owner-inline {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.card-foot-right {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.card-owner-frame {
+    flex: none;
+    margin-right: 12rpx;
+}
+
+.card-owner-avatar {
+    width: 44rpx;
+    height: 44rpx;
+    line-height: 44rpx;
+    font-size: 20rpx;
+}
+
+.card-owner-name {
+    font-size: 24rpx;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* 权限配色：管理员红 / 教练蓝 / 正式用户黑 / 普通会员灰 */
 .tone-admin { color: #B23A32; }
 .tone-coach { color: #2F6FB0; }

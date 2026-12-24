@@ -52,8 +52,19 @@
                 </view>
             </view>
             <view class="card-foot">
-                <text class="price">{{item.priceText}}<text class="price-unit"> 起</text></text>
-                <text class="small muted" wx:if="{{isAdmin}}">{{item.paymentText}}</text>
+                <view class="owner-inline">
+                    <view class="avatar-frame card-owner-frame {{item.ownerFrameClass}}">
+                        <view class="avatar card-owner-avatar {{item.ownerAvatarClass}}">
+                            <image wx:if="{{item.ownerPhotoUrl}}" class="avatar-photo" src="{{item.ownerPhotoUrl}}" mode="aspectFill" />
+                            <text wx:else>{{item.ownerGlyph}}</text>
+                        </view>
+                    </view>
+                    <text class="muted card-owner-name">{{item.ownerText}}</text>
+                </view>
+                <view class="card-foot-right">
+                    <text class="price">{{item.priceText}}<text class="price-unit"> 起</text></text>
+                    <text class="small muted" wx:if="{{isAdmin}}">{{item.paymentText}}</text>
+                </view>
             </view>
             <view class="enroll-progress">
                 <view class="enroll-track" wx:if="{{!item.enroll.unlimited}}">

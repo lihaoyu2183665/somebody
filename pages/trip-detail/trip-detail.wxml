@@ -63,7 +63,15 @@
                 <text class="info-value">{{trip.itineraryText}}</text>
             </view>
             <view class="card-foot">
-                <text class="muted">{{trip.ownerText}} 发布</text>
+                <view class="owner-inline">
+                    <view class="avatar-frame card-owner-frame {{trip.ownerFrameClass}}">
+                        <view class="avatar card-owner-avatar {{trip.ownerAvatarClass}}">
+                            <image wx:if="{{trip.ownerPhotoUrl}}" class="avatar-photo" src="{{trip.ownerPhotoUrl}}" mode="aspectFill" />
+                            <text wx:else>{{trip.ownerGlyph}}</text>
+                        </view>
+                    </view>
+                    <text class="muted card-owner-name">{{trip.ownerText}} 发布</text>
+                </view>
             </view>
         </view>
 

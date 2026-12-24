@@ -49,4 +49,19 @@ function frameClass(key) {
     return FRAME_CLASSES[key] || 'frame-none';
 }
 
-module.exports = { resolve, FRAME_CLASSES, frameClass };
+// 内容发布者展示信息：头像、昵称、头像框统一从后端按 owner_id 实时附带的会员字段解析。
+// 会员资料修改后自动同步，无需改装备 / 活动 / 搭子记录本身。
+async function publisher(row) {
+    const source = row || {};
+    const name = source.ownerDisplayName || source.owner_name || '雪友';
+    const info = await resolve(source.ownerAvatar, name);
+    return {
+        name: name,
+        photoUrl: info.photoUrl || '',
+        className: info.className || '',
+        glyph: info.glyph || '雪',
+        frameClass: frameClass(source.ownerFrame),
+    };
+}
+
+module.exports = { resolve, FRAME_CLASSES, frameClass, publisher };

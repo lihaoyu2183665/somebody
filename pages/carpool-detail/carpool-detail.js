@@ -111,6 +111,7 @@ Page({
         const joined = !mineResult.error && !!(mineResult.data && mineResult.data.length);
         // 滑雪搭子截止：出发日期已过或拼满人数，状态标签与印章同口径。
         const signupClosed = ui.isCarpoolClosed(raw.depart_time, raw.enrolled, raw.seats);
+        const owner = await avatarUtil.publisher(raw);
         const post = Object.assign({}, raw, {
             kindText: ui.kindLabel(raw.kind),
             statusText: signupClosed ? '已截止' : ui.statusLabel(raw.status),
@@ -121,7 +122,11 @@ Page({
             feeRuleText: raw.fee_rule || '费用面议',
             itineraryText: raw.itinerary || '发起人未填写',
             contactText: raw.contact || '报名后与发起人联系',
-            ownerText: raw.owner_name || '雪友',
+            ownerText: owner.name,
+            ownerPhotoUrl: owner.photoUrl,
+            ownerAvatarClass: owner.className,
+            ownerGlyph: owner.glyph,
+            ownerFrameClass: owner.frameClass,
             createdText: createdText(raw.created_at),
             // 报名人数进度对所有访客可见，人员名单仍仅限发起人/管理员。
             enroll: ui.enrollmentProgress(raw.enrolled, raw.seats),

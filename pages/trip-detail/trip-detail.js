@@ -291,6 +291,7 @@ Page({
         // 报名截止：deadline 严格早于今天才算截止，截止当天仍可报名。
         // 状态标签与水印印章同口径，过期后不再显示「报名中」。
         const signupClosed = ui.isSignupClosed(raw.deadline);
+        const owner = await avatarUtil.publisher(raw);
         const trip = Object.assign({}, raw, {
             statusText: signupClosed ? '已截止' : ui.statusLabel(raw.status),
             isOpen: raw.status === 'open' && !signupClosed,
@@ -298,7 +299,11 @@ Page({
             deadlineText: raw.deadline || '未设置',
             feeNoteText: raw.fee_note || '详见活动说明',
             itineraryText: raw.itinerary || '发起人未填写',
-            ownerText: raw.owner_name || '俱乐部',
+            ownerText: owner.name,
+            ownerPhotoUrl: owner.photoUrl,
+            ownerAvatarClass: owner.className,
+            ownerGlyph: owner.glyph,
+            ownerFrameClass: owner.frameClass,
         });
         const options = (optionResult.error ? [] : optionResult.data).map(row => Object.assign({}, row, {
             priceText: ui.money(row.price),

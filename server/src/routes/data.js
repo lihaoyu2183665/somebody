@@ -72,10 +72,10 @@ async function syncCoachAvatars(rows) {
     return rows;
 }
 
-// 二手装备列表/详情实时附带发布者头像、昵称与头像框（只投影展示型字段，不含实名/证件/手机）。
-// 与 syncCoachAvatars 同口径：按 owner_id 批量查 members，避免 N+1；
+// 内容列表/详情实时附带发布者头像、昵称与头像框（只投影展示型字段，不含实名/证件/手机）。
+// 覆盖活动、滑雪搭子与二手装备：按 owner_id 批量查 members，避免 N+1；
 // 前端据此展示发布者真实头像与昵称，管理员再按需单独调 members 接口查看完整档案。
-async function attachGearOwners(rows) {
+async function attachOwnerProfiles(rows) {
     if (!rows || !rows.length) return rows;
     const ownerIds = Array.from(new Set(rows.map(r => r.owner_id).filter(Boolean)));
     if (!ownerIds.length) return rows;
@@ -221,7 +221,9 @@ router.get('/:table', async (req, res) => {
         const [rows] = await pool.execute(sql, allParams);
         let shaped = normalizeRows(rows).map(row => policy.projectRow(table, row, req.access));
         if (table === 'coaches') shaped = await syncCoachAvatars(shaped);
-        if (table === 'gear_items') shaped = await attachGearOwners(shaped);
+        if (['gear_items', 'carpool_posts', 'trip_activities'].indexOf(table) >= 0) {
+            shaped = await attachOwnerProfiles(shaped);
+        }
         if (table === 'trip_activities') shaped = await syncTripEnrollment(shaped);
         if (table === 'carpool_posts') shaped = await syncCarpoolEnrollment(shaped);
         if (table === 'carpool_signups') shaped = await attachRelatedCarpoolPosts(shaped);
@@ -241,7 +243,9 @@ router.get('/:table/:id', async (req, res) => {
         if (!policy.canReadRow(table, row, req.access)) return res.json(ok(null));
         const shaped = policy.projectRow(table, row, req.access);
         if (table === 'coaches') await syncCoachAvatars([shaped]);
-        if (table === 'gear_items') await attachGearOwners([shaped]);
+        if (['gear_items', 'carpool_posts', 'trip_activities'].indexOf(table) >= 0) {
+            await attachOwnerProfiles([shaped]);
+        }
         if (table === 'trip_activities') await syncTripEnrollment([shaped]);
         if (table === 'carpool_posts') await syncCarpoolEnrollment([shaped]);
         if (table === 'carpool_signups') await attachRelatedCarpoolPosts([shaped]);
