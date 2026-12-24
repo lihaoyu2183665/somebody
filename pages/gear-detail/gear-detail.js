@@ -1,6 +1,16 @@
 const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
+const profile = require('../../utils/profile');
+const avatarUtil = require('../../utils/avatar');
+
+function timeText(value) {
+    if (!value) return '';
+    const date = new Date(value);
+    if (isNaN(date.getTime())) return '';
+    const pad = number => (number < 10 ? `0${number}` : `${number}`);
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 Page({
     data: {
@@ -13,6 +23,8 @@ Page({
         canManage: false,
         isAdmin: false,
         gate: null,
+        ownerVisible: false,
+        ownerDetail: null,
         reportShow: false,
         reportMeta: { table: '', id: 0, name: '', owner: '' },
     },
@@ -65,6 +77,10 @@ Page({
         const images = (await api.signedUrls(paths)).filter(Boolean);
         const userId = access.session ? access.session.user.id : '';
         const role = access.member ? access.member.role : 'member';
+        const isAdmin = !!access.isAdmin;
+        // 发布者头像与昵称实时取会员档案（后端按 owner_id 投影附带），不落库到装备表。
+        const ownerName = raw.ownerDisplayName || raw.owner_name || '雪友';
+        const ownerAvatar = await avatarUtil.resolve(raw.ownerAvatar, ownerName);
         this.setData({
             loading: false,
             paths,
@@ -77,13 +93,61 @@ Page({
                 originalText: raw.original_price ? ui.money(raw.original_price) : '',
                 tradePlaceText: raw.trade_place || '面交，具体商量',
                 contactText: raw.contact || '发布者未填写',
-                ownerText: raw.owner_name || '雪友',
+                ownerText: ownerName,
+                ownerPhotoUrl: ownerAvatar.photoUrl,
+                ownerAvatarClass: ownerAvatar.className,
+                ownerGlyph: ownerAvatar.glyph,
+                ownerFrameClass: avatarUtil.frameClass(raw.ownerFrame),
                 descriptionText: raw.description || '发布者未填写描述',
             }),
-            isAdmin: role === 'admin' || role === 'super_admin',
-            canManage: (!!userId && raw.owner_id === userId) || role === 'admin' || role === 'super_admin',
+            isAdmin: isAdmin,
+            canManage: (!!userId && raw.owner_id === userId) || isAdmin,
+            ownerVisible: false,
+            ownerDetail: null,
             reportMeta: { table: 'gear_items', id: id, name: raw.title || '这件雪具', owner: raw.owner_id || '' },
         });
+    },
+
+    // 仅管理员可点击发布者查看完整会员资料；普通会员点击无任何动作。
+    async onOpenOwner() {
+        if (!this.data.isAdmin || !this.data.gear) return;
+        const ownerId = this.data.gear.owner_id;
+        if (!ownerId) return;
+        this.setData({ ownerVisible: true, ownerDetail: null });
+        const result = await api.list('members', {
+            filters: [{ column: 'owner_id', method: 'eq', value: ownerId }],
+            limit: 1,
+        });
+        if (result.error || !result.data || !result.data.length) {
+            this.setData({ ownerDetail: { missing: true } });
+            return;
+        }
+        const member = result.data[0];
+        const name = member.display_name || member.owner_name || this.data.gear.ownerText || '雪友';
+        const avatar = await avatarUtil.resolve(member.avatar, name);
+        this.setData({
+            ownerDetail: {
+                name: name,
+                avatarPhotoUrl: avatar.photoUrl,
+                avatarClass: avatar.className,
+                glyph: avatar.glyph,
+                frameClass: avatarUtil.frameClass(member.active_frame),
+                wxName: member.owner_name || '未填写',
+                realName: member.real_name || '未填写',
+                idCard: profile.normalizeIdCard(member.id_card_no) || '未填写',
+                gender: profile.genderLabel(member.gender),
+                phone: member.phone || '未填写',
+                level: ui.levelLabel(member.snow_level),
+                role: ui.roleLabel(member.role),
+                status: ui.memberStatusLabel(member.status),
+                registeredAt: timeText(member.created_at) || '未记录',
+                reviewNote: member.review_note || '无',
+            },
+        });
+    },
+
+    onCloseOwner() {
+        this.setData({ ownerVisible: false });
     },
 
     async onCopyContact() {

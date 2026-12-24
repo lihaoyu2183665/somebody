@@ -72,6 +72,36 @@ async function syncCoachAvatars(rows) {
     return rows;
 }
 
+// 二手装备列表/详情实时附带发布者头像、昵称与头像框（只投影展示型字段，不含实名/证件/手机）。
+// 与 syncCoachAvatars 同口径：按 owner_id 批量查 members，避免 N+1；
+// 前端据此展示发布者真实头像与昵称，管理员再按需单独调 members 接口查看完整档案。
+async function attachGearOwners(rows) {
+    if (!rows || !rows.length) return rows;
+    const ownerIds = Array.from(new Set(rows.map(r => r.owner_id).filter(Boolean)));
+    if (!ownerIds.length) return rows;
+    const placeholders = ownerIds.map(() => '?').join(',');
+    const [members] = await pool.execute(
+        `SELECT owner_id, display_name, owner_name, avatar, active_frame, role, status
+         FROM members WHERE owner_id IN (${placeholders})`,
+        ownerIds,
+    );
+    const byOwner = {};
+    (members || []).forEach(m => {
+        byOwner[m.owner_id] = {
+            ownerDisplayName: m.display_name || m.owner_name || '雪友',
+            ownerAvatar: m.avatar || '',
+            ownerFrame: achievements.effectiveFrame(m.active_frame, m.role, m.status) || '',
+        };
+    });
+    rows.forEach(r => {
+        const info = byOwner[r.owner_id] || {};
+        r.ownerDisplayName = info.ownerDisplayName || r.owner_name || '雪友';
+        r.ownerAvatar = info.ownerAvatar || '';
+        r.ownerFrame = info.ownerFrame || '';
+    });
+    return rows;
+}
+
 // 活动列表/详情附带报名人数，供卡片人数进度条展示。
 // 统计口径与 capacity.enrollment / 详情页完全一致：按 trip_orders 的 quantity 求和（建单即占位），
 // capacity<=0 视为不限由前端处理；只返回数字，不泄露任何报名人隐私；批量查询避免 N+1。
@@ -191,6 +221,7 @@ router.get('/:table', async (req, res) => {
         const [rows] = await pool.execute(sql, allParams);
         let shaped = normalizeRows(rows).map(row => policy.projectRow(table, row, req.access));
         if (table === 'coaches') shaped = await syncCoachAvatars(shaped);
+        if (table === 'gear_items') shaped = await attachGearOwners(shaped);
         if (table === 'trip_activities') shaped = await syncTripEnrollment(shaped);
         if (table === 'carpool_posts') shaped = await syncCarpoolEnrollment(shaped);
         if (table === 'carpool_signups') shaped = await attachRelatedCarpoolPosts(shaped);
@@ -210,6 +241,7 @@ router.get('/:table/:id', async (req, res) => {
         if (!policy.canReadRow(table, row, req.access)) return res.json(ok(null));
         const shaped = policy.projectRow(table, row, req.access);
         if (table === 'coaches') await syncCoachAvatars([shaped]);
+        if (table === 'gear_items') await attachGearOwners([shaped]);
         if (table === 'trip_activities') await syncTripEnrollment([shaped]);
         if (table === 'carpool_posts') await syncCarpoolEnrollment([shaped]);
         if (table === 'carpool_signups') await attachRelatedCarpoolPosts([shaped]);

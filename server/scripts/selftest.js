@@ -875,6 +875,12 @@ check(dataRouteSrc.indexOf('async function syncCoachAvatars') >= 0
     && dataRouteSrc.indexOf("if (table === 'coaches') shaped = await syncCoachAvatars(shaped)") >= 0
     && dataRouteSrc.indexOf("if (table === 'coaches') await syncCoachAvatars([shaped])") >= 0,
     '教练头像：读教练资料时按 owner_id 用会员真实头像覆盖，列表与单条均同步');
+check(dataRouteSrc.indexOf('async function attachGearOwners(rows)') >= 0
+    && dataRouteSrc.indexOf('SELECT owner_id, display_name, owner_name, avatar, active_frame, role, status') >= 0
+    && dataRouteSrc.indexOf('ownerDisplayName: m.display_name || m.owner_name') >= 0
+    && dataRouteSrc.indexOf("if (table === 'gear_items') shaped = await attachGearOwners(shaped)") >= 0
+    && dataRouteSrc.indexOf("if (table === 'gear_items') await attachGearOwners([shaped])") >= 0,
+    '二手装备发布者：列表/详情按 owner_id 实时附带会员头像、昵称与头像框（仅展示字段）');
 const achSrc = read('src/achievements.js');
 const achRouteSrc = read('src/routes/achievements.js');
 check(achSrc.indexOf("key: 'first_snow'") >= 0

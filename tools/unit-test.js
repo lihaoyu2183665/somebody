@@ -2471,6 +2471,27 @@ assert.deepStrictEqual(
         && carpoolCloseView.indexOf('wx:if="{{post.signupClosed}}"') >= 0,
         '滑雪搭子详情：截止时印章+状态统一，加入按钮禁用且 onJoin 二次拦截');
 
+    // 二手装备详情发布者：头像+昵称实时关联会员档案，仅管理员可点击查看完整资料。
+    const gearDetailJs = fs.readFileSync(path.join(root, 'pages/gear-detail/gear-detail.js'), 'utf8');
+    const gearDetailView = fs.readFileSync(path.join(root, 'pages/gear-detail/gear-detail.wxml'), 'utf8');
+    const gearOwnerStyle = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8');
+    check(gearDetailJs.indexOf("const avatarUtil = require('../../utils/avatar')") >= 0
+        && gearDetailJs.indexOf('const ownerName = raw.ownerDisplayName || raw.owner_name') >= 0
+        && gearDetailJs.indexOf('const ownerAvatar = await avatarUtil.resolve(raw.ownerAvatar, ownerName)') >= 0
+        && gearDetailJs.indexOf('ownerFrameClass: avatarUtil.frameClass(raw.ownerFrame)') >= 0
+        && gearDetailView.indexOf('avatar-frame owner-frame {{gear.ownerFrameClass}}') >= 0
+        && gearDetailView.indexOf('{{gear.ownerPhotoUrl}}') >= 0
+        && gearDetailView.indexOf('{{gear.ownerText}}') >= 0,
+        '二手装备发布者：展示会员实时头像、头像框与昵称，不再只显示默认「雪友」');
+    check(gearDetailJs.indexOf('async onOpenOwner()') >= 0
+        && gearDetailJs.indexOf('if (!this.data.isAdmin || !this.data.gear) return;') >= 0
+        && gearDetailJs.indexOf("api.list('members'") >= 0
+        && gearDetailJs.indexOf('idCard: profile.normalizeIdCard(member.id_card_no)') >= 0
+        && gearDetailView.indexOf('wx:if="{{isAdmin}}">查看详情 ›') >= 0
+        && gearDetailView.indexOf('发布者信息') >= 0
+        && gearOwnerStyle.indexOf('.owner-frame {') >= 0,
+        '二手装备发布者详情：仅管理员可点击查看完整会员资料，普通会员无入口且接口兜底');
+
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像同步会员资料、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、退款审核闭环、合规断言`);
 })().catch(error => {
     console.error('FAIL', error.message);

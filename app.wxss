@@ -1891,6 +1891,53 @@ page {
     color: #6A8298;
 }
 
+/* 二手装备详情「发布者」：头像 + 昵称，管理员点击可查看完整会员资料。 */
+.owner-row {
+    align-items: center;
+}
+
+.owner-info {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.owner-frame {
+    flex: none;
+    margin-right: 16rpx;
+}
+
+.owner-avatar {
+    width: 56rpx;
+    height: 56rpx;
+    line-height: 56rpx;
+    font-size: 24rpx;
+}
+
+.owner-name {
+    font-weight: 500;
+}
+
+.owner-admin-hint {
+    flex: none;
+    margin-left: 12rpx;
+    font-size: 22rpx;
+    color: #3D78A8;
+}
+
+.owner-detail-head {
+    display: flex;
+    align-items: center;
+    padding: 4rpx 4rpx 20rpx;
+}
+
+.owner-detail-name {
+    display: flex;
+    flex-direction: column;
+    margin-left: 24rpx;
+}
+
 /* 权限配色：管理员红 / 教练蓝 / 正式用户黑 / 普通会员灰 */
 .tone-admin { color: #B23A32; }
 .tone-coach { color: #2F6FB0; }
