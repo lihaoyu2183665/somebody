@@ -2583,11 +2583,11 @@ assert.deepStrictEqual(
         options: { id: 1 },
         data: { resort: { name: '将军山' } },
     });
-    check(resortShare.title === '将军山 · 雪域俱乐部'
+    check(resortShare.title === '将军山 · 雪狸俱乐部'
         && resortShare.path === '/pages/ski-map-detail/ski-map-detail?id=1',
         '转发内容：雪场图详情取雪场名称作为标题');
     const listShare = registeredPages[0].onShareAppMessage.call({ route: 'pages/index/index', options: {}, data: {} });
-    check(listShare.title === '雪域俱乐部 · 滑雪搭子、参团活动与二手雪具'
+    check(listShare.title === '雪狸俱乐部 · 滑雪搭子、参团活动与二手雪具'
         && listShare.path === '/pages/index/index',
         '转发内容：无标题页面使用默认品牌标题与自身路径');
     const sampleTimeline = registeredPages[0].onShareTimeline.call({
@@ -2598,7 +2598,7 @@ assert.deepStrictEqual(
     check(sampleTimeline.title.indexOf('崇礼开板') >= 0 && sampleTimeline.query === 'id=2001',
         '朋友圈分享：标题与好友转发一致，query 只带路径参数');
     const listTimeline = registeredPages[0].onShareTimeline.call({ route: 'pages/index/index', options: {}, data: {} });
-    check(listTimeline.title === '雪域俱乐部 · 滑雪搭子、参团活动与二手雪具' && listTimeline.query === '',
+    check(listTimeline.title === '雪狸俱乐部 · 滑雪搭子、参团活动与二手雪具' && listTimeline.query === '',
         '朋友圈分享：无参数页面使用默认品牌标题与空 query');
     Page({ onShareAppMessage: function () { return { title: '自定义' }; },
         onShareTimeline: function () { return { title: '自定义朋友圈' }; } });

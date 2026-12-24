@@ -5,7 +5,7 @@ const api = require('./utils/api');
 // 内联在 app.js，避免新增独立模块在开发者工具未刷新文件索引时报 module is not defined。
 // 只提供转发入口与分享卡片内容，不触碰 utils/guard.js 与各页面的访客门禁、会员审核及权限判断。
 // 朋友圈为单页模式：无登录态、不可跳转与支付，getSession() 返回访客态，门禁只会显示不会放宽。
-const SHARE_DEFAULT_TITLE = '雪域俱乐部 · 滑雪搭子、参团活动与二手雪具';
+const SHARE_DEFAULT_TITLE = '雪狸俱乐部 · 滑雪搭子、参团活动与二手雪具';
 const SHARE_DEFAULT_PATH = '/pages/index/index';
 
 function buildShare(page) {
@@ -32,7 +32,7 @@ function buildShare(page) {
         path = '/' + route + (parts.length ? '?' + parts.join('&') : '');
     }
     return {
-        title: title ? String(title).slice(0, 36) + ' · 雪域俱乐部' : SHARE_DEFAULT_TITLE,
+        title: title ? String(title).slice(0, 36) + ' · 雪狸俱乐部' : SHARE_DEFAULT_TITLE,
         path: path,
     };
 }

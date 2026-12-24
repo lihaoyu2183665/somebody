@@ -70,7 +70,7 @@ def phone(x, y, w, h, title, selected, caption):
 
     # 页面内容（示意卡片）
     rect((x + 18, y + 62, x + w - 18, y + 148), 18, '#DCEBF7')
-    center_text(x + w / 2, y + 80, '雪域俱乐部', font(19, True), TITLE)
+    center_text(x + w / 2, y + 80, '雪狸俱乐部', font(19, True), TITLE)
     center_text(x + w / 2, y + 110, '一起上雪，结伴同行', font(13), MUTED)
     for i in range(3):
         top = y + 164 + i * 70
