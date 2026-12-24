@@ -11,6 +11,7 @@ function shareTitle(page) {
         || (data.post && data.post.title)
         || (data.gear && data.gear.title)
         || (data.coach && (data.coach.name || data.coach.title))
+        || (data.resort && (data.resort.name || data.resort.title))
         || (data.map && data.map.title)
         || (data.detail && data.detail.title)
         || '';

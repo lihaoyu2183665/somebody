@@ -2550,6 +2550,14 @@ assert.deepStrictEqual(
     check(sampleShare.title.indexOf('崇礼开板') >= 0
         && sampleShare.path === '/pages/trip-detail/trip-detail?id=2001',
         '转发内容：详情页带标题与 id 直达路径');
+    const resortShare = shareUtil.buildShare({
+        route: 'pages/ski-map-detail/ski-map-detail',
+        options: { id: 1 },
+        data: { resort: { name: '将军山' } },
+    });
+    check(resortShare.title === '将军山 · 雪域俱乐部'
+        && resortShare.path === '/pages/ski-map-detail/ski-map-detail?id=1',
+        '转发内容：雪场图详情取雪场名称作为标题');
     const listShare = shareUtil.buildShare({ route: 'pages/index/index', options: {}, data: {} });
     check(listShare.title === shareUtil.DEFAULT_TITLE && listShare.path === '/pages/index/index',
         '转发内容：无标题页面使用默认品牌标题与自身路径');
