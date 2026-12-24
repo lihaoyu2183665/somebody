@@ -2623,6 +2623,28 @@ assert.deepStrictEqual(
         && bioCoachDetailView.indexOf('catchtap="onPreviewBioImage"') >= 0,
         '教练简介图片：编辑页支持选图压缩上传与删除预览，详情页展示并可点开大图');
 
+    const tripDetailEditJs = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.js'), 'utf8');
+    const tripDetailEditView = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.wxml'), 'utf8');
+    const tripDetailPageJs = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.js'), 'utf8');
+    const tripDetailPageView = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.wxml'), 'utf8');
+    const activityListView = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.wxml'), 'utf8');
+    const activityListJs = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.js'), 'utf8');
+    check(tripDetailEditJs.indexOf('detail_images: ui.stringifyImages(detailPaths)') >= 0
+        && tripDetailEditJs.indexOf('api.uploadImages(pendingImages.map(item => item.tempPath))') >= 0
+        && tripDetailEditJs.indexOf('async onChooseDetailImage()') >= 0
+        && tripDetailEditJs.indexOf('onRemoveDetailImage(event)') >= 0
+        && tripDetailEditView.indexOf('bindinput="onDetailInput"') >= 0
+        && tripDetailEditView.indexOf('bindtap="onChooseDetailImage"') >= 0
+        && tripDetailEditView.indexOf('catchtap="onPreviewDetailImage"') >= 0
+        && tripDetailPageJs.indexOf('ui.parseImages(raw.detail_images)') >= 0
+        && tripDetailPageJs.indexOf('ui.previewImages(this.data.detailPreviewUrls') >= 0
+        && tripDetailPageView.indexOf('catchtap="onPreviewDetailImage"') >= 0
+        && activityListJs.indexOf('ui.parseImages(row.detail_images)[0]') >= 0
+        && activityListJs.indexOf('coverUrl: cover ? (cover.thumb || cover.hd || cover.url)') >= 0
+        && activityListView.indexOf('catchtap="onPreviewImage"') >= 0
+        && gearOwnerStyle.indexOf('.activity-cover-wrap {') >= 0,
+        '活动详情与图片：费用与行程下可填活动详情并上传图片，详情页展示预览，活动标签页显示第一张封面');
+
     global.Page = savedPage;
     global.App = savedApp;
     check(fs.readFileSync(path.join(root, 'utils/guard.js'), 'utf8').indexOf('onShare') < 0

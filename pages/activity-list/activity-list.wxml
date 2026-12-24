@@ -23,6 +23,10 @@
     <view wx:else>
         <view class="card card-stampable" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="onOpen">
             <view class="signup-closed-stamp" wx:if="{{item.signupClosed}}"><text>已截止</text><text>报名</text></view>
+            <view class="activity-cover-wrap" wx:if="{{item.coverUrl}}">
+                <image class="activity-cover" src="{{item.coverUrl}}" data-index="{{index}}" catchtap="onPreviewImage" mode="aspectFill" lazy-load />
+                <text class="gear-cover-hint">点图看大图</text>
+            </view>
             <view class="card-head">
                 <text class="card-title">{{item.title}}</text>
                 <text class="status-tag status-tag--{{item.statusTone}}">{{item.statusText}}</text>

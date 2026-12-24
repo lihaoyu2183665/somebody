@@ -62,6 +62,20 @@
                 <text class="info-label">行程安排</text>
                 <text class="info-value">{{trip.itineraryText}}</text>
             </view>
+            <view class="info-row" wx:if="{{trip.detailText}}">
+                <text class="info-label">活动详情</text>
+                <text class="info-value">{{trip.detailText}}</text>
+            </view>
+            <block wx:if="{{detailImages.length > 0}}">
+                <view class="divider"></view>
+                <text class="info-label">活动图片</text>
+                <view class="image-grid">
+                    <view class="image-box" wx:for="{{detailImages}}" wx:key="*this">
+                        <image src="{{item}}" data-index="{{index}}" catchtap="onPreviewDetailImage" mode="aspectFill" />
+                    </view>
+                </view>
+                <text class="form-hint">点图可看大图</text>
+            </block>
             <view class="card-foot">
                 <view class="owner-inline">
                     <view class="avatar-frame card-owner-frame {{trip.ownerFrameClass}}">

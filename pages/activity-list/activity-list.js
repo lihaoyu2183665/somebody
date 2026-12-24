@@ -60,6 +60,10 @@ Page({
         activities.forEach(row => { visibleIds[row.id] = true; });
         const options = (optionResult.error ? [] : optionResult.data)
             .filter(option => visibleIds[option.trip_id]);
+        // 活动列表封面取活动详情第一张图，批量签缩略图（列表）与高清图（点开预览）。
+        const firstCoverPaths = activities.map(row => ui.parseImages(row.detail_images)[0] || '').filter(Boolean);
+        const coverSigned = await api.signedUrlsWithThumb(firstCoverPaths);
+        let coverCursor = 0;
         const rows = await Promise.all(activities.map(async row => {
             const prices = options
                 .filter(option => option.trip_id === row.id)
@@ -71,7 +75,11 @@ Page({
             // 状态标签与水印印章保持同口径，避免过期卡片仍显示「报名中」自相矛盾。
             const signupClosed = ui.isSignupClosed(row.deadline);
             const owner = await avatarUtil.publisher(row);
+            const firstCover = ui.parseImages(row.detail_images)[0] || '';
+            const cover = firstCover ? (coverSigned[coverCursor++] || {}) : null;
             return Object.assign({}, row, {
+                coverUrl: cover ? (cover.thumb || cover.hd || cover.url) : '',
+                coverPreviewUrl: cover ? (cover.hd || cover.url) : '',
                 statusText: signupClosed ? '已截止' : ui.statusLabel(row.status),
                 statusTone: signupClosed ? 'muted' : ui.statusTone(row.status),
                 isOpen: row.status === 'open' && !signupClosed,
@@ -100,6 +108,12 @@ Page({
         wx.navigateTo({
             url: `/pages/trip-detail/trip-detail?id=${event.currentTarget.dataset.id}`,
         });
+    },
+
+    onPreviewImage(event) {
+        const index = Number(event.currentTarget.dataset.index) || 0;
+        const row = (this.data.list || [])[index] || {};
+        ui.previewImages([row.coverPreviewUrl || row.coverUrl], 0);
     },
 
     onPublish() {

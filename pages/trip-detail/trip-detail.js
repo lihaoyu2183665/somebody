@@ -165,6 +165,8 @@ Page({
         loading: true,
         error: '',
         trip: null,
+        detailImages: [],
+        detailPreviewUrls: [],
         options: [],
         orders: [],
         people: [],
@@ -229,6 +231,11 @@ Page({
         this.setData({ id: Number(options.id) || null });
     },
 
+    // 点击活动详情图片打开全屏大图预览，支持左右切换。
+    onPreviewDetailImage(event) {
+        ui.previewImages(this.data.detailPreviewUrls, Number(event.currentTarget.dataset.index) || 0);
+    },
+
     onShow() {
         this.load();
     },
@@ -273,7 +280,7 @@ Page({
         // 未审核（含访客）访问非 kids 活动：直接渲染注册 / 审核门禁，不下发任何详情。
         if (!access.canView && !isKids) {
             this.setData({
-                loading: false, gate: access.gate, trip: null, options: [],
+                loading: false, gate: access.gate, trip: null, detailImages: [], detailPreviewUrls: [], options: [],
                 orders: [], people: [], myOrders: [], detailPerson: null,
                 canAct: false, isKids: false, guest: access.state === 'guest',
             });
@@ -299,6 +306,7 @@ Page({
             deadlineText: raw.deadline || '未设置',
             feeNoteText: raw.fee_note || '详见活动说明',
             itineraryText: raw.itinerary || '发起人未填写',
+            detailText: raw.detail || '',
             ownerText: owner.name,
             ownerPhotoUrl: owner.photoUrl,
             ownerAvatarClass: owner.className,
@@ -335,9 +343,15 @@ Page({
                 ? `已报名 ${enrollment.enrolled} 人 · 名额不限`
                 : `已报名 ${enrollment.enrolled} / 限 ${enrollment.capacity} 人`)
             : '';
+        const detailPaths = ui.parseImages(raw.detail_images);
+        const detailSigned = await api.signedUrlsWithThumb(detailPaths);
+        const detailImages = detailSigned.map(s => s.thumb || s.hd || s.url).filter(Boolean);
+        const detailPreviewUrls = detailSigned.map(s => s.hd || s.url).filter(Boolean);
         const patch = {
             loading: false,
             trip,
+            detailImages,
+            detailPreviewUrls,
             options,
             orders,
             people,

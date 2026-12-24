@@ -225,6 +225,8 @@ CREATE TABLE IF NOT EXISTS trip_activities (
   transport      VARCHAR(128) NOT NULL,
   fee_note       TEXT        NULL,
   itinerary      TEXT        NULL,
+  detail         TEXT        NULL,
+  detail_images  TEXT        NULL,
   capacity       INT         NOT NULL DEFAULT 20,
   deadline       VARCHAR(64) NULL,
   is_official    TINYINT(1)  NOT NULL DEFAULT 0,

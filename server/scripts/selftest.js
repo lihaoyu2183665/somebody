@@ -1151,5 +1151,18 @@ check(initSqlSrc.indexOf('bio_images     TEXT         NULL') >= 0
     && coachDetailView.indexOf('catchtap="onPreviewBioImage"') >= 0,
     '教练简介图片：表结构含 bio_images 且幂等补列，编辑页可上传预览、详情页展示并点开大图');
 
+// 活动详情与详情图片：init.sql 与幂等迁移脚本均含 detail / detail_images。
+const tripDetailMigrateSrc = read('scripts/ensure-trip-detail-columns.js');
+const tripEditJs2 = read('../pages/trip-edit/trip-edit.js');
+const activityListJs2 = read('../pages/activity-list/activity-list.js');
+check(initSqlSrc.indexOf('detail         TEXT        NULL') >= 0
+    && initSqlSrc.indexOf('detail_images  TEXT        NULL') >= 0
+    && tripDetailMigrateSrc.indexOf('ALTER TABLE trip_activities ADD COLUMN detail TEXT NULL') >= 0
+    && tripDetailMigrateSrc.indexOf('ALTER TABLE trip_activities ADD COLUMN detail_images TEXT NULL') >= 0
+    && tripDetailMigrateSrc.indexOf('information_schema.columns') >= 0
+    && tripEditJs2.indexOf('detail_images: ui.stringifyImages(detailPaths)') >= 0
+    && activityListJs2.indexOf('ui.parseImages(row.detail_images)[0]') >= 0,
+    '活动详情与图片：表结构含 detail / detail_images 且幂等补列，编辑页可上传、活动标签页取首图封面');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

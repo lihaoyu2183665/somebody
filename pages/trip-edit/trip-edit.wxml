@@ -108,6 +108,25 @@
             <text class="form-label">行程安排</text>
             <textarea class="form-textarea" value="{{itinerary}}" bindinput="onItineraryInput" placeholder="D1 集合出发… D2 全天滑雪… D3 返程" />
         </view>
+        <view class="form-item">
+            <text class="form-label">活动详情</text>
+            <textarea class="form-textarea" value="{{detail}}" bindinput="onDetailInput" placeholder="活动亮点、装备建议、注意事项等" />
+        </view>
+        <view class="form-item">
+            <text class="form-label">活动详情图片</text>
+            <view class="image-grid">
+                <view class="image-box" wx:for="{{detailImages}}" wx:key="key">
+                    <image src="{{item.url}}" data-index="{{index}}" catchtap="onPreviewDetailImage" mode="aspectFill" />
+                    <view class="image-del" data-index="{{index}}" bindtap="onRemoveDetailImage">×</view>
+                </view>
+                <view class="image-add" wx:if="{{detailImages.length < 6 && !compressing}}" bindtap="onChooseDetailImage">
+                    <text class="image-add-plus">＋</text>
+                    <text>添加图片</text>
+                </view>
+            </view>
+            <text class="form-hint" wx:if="{{compressing}}">正在压缩图片，请稍候…</text>
+            <text class="form-hint" wx:else>最多 6 张，第一张将作为活动列表封面，点图可看大图。</text>
+        </view>
     </view>
 
     <view class="form-card">

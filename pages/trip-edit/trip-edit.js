@@ -2,6 +2,7 @@ const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const payment = require('../../utils/payment');
+const image = require('../../utils/image');
 const CATEGORY_VALUES = ui.ACTIVITY_CATEGORIES.map(item => item.value);
 const CATEGORY_LABELS = ui.ACTIVITY_CATEGORIES.map(item => item.label);
 
@@ -14,6 +15,7 @@ const STATUSES = [
 const METHOD_LABELS = payment.METHODS.map(item => item.label);
 
 let optionSeed = 0;
+let detailImageSeed = 0;
 function newOption() {
     optionSeed += 1;
     return { key: `k${optionSeed}`, id: null, name: '', price: '', note: '', capacity: '' };
@@ -48,6 +50,10 @@ Page({
         deadlineTime: '23:59',
         feeNote: '',
         itinerary: '',
+        detail: '',
+        detailImages: [],
+        removedDetailPaths: [],
+        compressing: false,
         isOfficial: true,
         categoryIndex: 0,
         categoryLabels: CATEGORY_LABELS,
@@ -111,6 +117,12 @@ Page({
                 };
             })
             : [newOption()];
+        const detailPaths = ui.parseImages(row.detail_images);
+        const detailUrls = await api.signedUrls(detailPaths);
+        const detailImages = detailPaths.map((path, i) => {
+            detailImageSeed += 1;
+            return { key: `di${detailImageSeed}`, path, tempPath: '', url: detailUrls[i] || '' };
+        });
         this.setData({
             title: row.title || '',
             resort: row.resort || '',
@@ -135,6 +147,9 @@ Page({
             deadlineTime: deadlineParts.time,
             feeNote: row.fee_note || '',
             itinerary: row.itinerary || '',
+            detail: row.detail || '',
+            detailImages,
+            removedDetailPaths: [],
             options,
             oldOptionIds: rows.map(item => item.id),
         });
@@ -147,7 +162,37 @@ Page({
     onCapacityInput(event) { this.setData({ capacity: event.detail.value }); },
     onFeeNoteInput(event) { this.setData({ feeNote: event.detail.value }); },
     onItineraryInput(event) { this.setData({ itinerary: event.detail.value }); },
+    onDetailInput(event) { this.setData({ detail: event.detail.value }); },
     onPaymentNoteInput(event) { this.setData({ paymentNote: event.detail.value }); },
+    onPreviewDetailImage(event) {
+        const urls = (this.data.detailImages || []).map(item => item.url);
+        ui.previewImages(urls, Number(event.currentTarget.dataset.index) || 0);
+    },
+    async onChooseDetailImage() {
+        const remain = 6 - this.data.detailImages.length;
+        if (remain <= 0) {
+            ui.toast('活动详情最多上传 6 张图片');
+            return;
+        }
+        const temps = await image.chooseImages(remain);
+        if (temps.length === 0) return;
+        this.setData({ compressing: true });
+        const compressed = await image.compressAll(temps);
+        this.setData({ compressing: false });
+        const added = compressed.map(tempPath => {
+            detailImageSeed += 1;
+            return { key: `di${detailImageSeed}`, path: '', tempPath, url: tempPath };
+        });
+        this.setData({ detailImages: this.data.detailImages.concat(added) });
+    },
+    onRemoveDetailImage(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        const detailImages = this.data.detailImages.slice();
+        const removed = detailImages.splice(index, 1)[0];
+        const removedDetailPaths = this.data.removedDetailPaths.slice();
+        if (removed && removed.path) removedDetailPaths.push(removed.path);
+        this.setData({ detailImages, removedDetailPaths });
+    },
     onDepartDate(event) { this.setData({ departDate: event.detail.value }); },
     onDepartTime(event) { this.setData({ departTime: event.detail.value }); },
     onReturnDate(event) { this.setData({ returnDate: event.detail.value }); },
@@ -224,6 +269,23 @@ Page({
             return;
         }
         this.setData({ submitting: true, error: '' });
+        const pendingImages = (data.detailImages || []).filter(item => item.tempPath);
+        let uploaded = [];
+        if (pendingImages.length > 0) {
+            const uploadResult = await api.uploadImages(pendingImages.map(item => item.tempPath));
+            if (uploadResult.error) {
+                this.setData({ submitting: false, error: uploadResult.error.message });
+                return;
+            }
+            uploaded = uploadResult.data;
+        }
+        let imageCursor = 0;
+        const detailPaths = (data.detailImages || []).map(item => {
+            if (item.path) return item.path;
+            const path = uploaded[imageCursor] || '';
+            imageCursor += 1;
+            return path;
+        }).filter(Boolean);
         const payload = {
             title: data.title.trim(),
             resort: data.resort.trim(),
@@ -234,6 +296,8 @@ Page({
             transport: ui.TRANSPORTS[data.transportIndex],
             fee_note: data.feeNote.trim(),
             itinerary: data.itinerary.trim(),
+            detail: data.detail.trim(),
+            detail_images: ui.stringifyImages(detailPaths),
             capacity,
             deadline: ui.joinDateTime(data.deadlineDate, data.deadlineTime),
             status: STATUSES[data.statusIndex].value,
@@ -269,6 +333,9 @@ Page({
                 return;
             }
         }
+        for (const path of data.removedDetailPaths || []) {
+            await api.removeImage(path);
+        }
         this.setData({ submitting: false });
         ui.success(data.isEdit ? '已保存，活动立即展示' : '活动已发布并展示');
         setTimeout(() => wx.navigateBack(), 700);
@@ -281,6 +348,9 @@ Page({
         if (result.error) {
             ui.toast(result.error.message);
             return;
+        }
+        for (const item of this.data.detailImages || []) {
+            if (item.path) await api.removeImage(item.path);
         }
         ui.success('已删除');
         setTimeout(() => wx.navigateBack(), 700);
