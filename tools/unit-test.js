@@ -2694,11 +2694,13 @@ assert.deepStrictEqual(
     const mineAvatarView = fs.readFileSync(path.join(root, 'pages/mine/mine.wxml'), 'utf8');
     check(mineAvatarView.indexOf('class="avatar-frame {{frameClass}}" catchtap="onMineAvatarTap"') >= 0
         && mineAvatarView.indexOf('class="avatar-photo" src="{{avatarPhotoUrl}}" catchtap="onMineAvatarTap"') >= 0
-        && mineAvatarView.indexOf('class="profile-info" bindtap="onEditMember"') >= 0
+        && mineAvatarView.indexOf('<view class="profile-info">') >= 0
+        && mineAvatarView.indexOf('class="profile-edit-btn" bindtap="onEditMember">个人资料</view>') >= 0
+        && avatarFrameStyle.indexOf('.profile-edit-btn {') >= 0
         && mineAvatarLogic.indexOf('onMineAvatarTap() {') >= 0
         && mineAvatarLogic.indexOf('this.onPreviewAvatar({ currentTarget: { dataset: { url: this.data.avatarPhotoUrl } } })') >= 0
         && mineAvatarLogic.indexOf('this.onEditMember();') >= 0,
-        '我的页点头像：已上传照片显示头像大图不再跳资料页，昵称区仍可进入个人资料');
+        '我的页点头像：已上传照片显示头像大图不再跳资料页，右上角「个人资料」按钮进入个人资料');
 
     global.Page = savedPage;
     global.App = savedApp;

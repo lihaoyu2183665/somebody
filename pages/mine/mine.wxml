@@ -9,10 +9,11 @@
                     <text wx:else>{{avatarGlyph}}</text>
                 </view>
             </view>
-            <view class="profile-info" bindtap="onEditMember">
+            <view class="profile-info">
                 <text class="profile-name">{{displayName}}</text>
                 <text class="profile-sub"><text class="role-name" style="color:{{roleColor}}">{{roleText}}</text> · {{levelText}}</text>
             </view>
+            <view class="profile-edit-btn" bindtap="onEditMember">个人资料</view>
         </view>
         <view class="profile-card" wx:else>
             <view class="avatar avatar-lg">雪</view>

@@ -1333,6 +1333,19 @@ page {
     margin-left: 26rpx;
 }
 
+/* 资料卡右上角「个人资料」按钮：与头像看大图分开，避免点头像误进资料页。 */
+.profile-edit-btn {
+    flex: none;
+    align-self: flex-start;
+    margin-left: 16rpx;
+    padding: 12rpx 22rpx;
+    border-radius: 999rpx;
+    background: #DCEBF7;
+    color: #3D78A8;
+    font-size: 23rpx;
+    line-height: 1.2;
+}
+
 .profile-name {
     display: block;
     font-size: 34rpx;
