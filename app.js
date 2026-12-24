@@ -1,5 +1,57 @@
 const { cloud } = require('./utils/cloud');
-require('./utils/share').installShare();
+
+// 全站页面转发能力：劫持全局 Page，为未定义 onShareAppMessage 的页面注入默认分享回调。
+// 内联在 app.js，避免新增独立模块在开发者工具未刷新文件索引时报 module is not defined。
+// 只提供转发入口与分享卡片内容，不触碰 utils/guard.js 与各页面的访客门禁、会员审核及权限判断。
+const SHARE_DEFAULT_TITLE = '雪域俱乐部 · 滑雪搭子、参团活动与二手雪具';
+const SHARE_DEFAULT_PATH = '/pages/index/index';
+
+function buildShare(page) {
+    const data = page.data || {};
+    const title = (data.trip && data.trip.title)
+        || (data.post && data.post.title)
+        || (data.gear && data.gear.title)
+        || (data.coach && (data.coach.name || data.coach.title))
+        || (data.resort && (data.resort.name || data.resort.title))
+        || (data.map && data.map.title)
+        || (data.detail && data.detail.title)
+        || '';
+    const route = page.route || '';
+    let path = SHARE_DEFAULT_PATH;
+    if (route) {
+        const query = page.options || {};
+        const parts = [];
+        if (query.id !== undefined && query.id !== null && query.id !== '') {
+            parts.push('id=' + encodeURIComponent(query.id));
+        }
+        if (query.tab !== undefined && query.tab !== null && query.tab !== '') {
+            parts.push('tab=' + encodeURIComponent(query.tab));
+        }
+        path = '/' + route + (parts.length ? '?' + parts.join('&') : '');
+    }
+    return {
+        title: title ? String(title).slice(0, 36) + ' · 雪域俱乐部' : SHARE_DEFAULT_TITLE,
+        path: path,
+    };
+}
+
+if (typeof Page === 'function') {
+    const nativePage = Page;
+    const wrappedPage = function (options) {
+        const config = options || {};
+        if (!config.onShareAppMessage) {
+            config.onShareAppMessage = function () {
+                return buildShare(this);
+            };
+        }
+        return nativePage(config);
+    };
+    try {
+        Page = wrappedPage;
+    } catch (e) {
+        if (typeof globalThis !== 'undefined') globalThis.Page = wrappedPage;
+    }
+}
 
 App({
     globalData: {

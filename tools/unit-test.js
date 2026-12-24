@@ -2530,7 +2530,7 @@ assert.deepStrictEqual(
         '发布者样式：卡片底部头像与昵称同行展示');
 
     // 全站转发：app.js 启动时劫持全局 Page，为所有页面注入默认分享回调；门禁逻辑完全不动。
-    const shareUtil = require('../utils/share');
+    // 分享逻辑内联在 app.js，不依赖新增独立模块（规避开发者工具未索引新文件导致的 module is not defined）。
     const registeredPages = [];
     const savedPage = global.Page;
     const savedApp = global.App;
@@ -2550,7 +2550,7 @@ assert.deepStrictEqual(
     check(sampleShare.title.indexOf('崇礼开板') >= 0
         && sampleShare.path === '/pages/trip-detail/trip-detail?id=2001',
         '转发内容：详情页带标题与 id 直达路径');
-    const resortShare = shareUtil.buildShare({
+    const resortShare = registeredPages[0].onShareAppMessage.call({
         route: 'pages/ski-map-detail/ski-map-detail',
         options: { id: 1 },
         data: { resort: { name: '将军山' } },
@@ -2558,8 +2558,9 @@ assert.deepStrictEqual(
     check(resortShare.title === '将军山 · 雪域俱乐部'
         && resortShare.path === '/pages/ski-map-detail/ski-map-detail?id=1',
         '转发内容：雪场图详情取雪场名称作为标题');
-    const listShare = shareUtil.buildShare({ route: 'pages/index/index', options: {}, data: {} });
-    check(listShare.title === shareUtil.DEFAULT_TITLE && listShare.path === '/pages/index/index',
+    const listShare = registeredPages[0].onShareAppMessage.call({ route: 'pages/index/index', options: {}, data: {} });
+    check(listShare.title === '雪域俱乐部 · 滑雪搭子、参团活动与二手雪具'
+        && listShare.path === '/pages/index/index',
         '转发内容：无标题页面使用默认品牌标题与自身路径');
     Page({ onShareAppMessage: function () { return { title: '自定义' }; } });
     check(registeredPages[registeredPages.length - 1].onShareAppMessage().title === '自定义',
@@ -2567,8 +2568,9 @@ assert.deepStrictEqual(
     global.Page = savedPage;
     global.App = savedApp;
     check(fs.readFileSync(path.join(root, 'utils/guard.js'), 'utf8').indexOf('onShare') < 0
-        && fs.readFileSync(path.join(root, 'app.js'), 'utf8').indexOf("require('./utils/share').installShare()") >= 0,
-        '访客门禁不变：guard.js 未改动，转发仅注入分享回调');
+        && fs.readFileSync(path.join(root, 'app.js'), 'utf8').indexOf('config.onShareAppMessage = function ()') >= 0
+        && !fs.existsSync(path.join(root, 'utils/share.js')),
+        '访客门禁不变：guard.js 未改动，分享回调内联在 app.js 不依赖新增模块');
 
     console.log(`PASS ${passed} 项工具函数、四级权限、提交审核门禁、角色配色、仅卡通头像、教练头像同步会员资料、我的页无自定义头像入口、四大模块照片背景、实名资料、Excel 导出、报名人员名单、管理员报名、快捷入口、单一微信授权登录、旧收款配置已清理、用户删除与重新注册、角色后实名姓名、雪狸品牌 LOGO 展示、护眼淡蓝主题、底部按钮式导航、报名人员点击详情与三要素权限、全站导出下线、我的页头像唯一入口、支付状态机、全模块访客概览与详情门禁、高级管理员层级、报名风险告知、用户服务协议、在线支付接线、退款审核闭环、合规断言`);
 })().catch(error => {
