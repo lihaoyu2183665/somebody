@@ -2494,11 +2494,30 @@ assert.deepStrictEqual(
     check(gearDetailJs.indexOf('const signed = await api.signedUrlsWithThumb(paths)') >= 0
         && gearDetailJs.indexOf('const previewUrls = signed.map(s => s.hd || s.url).filter(Boolean)') >= 0
         && gearDetailJs.indexOf('onPreviewImage(event)') >= 0
-        && gearDetailJs.indexOf('wx.previewImage({ current: urls[index] || urls[0], urls })') >= 0
+        && gearDetailJs.indexOf('ui.previewImages(urls, index)') >= 0
         && gearDetailView.indexOf('data-index="{{index}}" bindtap="onPreviewImage"') >= 0
         && gearDetailView.indexOf('class="gear-image-hint"') >= 0
         && gearOwnerStyle.indexOf('.gear-image-hint {') >= 0,
         '二手装备图片：点击打开全屏大图预览，轮播用缩略图、点开用高清图');
+    const uiSrc = fs.readFileSync(path.join(root, 'utils/ui.js'), 'utf8');
+    const previewGearsJs = fs.readFileSync(path.join(root, 'pages/gears/gears.js'), 'utf8');
+    const previewGearsView = fs.readFileSync(path.join(root, 'pages/gears/gears.wxml'), 'utf8');
+    const previewMapsJs = fs.readFileSync(path.join(root, 'pages/ski-maps/ski-maps.js'), 'utf8');
+    const previewMapsView = fs.readFileSync(path.join(root, 'pages/ski-maps/ski-maps.wxml'), 'utf8');
+    const previewEditJs = fs.readFileSync(path.join(root, 'pages/gear-edit/gear-edit.js'), 'utf8');
+    const previewEditView = fs.readFileSync(path.join(root, 'pages/gear-edit/gear-edit.wxml'), 'utf8');
+    check(uiSrc.indexOf('function previewImages(urls, index)') >= 0
+        && uiSrc.indexOf('wx.previewImage({ current: list[i], urls: list })') >= 0
+        && previewGearsJs.indexOf('const signed = await api.signedUrlsWithThumb(paths)') >= 0
+        && previewGearsJs.indexOf('ui.previewImages(this.data.all[i].previewUrls, 0)') >= 0
+        && previewGearsView.indexOf('catchtap="onPreviewImage"') >= 0
+        && previewMapsJs.indexOf('row.previewUrls = items.map(s => s.hd || s.url)') >= 0
+        && previewMapsJs.indexOf('ui.previewImages(resorts[i].previewUrls, 0)') >= 0
+        && previewMapsView.indexOf('catchtap="onPreviewImage"') >= 0
+        && previewEditJs.indexOf('ui.previewImages(urls, Number(event.currentTarget.dataset.index) || 0)') >= 0
+        && previewEditView.indexOf('catchtap="onPreviewImage"') >= 0
+        && gearOwnerStyle.indexOf('.gear-cover-hint {') >= 0,
+        '全站内容图片：装备列表、雪场列表与编辑页缩略图均可点击打开全屏大图，且不触发卡片跳转');
 
     // 全模块发布者头像 + 昵称：统一 avatarUtil.publisher，覆盖首页搭子卡片、搭子详情、活动列表、活动详情。
     const avatarMod = fs.readFileSync(path.join(root, 'utils/avatar.js'), 'utf8');

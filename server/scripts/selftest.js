@@ -476,8 +476,9 @@ const skiDetailJs = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 's
 const skiDetailWxml = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'ski-map-detail', 'ski-map-detail.wxml'), 'utf8');
 const skiDetailWxss = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'ski-map-detail', 'ski-map-detail.wxss'), 'utf8');
 check(skiMapsJs.indexOf("api.list('ski_resorts'") >= 0 && skiMapsJs.indexOf('api.signedUrlsWithThumb') >= 0
-    && skiMapsJs.indexOf('s.thumb || s.url') >= 0
-    && skiMapsJs.indexOf('sort_order') >= 0, '雪场图列表读数据、封面用缩略图并按排序展示');
+    && skiMapsJs.indexOf('items[0].thumb || items[0].hd || items[0].url') >= 0
+    && skiMapsJs.indexOf('row.previewUrls = items.map(s => s.hd || s.url)') >= 0
+    && skiMapsJs.indexOf('sort_order') >= 0, '雪场图列表读数据、封面用缩略图、点开预览用高清图并按排序展示');
 check(skiDetailJs.indexOf("api.get('ski_resorts'") >= 0 && skiDetailJs.indexOf('wx.previewImage') >= 0
     && skiDetailJs.indexOf('api.signedUrlsWithThumb') >= 0
     && skiDetailJs.indexOf('hdUrl: s.hd || original') >= 0

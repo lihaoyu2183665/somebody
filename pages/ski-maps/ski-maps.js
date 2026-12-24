@@ -30,14 +30,16 @@ Page({
             row.coverPath = row.imagePaths[0] || '';
             row.imageCount = row.imagePaths.length;
             row.isIndoor = Number(row.indoor) === 1;
-            if (row.coverPath) paths.push(row.coverPath);
+            paths.push.apply(paths, row.imagePaths);
         });
-        // 用缩略图做列表封面，避免直接加载超大原图导致列表卡顿；无缩略图时回退原图。
+        // 用缩略图做列表封面，点开预览用高清图；无档位时回退原图。
         const signed = await api.signedUrlsWithThumb(paths);
         let cursor = 0;
         rows.forEach(row => {
-            const s = row.coverPath ? (signed[cursor++] || {}) : null;
-            row.coverUrl = s ? (s.thumb || s.url || '') : '';
+            const items = signed.slice(cursor, cursor + row.imagePaths.length);
+            cursor += row.imagePaths.length;
+            row.coverUrl = items.length ? (items[0].thumb || items[0].hd || items[0].url) : '';
+            row.previewUrls = items.map(s => s.hd || s.url);
         });
 
         // 上一轮展开状态按省份记住，刷新后保持用户的展开习惯。
@@ -81,6 +83,21 @@ Page({
         const allExpanded = this.data.groups.every(g => g.expanded);
         const groups = this.data.groups.map(g => Object.assign({}, g, { expanded: !allExpanded }));
         this.setData({ groups });
+    },
+
+    // 点击列表缩略图直接打开全屏大图，支持左右切换该雪场的多张雪道图；不进入详情页。
+    onPreviewImage(event) {
+        const id = Number(event.currentTarget.dataset.id);
+        const groups = this.data.groups || [];
+        for (let g = 0; g < groups.length; g += 1) {
+            const resorts = groups[g].resorts || [];
+            for (let i = 0; i < resorts.length; i += 1) {
+                if (resorts[i].id === id) {
+                    ui.previewImages(resorts[i].previewUrls, 0);
+                    return;
+                }
+            }
+        }
     },
 
     onOpen(event) {

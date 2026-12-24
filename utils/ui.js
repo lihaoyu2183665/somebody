@@ -336,6 +336,14 @@ function markMine(rows, userId) {
     return (rows || []).map(row => Object.assign({}, row, { isMine: !!userId && row.owner_id === userId }));
 }
 
+// 统一图片全屏预览：过滤空地址，支持双指缩放、左右切换与长按保存。
+function previewImages(urls, index) {
+    const list = (urls || []).filter(Boolean);
+    if (!list.length) return;
+    const i = Math.max(0, Math.min(list.length - 1, Number(index) || 0));
+    wx.previewImage({ current: list[i], urls: list });
+}
+
 module.exports = {
     TRANSPORTS,
     GEAR_CATEGORIES,
@@ -380,4 +388,5 @@ module.exports = {
     shortText,
     initial,
     markMine,
+    previewImages,
 };

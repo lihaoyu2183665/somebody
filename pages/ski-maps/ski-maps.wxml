@@ -41,7 +41,7 @@
             <view wx:if="{{group.expanded}}" class="resort-list">
                 <view class="card resort-card" wx:for="{{group.resorts}}" wx:key="id" wx:for-item="item" data-id="{{item.id}}" bindtap="onOpen">
                     <view class="resort-cover" wx:if="{{item.coverUrl}}">
-                        <image src="{{item.coverUrl}}" mode="aspectFill" lazy-load />
+                        <image src="{{item.coverUrl}}" data-id="{{item.id}}" catchtap="onPreviewImage" mode="aspectFill" lazy-load />
                         <text class="resort-count">{{item.imageCount}} 张图</text>
                     </view>
                     <view class="resort-cover resort-cover-empty" wx:else>

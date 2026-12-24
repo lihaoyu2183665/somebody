@@ -38,17 +38,19 @@ Page({
             priceText: ui.money(row.price),
             originalText: row.original_price ? ui.money(row.original_price) : '',
             tradePlaceText: row.trade_place || '面交',
-            coverPath: ui.parseImages(row.images)[0] || '',
+            imagePaths: ui.parseImages(row.images),
             coverUrl: '',
+            previewUrls: [],
         }));
-        const paths = rows.map(row => row.coverPath);
-        const urls = await api.signedUrls(paths.filter(Boolean));
+        const paths = [];
+        rows.forEach(row => paths.push.apply(paths, row.imagePaths));
+        const signed = await api.signedUrlsWithThumb(paths);
         let cursor = 0;
         rows.forEach(row => {
-            if (row.coverPath) {
-                row.coverUrl = urls[cursor] || '';
-                cursor += 1;
-            }
+            const items = signed.slice(cursor, cursor + row.imagePaths.length);
+            cursor += row.imagePaths.length;
+            row.coverUrl = items.length ? (items[0].thumb || items[0].hd || items[0].url) : '';
+            row.previewUrls = items.map(s => s.hd || s.url);
         });
         this.setData({ all: rows, loading: false });
         this.applyFilter();
@@ -74,6 +76,17 @@ Page({
     onCategory(event) {
         this.setData({ category: event.currentTarget.dataset.value });
         this.applyFilter();
+    },
+
+    // 点击列表缩略图直接打开全屏大图，支持左右切换该装备的多张图片；不进入详情页。
+    onPreviewImage(event) {
+        const id = Number(event.currentTarget.dataset.id);
+        for (let i = 0; i < this.data.all.length; i += 1) {
+            if (this.data.all[i].id === id) {
+                ui.previewImages(this.data.all[i].previewUrls, 0);
+                return;
+            }
+        }
     },
 
     onOpen(event) {

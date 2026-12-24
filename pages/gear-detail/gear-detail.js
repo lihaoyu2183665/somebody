@@ -56,7 +56,7 @@ Page({
         const urls = this.data.previewUrls.length ? this.data.previewUrls : this.data.images;
         if (!urls.length) return;
         const index = Number(event.currentTarget.dataset.index) || 0;
-        wx.previewImage({ current: urls[index] || urls[0], urls });
+        ui.previewImages(urls, index);
     },
 
     onShow() {

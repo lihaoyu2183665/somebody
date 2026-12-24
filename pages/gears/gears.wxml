@@ -33,7 +33,10 @@
     <view wx:else>
         <view class="card" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="onOpen">
             <view class="row">
-                <image class="gear-cover" wx:if="{{item.coverUrl}}" src="{{item.coverUrl}}" mode="aspectFill" />
+                <view class="gear-cover-wrap" wx:if="{{item.coverUrl}}">
+                    <image class="gear-cover" src="{{item.coverUrl}}" data-id="{{item.id}}" catchtap="onPreviewImage" mode="aspectFill" />
+                    <text class="gear-cover-hint">点图看大图</text>
+                </view>
                 <view wx:else class="gear-cover gear-cover-empty">
                     <image class="cover-ico" src="/assets/ico-tag.png" mode="aspectFit" />
                 </view>

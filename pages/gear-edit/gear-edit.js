@@ -66,6 +66,12 @@ Page({
         error: '',
     },
 
+    // 点击编辑页图片缩略图打开全屏预览，支持左右切换已选图片。
+    onPreviewImage(event) {
+        const urls = (this.data.images || []).map(item => item.url);
+        ui.previewImages(urls, Number(event.currentTarget.dataset.index) || 0);
+    },
+
     async onLoad(options) {
         if (!(await guard.requirePublishPage())) return;
         if (options.id) {
