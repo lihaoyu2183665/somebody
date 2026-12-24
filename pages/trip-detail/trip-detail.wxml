@@ -80,7 +80,7 @@
                 <view class="owner-inline">
                     <view class="avatar-frame card-owner-frame {{trip.ownerFrameClass}}">
                         <view class="avatar card-owner-avatar {{trip.ownerAvatarClass}}">
-                            <image wx:if="{{trip.ownerPhotoUrl}}" class="avatar-photo" src="{{trip.ownerPhotoUrl}}" mode="aspectFill" />
+                            <image wx:if="{{trip.ownerPhotoUrl}}" class="avatar-photo" src="{{trip.ownerPhotoUrl}}" data-url="{{trip.ownerPhotoUrl}}" catchtap="onPreviewAvatar" mode="aspectFill" />
                             <text wx:else>{{trip.ownerGlyph}}</text>
                         </view>
                     </view>
@@ -95,7 +95,7 @@
         </view>
         <view class="card roster-wall-card">
             <view class="roster-wall" wx:if="{{rosterAvatars.length > 0}}">
-                <view class="roster-avatar-item {{isAdmin ? 'roster-avatar-tappable' : ''}}" wx:for="{{rosterAvatars}}" wx:key="key" data-owner-id="{{item.ownerId}}" bindtap="onOpenRosterAvatar">
+                <view class="roster-avatar-item {{isAdmin ? 'roster-avatar-tappable' : ''}}" wx:for="{{rosterAvatars}}" wx:key="key" data-index="{{index}}" data-owner-id="{{item.ownerId}}" bindtap="onOpenRosterAvatar">
                     <view class="avatar-frame avatar-frame-glow {{item.frameClass}}">
                         <view class="avatar roster-avatar {{item.avatarClass}} {{item.ringClass}}">
                             <view class="roster-ring">

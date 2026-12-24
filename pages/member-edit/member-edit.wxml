@@ -45,7 +45,7 @@
         <view class="avatar-current">
             <view class="avatar-frame {{frameClass}}">
                 <view class="avatar avatar-lg {{avatarClass}}">
-                    <image wx:if="{{avatarPhotoUrl}}" class="avatar-photo" src="{{avatarPhotoUrl}}" mode="aspectFill" />
+                    <image wx:if="{{avatarPhotoUrl}}" class="avatar-photo" src="{{avatarPhotoUrl}}" data-url="{{avatarPhotoUrl}}" catchtap="onPreviewAvatar" mode="aspectFill" />
                     <text wx:else>{{avatarGlyph}}</text>
                 </view>
             </view>
@@ -76,7 +76,7 @@
                   data-key="" bindtap="onPickFrame">
                 <view class="avatar-frame frame-none">
                     <view class="avatar avatar-md {{avatarClass}}">
-                        <image wx:if="{{avatarPhotoUrl}}" class="avatar-photo" src="{{avatarPhotoUrl}}" mode="aspectFill" />
+                        <image wx:if="{{avatarPhotoUrl}}" class="avatar-photo" src="{{avatarPhotoUrl}}" data-url="{{avatarPhotoUrl}}" catchtap="onPreviewAvatar" mode="aspectFill" />
                         <text wx:else>{{avatarGlyph}}</text>
                     </view>
                 </view>
@@ -89,7 +89,7 @@
                   data-key="{{item.key}}" bindtap="onPickFrame">
                 <view class="avatar-frame {{item.frameClass}} {{item.unlocked ? '' : 'avatar-frame-locked'}}">
                     <view class="avatar avatar-md {{avatarClass}}">
-                        <image wx:if="{{avatarPhotoUrl}}" class="avatar-photo" src="{{avatarPhotoUrl}}" mode="aspectFill" />
+                        <image wx:if="{{avatarPhotoUrl}}" class="avatar-photo" src="{{avatarPhotoUrl}}" data-url="{{avatarPhotoUrl}}" catchtap="onPreviewAvatar" mode="aspectFill" />
                         <text wx:else>{{avatarGlyph}}</text>
                     </view>
                 </view>

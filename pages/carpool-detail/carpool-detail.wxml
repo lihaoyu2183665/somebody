@@ -74,7 +74,7 @@
                 <view class="owner-inline">
                     <view class="avatar-frame card-owner-frame {{post.ownerFrameClass}}">
                         <view class="avatar card-owner-avatar {{post.ownerAvatarClass}}">
-                            <image wx:if="{{post.ownerPhotoUrl}}" class="avatar-photo" src="{{post.ownerPhotoUrl}}" mode="aspectFill" />
+                            <image wx:if="{{post.ownerPhotoUrl}}" class="avatar-photo" src="{{post.ownerPhotoUrl}}" data-url="{{post.ownerPhotoUrl}}" catchtap="onPreviewAvatar" mode="aspectFill" />
                             <text wx:else>{{post.ownerGlyph}}</text>
                         </view>
                     </view>
@@ -124,7 +124,8 @@
                         <view class="avatar-frame avatar-frame-glow {{item.frameClass}}">
                             <view class="avatar roster-avatar {{item.avatarClass}} {{item.ringClass}}">
                                 <view class="roster-ring">
-                                    <image wx:if="{{item.photoUrl}}" class="avatar-photo" src="{{item.photoUrl}}" mode="aspectFill" />
+                                    <image wx:if="{{item.photoUrl && !isAdmin}}" class="avatar-photo" src="{{item.photoUrl}}" data-url="{{item.photoUrl}}" catchtap="onPreviewAvatar" mode="aspectFill" />
+                                    <image wx:elif="{{item.photoUrl}}" class="avatar-photo" src="{{item.photoUrl}}" mode="aspectFill" />
                                     <text wx:else>{{item.glyph}}</text>
                                 </view>
                                 <text class="roster-count" wx:if="{{item.people > 1}}">{{item.people}}</text>

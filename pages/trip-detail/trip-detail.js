@@ -555,6 +555,12 @@ Page({
     // 头像墙本身匿名公开；普通会员点击只提示无权限，且前端根本没有实名数据可展示。
     onOpenRosterAvatar(event) {
         if (!this.data.isAdmin) {
+            // 普通会员点头像查看大图，不开放报名实名资料；无照片时保留原权限提示。
+            const item = (this.data.rosterAvatars || [])[Number(event.currentTarget.dataset.index)];
+            if (item && item.photoUrl) {
+                this.onPreviewAvatar({ currentTarget: { dataset: { url: item.photoUrl } } });
+                return;
+            }
             ui.toast('仅俱乐部管理员可查看报名信息');
             return;
         }

@@ -13,7 +13,7 @@
         <view class="coach-avatar-row">
             <view class="avatar-frame {{frameClass}}">
                 <view class="avatar avatar-lg {{avatarClass}}">
-                    <image wx:if="{{avatarUrl}}" class="avatar-photo" src="{{avatarUrl}}" mode="aspectFill" />
+                    <image wx:if="{{avatarUrl}}" class="avatar-photo" src="{{avatarUrl}}" data-url="{{avatarUrl}}" catchtap="onPreviewAvatar" mode="aspectFill" />
                     <text wx:else>{{avatarInitial}}</text>
                 </view>
             </view>

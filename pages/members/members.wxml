@@ -57,7 +57,7 @@
             <view class="user-row">
                 <view class="avatar-frame {{item.frameClass}}">
                     <view class="avatar {{item.avatarClass}}">
-                        <image wx:if="{{item.avatarPhotoUrl}}" class="avatar-photo" src="{{item.avatarPhotoUrl}}" mode="aspectFill" />
+                        <image wx:if="{{item.avatarPhotoUrl}}" class="avatar-photo" src="{{item.avatarPhotoUrl}}" data-url="{{item.avatarPhotoUrl}}" catchtap="onPreviewAvatar" mode="aspectFill" />
                         <text wx:else>{{item.avatarGlyph}}</text>
                     </view>
                 </view>

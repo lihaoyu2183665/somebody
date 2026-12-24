@@ -49,7 +49,7 @@
                 <view class="owner-info">
                     <view class="avatar-frame owner-frame {{gear.ownerFrameClass}}">
                         <view class="avatar owner-avatar {{gear.ownerAvatarClass}}">
-                            <image wx:if="{{gear.ownerPhotoUrl}}" class="avatar-photo" src="{{gear.ownerPhotoUrl}}" mode="aspectFill" />
+                            <image wx:if="{{gear.ownerPhotoUrl}}" class="avatar-photo" src="{{gear.ownerPhotoUrl}}" data-url="{{gear.ownerPhotoUrl}}" catchtap="onOwnerAvatarTap" mode="aspectFill" />
                             <text wx:else>{{gear.ownerGlyph}}</text>
                         </view>
                     </view>
@@ -97,7 +97,7 @@
             <view class="owner-detail-head">
                 <view class="avatar-frame owner-frame {{ownerDetail.frameClass}}">
                     <view class="avatar owner-avatar {{ownerDetail.avatarClass}}">
-                        <image wx:if="{{ownerDetail.avatarPhotoUrl}}" class="avatar-photo" src="{{ownerDetail.avatarPhotoUrl}}" mode="aspectFill" />
+                        <image wx:if="{{ownerDetail.avatarPhotoUrl}}" class="avatar-photo" src="{{ownerDetail.avatarPhotoUrl}}" data-url="{{ownerDetail.avatarPhotoUrl}}" catchtap="onPreviewAvatar" mode="aspectFill" />
                         <text wx:else>{{ownerDetail.glyph}}</text>
                     </view>
                 </view>

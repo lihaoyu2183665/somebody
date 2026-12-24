@@ -122,6 +122,15 @@ Page({
     },
 
     // 仅管理员可点击发布者查看完整会员资料；普通会员点击无任何动作。
+    // 装备发布者头像：管理员点开头像仍查看完整会员资料，普通会员点开大图。
+    onOwnerAvatarTap(event) {
+        if (this.data.isAdmin) {
+            this.onOpenOwner();
+            return;
+        }
+        this.onPreviewAvatar(event);
+    },
+
     async onOpenOwner() {
         if (!this.data.isAdmin || !this.data.gear) return;
         const ownerId = this.data.gear.owner_id;

@@ -74,7 +74,7 @@
                 <view class="owner-inline">
                     <view class="avatar-frame card-owner-frame {{item.ownerFrameClass}}">
                         <view class="avatar card-owner-avatar {{item.ownerAvatarClass}}">
-                            <image wx:if="{{item.ownerPhotoUrl}}" class="avatar-photo" src="{{item.ownerPhotoUrl}}" mode="aspectFill" />
+                            <image wx:if="{{item.ownerPhotoUrl}}" class="avatar-photo" src="{{item.ownerPhotoUrl}}" data-url="{{item.ownerPhotoUrl}}" catchtap="onPreviewAvatar" mode="aspectFill" />
                             <text wx:else>{{item.ownerGlyph}}</text>
                         </view>
                     </view>

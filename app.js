@@ -1,4 +1,5 @@
 const { cloud } = require('./utils/cloud');
+const api = require('./utils/api');
 
 // 全站页面转发能力：劫持全局 Page，为未定义 onShareAppMessage / onShareTimeline 的页面注入默认分享回调。
 // 内联在 app.js，避免新增独立模块在开发者工具未刷新文件索引时报 module is not defined。
@@ -46,10 +47,30 @@ function buildShareTimeline(page) {
     };
 }
 
+// 点击头像查看大图：云端上传的头像优先取 1920px 高清档，缺档回退原图；
+// 内置卡通头像 / 外部地址直接预览。已在 app.js 内联，避免新增模块文件索引问题。
+async function previewAvatar(url) {
+    if (!url) return;
+    let full = url;
+    const match = String(url).match(/\/uploads\/([^?]+)/);
+    if (match) {
+        const name = match[1].replace(/^(thumb_|hd_)/, '');
+        const signed = await api.signedUrlsWithThumb([name]);
+        const item = (signed && signed[0]) || {};
+        full = item.hd || item.url || url;
+    }
+    wx.previewImage({ current: full, urls: [full] });
+}
+
 if (typeof Page === 'function') {
     const nativePage = Page;
     const wrappedPage = function (options) {
         const config = options || {};
+        if (!config.onPreviewAvatar) {
+            config.onPreviewAvatar = function (event) {
+                previewAvatar((event && event.currentTarget && event.currentTarget.dataset && event.currentTarget.dataset.url) || '');
+            };
+        }
         if (!config.onShareAppMessage) {
             config.onShareAppMessage = function () {
                 return buildShare(this);

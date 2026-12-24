@@ -2645,6 +2645,29 @@ assert.deepStrictEqual(
         && gearOwnerStyle.indexOf('.activity-cover-wrap {') >= 0,
         '活动详情与图片：费用与行程下可填活动详情并上传图片，详情页展示预览，活动标签页显示第一张封面');
 
+    const appSrcAvatar = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const gearLogicAvatar = fs.readFileSync(path.join(root, 'pages/gear-detail/gear-detail.js'), 'utf8');
+    const tripLogicAvatar = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.js'), 'utf8');
+    const avatarViews = fs.readdirSync(path.join(root, 'pages')).reduce((acc, dir) => {
+        const file = path.join(root, 'pages', dir, dir + '.wxml');
+        if (fs.existsSync(file)) acc.push(fs.readFileSync(file, 'utf8'));
+        return acc;
+    }, []);
+    const avatarLines = avatarViews.join('\n').split('\n').filter(line => line.indexOf('class="avatar-photo"') >= 0);
+    const uncoveredAvatars = avatarLines.filter(line => line.indexOf('catchtap="onPreviewAvatar"') < 0
+        && line.indexOf('catchtap="onOwnerAvatarTap"') < 0);
+    check(appSrcAvatar.indexOf('async function previewAvatar(url)') >= 0
+        && appSrcAvatar.indexOf('config.onPreviewAvatar = function (event)') >= 0
+        && appSrcAvatar.indexOf('api.signedUrlsWithThumb([name])') >= 0
+        && appSrcAvatar.indexOf('wx.previewImage({ current: full, urls: [full] })') >= 0
+        && gearLogicAvatar.indexOf('onOwnerAvatarTap(event)') >= 0
+        && tripLogicAvatar.indexOf('this.onPreviewAvatar({ currentTarget: { dataset: { url: item.photoUrl } } })') >= 0
+        && uncoveredAvatars.length === 3
+        && uncoveredAvatars.every(line => line.indexOf('wx:elif="{{item.photoUrl}}"') >= 0
+            || line.indexOf('wx:if="{{item.photoUrl}}" class="avatar-photo"') >= 0
+            || line.indexOf('src="{{item.image}}"') >= 0),
+        '全站头像点击大图：全局注入预览并优先高清档，管理员保留实名资料弹窗、资料页头像可放大');
+
     global.Page = savedPage;
     global.App = savedApp;
     check(fs.readFileSync(path.join(root, 'utils/guard.js'), 'utf8').indexOf('onShare') < 0

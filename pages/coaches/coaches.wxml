@@ -33,7 +33,7 @@
             <view class="coach-card-head">
                 <view class="avatar-frame {{item.frameClass}}">
                     <view class="avatar avatar-lg {{item.avatarClass}}">
-                        <image wx:if="{{item.avatarUrl}}" class="avatar-photo" src="{{item.avatarUrl}}" mode="aspectFill" />
+                        <image wx:if="{{item.avatarUrl}}" class="avatar-photo" src="{{item.avatarUrl}}" data-url="{{item.avatarUrl}}" catchtap="onPreviewAvatar" mode="aspectFill" />
                         <text wx:else>{{item.initial}}</text>
                     </view>
                 </view>
