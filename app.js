@@ -1,4 +1,5 @@
 const { cloud } = require('./utils/cloud');
+require('./utils/share').installShare();
 
 App({
     globalData: {
