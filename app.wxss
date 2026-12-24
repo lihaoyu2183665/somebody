@@ -1527,6 +1527,28 @@ page {
     background: #E3F0F9;
 }
 
+.gear-image-wrap {
+    position: relative;
+    margin-bottom: 24rpx;
+}
+
+.gear-image-wrap .detail-image {
+    margin-bottom: 0;
+}
+
+.gear-image-hint {
+    position: absolute;
+    right: 20rpx;
+    bottom: 20rpx;
+    padding: 6rpx 16rpx;
+    border-radius: 999rpx;
+    background: rgba(20, 32, 44, 0.48);
+    color: #FFFFFF;
+    font-size: 20rpx;
+    line-height: 1.4;
+    pointer-events: none;
+}
+
 .gear-cover-empty {
     display: flex;
     align-items: center;

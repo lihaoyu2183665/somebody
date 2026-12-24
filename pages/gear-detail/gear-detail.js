@@ -19,6 +19,7 @@ Page({
         error: '',
         gear: null,
         images: [],
+        previewUrls: [],
         paths: [],
         canManage: false,
         isAdmin: false,
@@ -50,6 +51,14 @@ Page({
         this.setData({ id: Number(options.id) || null });
     },
 
+    // 点击装备图片打开全屏大图预览：支持双指缩放、左右滑动切换与长按保存。
+    onPreviewImage(event) {
+        const urls = this.data.previewUrls.length ? this.data.previewUrls : this.data.images;
+        if (!urls.length) return;
+        const index = Number(event.currentTarget.dataset.index) || 0;
+        wx.previewImage({ current: urls[index] || urls[0], urls });
+    },
+
     onShow() {
         this.load();
     },
@@ -63,7 +72,7 @@ Page({
         this.setData({ loading: true, error: '' });
         const access = await guard.access();
         if (!access.canView) {
-            this.setData({ loading: false, gate: access.gate, list: [], gear: null, images: [], paths: [] });
+            this.setData({ loading: false, gate: access.gate, list: [], gear: null, images: [], previewUrls: [], paths: [] });
             return;
         }
         this.setData({ gate: null });
@@ -74,7 +83,10 @@ Page({
         }
         const raw = result.data;
         const paths = ui.parseImages(raw.images);
-        const images = (await api.signedUrls(paths)).filter(Boolean);
+        // 三档图片：轮播用缩略图，点开用 1920px 高清预览图，档位缺失时回退原图。
+        const signed = await api.signedUrlsWithThumb(paths);
+        const images = signed.map(s => s.thumb || s.hd || s.url).filter(Boolean);
+        const previewUrls = signed.map(s => s.hd || s.url).filter(Boolean);
         const userId = access.session ? access.session.user.id : '';
         const role = access.member ? access.member.role : 'member';
         const isAdmin = !!access.isAdmin;
@@ -85,6 +97,7 @@ Page({
             loading: false,
             paths,
             images,
+            previewUrls,
             gear: Object.assign({}, raw, {
                 conditionText: raw.condition_type === 'new' ? '全新' : '二手闲置',
                 statusText: ui.statusLabel(raw.status),

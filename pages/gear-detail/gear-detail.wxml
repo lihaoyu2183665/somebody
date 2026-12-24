@@ -9,11 +9,14 @@
     </view>
 
     <view wx:else>
-        <swiper wx:if="{{images.length > 0}}" class="detail-image" indicator-dots="{{images.length > 1}}" indicator-color="#CEE0ED" indicator-active-color="#3D78A8">
-            <swiper-item wx:for="{{images}}" wx:key="*this">
-                <image src="{{item}}" style="width:100%;height:100%;border-radius:26rpx;" mode="aspectFill" />
-            </swiper-item>
-        </swiper>
+        <view wx:if="{{images.length > 0}}" class="gear-image-wrap">
+            <swiper class="detail-image" indicator-dots="{{images.length > 1}}" indicator-color="#CEE0ED" indicator-active-color="#3D78A8">
+                <swiper-item wx:for="{{images}}" wx:key="*this">
+                    <image src="{{item}}" data-index="{{index}}" bindtap="onPreviewImage" style="width:100%;height:100%;border-radius:26rpx;" mode="aspectFill" />
+                </swiper-item>
+            </swiper>
+            <view class="gear-image-hint">点图看大图</view>
+        </view>
         <view wx:else class="detail-image gear-cover-empty" style="display:flex;align-items:center;justify-content:center;">
             <image class="cover-ico" src="/assets/ico-tag.png" mode="aspectFit" />
         </view>

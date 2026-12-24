@@ -2491,6 +2491,14 @@ assert.deepStrictEqual(
         && gearDetailView.indexOf('发布者信息') >= 0
         && gearOwnerStyle.indexOf('.owner-frame {') >= 0,
         '二手装备发布者详情：仅管理员可点击查看完整会员资料，普通会员无入口且接口兜底');
+    check(gearDetailJs.indexOf('const signed = await api.signedUrlsWithThumb(paths)') >= 0
+        && gearDetailJs.indexOf('const previewUrls = signed.map(s => s.hd || s.url).filter(Boolean)') >= 0
+        && gearDetailJs.indexOf('onPreviewImage(event)') >= 0
+        && gearDetailJs.indexOf('wx.previewImage({ current: urls[index] || urls[0], urls })') >= 0
+        && gearDetailView.indexOf('data-index="{{index}}" bindtap="onPreviewImage"') >= 0
+        && gearDetailView.indexOf('class="gear-image-hint"') >= 0
+        && gearOwnerStyle.indexOf('.gear-image-hint {') >= 0,
+        '二手装备图片：点击打开全屏大图预览，轮播用缩略图、点开用高清图');
 
     // 全模块发布者头像 + 昵称：统一 avatarUtil.publisher，覆盖首页搭子卡片、搭子详情、活动列表、活动详情。
     const avatarMod = fs.readFileSync(path.join(root, 'utils/avatar.js'), 'utf8');
