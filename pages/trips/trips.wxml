@@ -22,10 +22,6 @@
 
     <!-- 分模块置顶活动：俱乐部参团 / 户外 / 青少年儿童各一条，点击直达活动详情。 -->
     <view class="pinned-section">
-        <view class="pinned-head">
-            <text class="pinned-head-title">分模块置顶活动</text>
-            <text class="pinned-head-sub">每个分模块精选一条</text>
-        </view>
         <view class="pinned-list">
             <view class="pinned-item {{item.id ? 'pinned-item-on' : ''}}"
                   wx:for="{{pinnedRows}}" wx:key="value"
