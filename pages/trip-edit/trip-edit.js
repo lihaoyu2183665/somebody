@@ -193,10 +193,18 @@ Page({
         if (removed && removed.path) removedDetailPaths.push(removed.path);
         this.setData({ detailImages, removedDetailPaths });
     },
-    onDepartDate(event) { this.setData({ departDate: event.detail.value }); },
-    onDepartTime(event) { this.setData({ departTime: event.detail.value }); },
-    onReturnDate(event) { this.setData({ returnDate: event.detail.value }); },
-    onReturnTime(event) { this.setData({ returnTime: event.detail.value }); },
+    applyTimePicker(field, value) {
+        const result = ui.syncReturnPickers(this.data, field, value);
+        if (!result.patch) {
+            ui.toast(result.warning);
+            return;
+        }
+        this.setData(result.patch);
+    },
+    onDepartDate(event) { this.applyTimePicker('departDate', event.detail.value); },
+    onDepartTime(event) { this.applyTimePicker('departTime', event.detail.value); },
+    onReturnDate(event) { this.applyTimePicker('returnDate', event.detail.value); },
+    onReturnTime(event) { this.applyTimePicker('returnTime', event.detail.value); },
     onDeadlineDate(event) { this.setData({ deadlineDate: event.detail.value }); },
     onDeadlineTime(event) { this.setData({ deadlineTime: event.detail.value }); },
     onStatusChange(event) {
@@ -248,6 +256,10 @@ Page({
         }
         if (!data.departPlace.trim() || !data.gatherPlace.trim()) {
             this.setData({ error: '请填写出发地点与集合地点' });
+            return;
+        }
+        if (ui.isReturnBeforeDepart(data.departDate, data.departTime, data.returnDate, data.returnTime)) {
+            this.setData({ error: '返程时间不能早于出发时间' });
             return;
         }
         const capacity = Number(data.capacity);

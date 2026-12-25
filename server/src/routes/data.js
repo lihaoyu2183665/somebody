@@ -47,6 +47,17 @@ const SAFE_COLUMNS = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 function ok(data) { return { data, error: null }; }
 function fail(message) { return { data: null, error: { message } }; }
 
+// 返程时间不得早于出发时间：活动与滑雪搭子共用 depart_time / return_time，
+// 防止绕过前端直接调通用接口写入时间倒挂的数据。
+function validateReturnTime(table, payload, existing) {
+    if (table !== 'trip_activities' && table !== 'carpool_posts') return null;
+    const depart = payload.depart_time !== undefined ? payload.depart_time : (existing && existing.depart_time);
+    const back = payload.return_time !== undefined ? payload.return_time : (existing && existing.return_time);
+    if (!depart || !back) return null;
+    const norm = value => String(value).replace('T', ' ').slice(0, 16);
+    return norm(back) < norm(depart) ? '返程时间不能早于出发时间' : null;
+}
+
 // 教练头像统一取会员档案头像：教练资料表里的 avatar 可能与会员头像不同步，
 // 读取教练数据时按 owner_id 关联 members.avatar 覆盖，前端展示的就是会员真实头像；
 // 会员没有头像则置空，头像墙/列表回退到昵称首字。写库仍落在 members.avatar，教练端不单独改头像。
@@ -279,6 +290,8 @@ router.post('/:table', requireActive, async (req, res) => {
 
         const keys = Object.keys(payload).filter(k => SAFE_COLUMNS.test(k));
         if (keys.length === 0) return res.json(fail('没有可保存的字段'));
+        const timeError = validateReturnTime(table, payload);
+        if (timeError) return res.json(fail(timeError));
         // 报名截止：过期活动禁止新建报名订单，防止绕过前端直接调通用接口下单。
         if (table === 'trip_orders' && payload.trip_id) {
             const open = await capacity.checkSignupOpen(payload.trip_id);
@@ -324,6 +337,8 @@ router.put('/:table/:id', requireActive, async (req, res) => {
         if (keys.length === 0) return res.json(ok(existing));
         // ISO 8601 写入 MySQL DATETIME 会报错，时间列先归一化。
         keys.forEach(k => { if (DATETIME_COLUMNS.has(k)) patch[k] = toDbDatetime(patch[k]); });
+        const timeError = validateReturnTime(table, patch, existing);
+        if (timeError) return res.json(fail(timeError));
         const unsafe = await scanTextFields(table, patch, req.openid);
         if (unsafe) return res.json(fail(unsafe));
         const sql = `UPDATE \`${table}\` SET ${keys.map(k => `\`${k}\` = ?`).join(',')} WHERE id = ?`;

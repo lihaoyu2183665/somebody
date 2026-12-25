@@ -2702,6 +2702,27 @@ assert.deepStrictEqual(
         && mineAvatarLogic.indexOf('this.onEditMember();') >= 0,
         '我的页点头像：已上传照片显示头像大图不再跳资料页，右上角「个人资料」按钮进入个人资料');
 
+    // 返程时间不得早于出发时间：日期选择器限制、联动顺延/拒绝与提交校验。
+    const tripEditTimeJs = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.js'), 'utf8');
+    const tripEditTimeView = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.wxml'), 'utf8');
+    const carpoolEditTimeJs = fs.readFileSync(path.join(root, 'pages/carpool-edit/carpool-edit.js'), 'utf8');
+    const carpoolEditTimeView = fs.readFileSync(path.join(root, 'pages/carpool-edit/carpool-edit.wxml'), 'utf8');
+    const baseTripTime = { departDate: '2026-12-26', departTime: '08:00', returnDate: '2026-12-27', returnTime: '18:00' };
+    const sameDayTripTime = Object.assign({}, baseTripTime, { returnDate: '2026-12-26', returnTime: '09:00' });
+    check(ui.isReturnBeforeDepart('2026-12-26', '18:00', '2026-12-26', '17:00')
+        && !ui.isReturnBeforeDepart('2026-12-26', '08:00', '2026-12-26', '08:00')
+        && ui.syncReturnPickers(baseTripTime, 'returnDate', '2026-12-25').patch === null
+        && ui.syncReturnPickers(sameDayTripTime, 'returnTime', '07:00').patch === null
+        && ui.syncReturnPickers(baseTripTime, 'departDate', '2026-12-28').patch.returnDate === '2026-12-28'
+        && ui.syncReturnPickers(sameDayTripTime, 'departTime', '10:00').patch.returnTime === '10:00'
+        && tripEditTimeView.indexOf('start="{{departDate}}"') >= 0
+        && carpoolEditTimeView.indexOf('start="{{departDate}}"') >= 0
+        && tripEditTimeJs.indexOf('ui.syncReturnPickers(this.data, field, value)') >= 0
+        && carpoolEditTimeJs.indexOf('ui.syncReturnPickers(this.data, field, value)') >= 0
+        && tripEditTimeJs.indexOf("this.setData({ error: '返程时间不能早于出发时间' })") >= 0
+        && carpoolEditTimeJs.indexOf("this.setData({ error: '返程时间不能早于出发时间' })") >= 0,
+        '活动/搭子返程时间：日期选择器限制不早于出发，同日时间不可倒挂，改出发自动顺延且提交兜底');
+
     global.Page = savedPage;
     global.App = savedApp;
     check(fs.readFileSync(path.join(root, 'utils/guard.js'), 'utf8').indexOf('onShare') < 0

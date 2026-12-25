@@ -1164,5 +1164,15 @@ check(initSqlSrc.indexOf('detail         TEXT        NULL') >= 0
     && activityListJs2.indexOf('ui.parseImages(row.detail_images)[0]') >= 0,
     '活动详情与图片：表结构含 detail / detail_images 且幂等补列，编辑页可上传、活动标签页取首图封面');
 
+// 返程时间不得早于出发时间：前端选择器联动与提交拦截，后端通用写入接口兜底校验。
+const returnTimeDataSrc = read('src/routes/data.js');
+check(returnTimeDataSrc.indexOf('function validateReturnTime(table, payload, existing)') >= 0
+    && returnTimeDataSrc.indexOf("return norm(back) < norm(depart) ? '返程时间不能早于出发时间' : null") >= 0
+    && returnTimeDataSrc.indexOf('const timeError = validateReturnTime(table, payload);') >= 0
+    && returnTimeDataSrc.indexOf('const timeError = validateReturnTime(table, patch, existing);') >= 0
+    && read('../pages/trip-edit/trip-edit.js').indexOf('isReturnBeforeDepart') >= 0
+    && read('../pages/carpool-edit/carpool-edit.js').indexOf('isReturnBeforeDepart') >= 0,
+    '返程时间不早于出发：前端联动与提交拦截，后端通用写入接口兜底校验');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

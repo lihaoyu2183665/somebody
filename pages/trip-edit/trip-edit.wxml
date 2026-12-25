@@ -56,7 +56,7 @@
         <view class="form-line">
             <view class="form-item">
                 <text class="form-label">返程日期 <text class="form-required">*</text></text>
-                <picker mode="date" value="{{returnDate}}" bindchange="onReturnDate">
+                <picker mode="date" value="{{returnDate}}" start="{{departDate}}" bindchange="onReturnDate">
                     <view class="form-picker">{{returnDate}}<text class="muted">›</text></view>
                 </picker>
             </view>

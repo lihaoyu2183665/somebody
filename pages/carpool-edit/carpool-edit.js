@@ -100,10 +100,18 @@ Page({
         const index = Number(event.detail.value);
         this.setData({ transportIndex: index, transportText: ui.TRANSPORTS[index] });
     },
-    onDepartDate(event) { this.setData({ departDate: event.detail.value }); },
-    onDepartTime(event) { this.setData({ departTime: event.detail.value }); },
-    onReturnDate(event) { this.setData({ returnDate: event.detail.value }); },
-    onReturnTime(event) { this.setData({ returnTime: event.detail.value }); },
+    applyTimePicker(field, value) {
+        const result = ui.syncReturnPickers(this.data, field, value);
+        if (!result.patch) {
+            ui.toast(result.warning);
+            return;
+        }
+        this.setData(result.patch);
+    },
+    onDepartDate(event) { this.applyTimePicker('departDate', event.detail.value); },
+    onDepartTime(event) { this.applyTimePicker('departTime', event.detail.value); },
+    onReturnDate(event) { this.applyTimePicker('returnDate', event.detail.value); },
+    onReturnTime(event) { this.applyTimePicker('returnTime', event.detail.value); },
     onTitleInput(event) { this.setData({ title: event.detail.value }); },
     onResortInput(event) { this.setData({ resort: event.detail.value }); },
     onDepartPlaceInput(event) { this.setData({ departPlace: event.detail.value }); },
@@ -129,6 +137,10 @@ Page({
         }
         if (!data.departDate || !data.returnDate) {
             this.setData({ error: '请选择出发与返程日期' });
+            return;
+        }
+        if (ui.isReturnBeforeDepart(data.departDate, data.departTime, data.returnDate, data.returnTime)) {
+            this.setData({ error: '返程时间不能早于出发时间' });
             return;
         }
         const seats = Number(data.seats);

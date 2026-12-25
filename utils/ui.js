@@ -321,6 +321,34 @@ function splitDateTime(text) {
     return { date: parts[0] || today(), time: parts[1] || '09:00' };
 }
 
+// 返程不得早于出发：按 'YYYY-MM-DD HH:mm' 字典序比较，同日同刻视为合法。
+function isReturnBeforeDepart(departDate, departTime, returnDate, returnTime) {
+    const depart = joinDateTime(departDate || '', departTime || '').replace('T', ' ').slice(0, 16);
+    const back = joinDateTime(returnDate || '', returnTime || '').replace('T', ' ').slice(0, 16);
+    return depart.length >= 10 && back.length >= 10 && back < depart;
+}
+
+// 编辑页出发/返程时间选择器联动：
+// 改出发时间晚于原返程时自动顺延返程；改返程时间早于出发时拒绝选择并提示。
+// 返回 { patch, warning }，patch 为 null 表示本次选择被拒绝。
+function syncReturnPickers(state, field, value) {
+    const patch = { [field]: value };
+    const next = Object.assign({}, state, patch);
+    if (field === 'departDate' || field === 'departTime') {
+        if (next.returnDate && next.returnDate < next.departDate) patch.returnDate = next.departDate;
+        const backDate = patch.returnDate || next.returnDate;
+        if (backDate === next.departDate && next.returnTime < next.departTime) {
+            patch.returnTime = next.departTime;
+        }
+    } else if (isReturnBeforeDepart(next.departDate, next.departTime, next.returnDate, next.returnTime)) {
+        return {
+            patch: null,
+            warning: field === 'returnDate' ? '返程日期不能早于出发日期' : '返程时间不能早于出发时间',
+        };
+    }
+    return { patch, warning: '' };
+}
+
 function shortText(text, length) {
     const value = String(text || '');
     const max = length || 40;
@@ -385,6 +413,8 @@ module.exports = {
     currentTime,
     joinDateTime,
     splitDateTime,
+    isReturnBeforeDepart,
+    syncReturnPickers,
     shortText,
     initial,
     markMine,
