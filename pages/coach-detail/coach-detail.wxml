@@ -39,8 +39,8 @@
                 <text class="info-value">{{coach.specialtiesText}}</text>
             </view>
             <view class="info-row">
-                <text class="info-label">课时价格</text>
-                <text class="info-value">¥{{coach.priceText}} / 课时</text>
+                <text class="info-label">小时价格</text>
+                <text class="info-value">¥{{coach.priceText}} / 小时</text>
             </view>
             <view class="info-row">
                 <text class="info-label">联系方式</text>

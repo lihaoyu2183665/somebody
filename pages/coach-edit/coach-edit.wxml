@@ -40,7 +40,7 @@
                 <input class="form-input" type="number" value="{{years}}" bindinput="onYearsInput" placeholder="3" />
             </view>
             <view class="form-item">
-                <text class="form-label">课时价（元）</text>
+                <text class="form-label">小时价（元）</text>
                 <input class="form-input" type="digit" value="{{price}}" bindinput="onPriceInput" placeholder="300" />
             </view>
         </view>

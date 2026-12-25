@@ -2757,6 +2757,18 @@ assert.deepStrictEqual(
         && pinnedTripsView.indexOf('bindtap="onPinnedGo"') >= 0,
         '活动入口页：分模块置顶区块逐条展示三个分类的置顶活动并可直达详情');
 
+    // 教练价格单位统一为「小时」：列表、详情、编辑表单与校验提示口径一致。
+    const coachListPriceTpl = fs.readFileSync(path.join(root, 'pages/coaches/coaches.wxml'), 'utf8');
+    const coachDetailPriceTpl = fs.readFileSync(path.join(root, 'pages/coach-detail/coach-detail.wxml'), 'utf8');
+    const coachEditPriceTpl = fs.readFileSync(path.join(root, 'pages/coach-edit/coach-edit.wxml'), 'utf8');
+    const coachEditPriceJs = fs.readFileSync(path.join(root, 'pages/coach-edit/coach-edit.js'), 'utf8');
+    check(coachListPriceTpl.indexOf('/ 小时') >= 0
+        && coachDetailPriceTpl.indexOf('小时价格') >= 0
+        && coachDetailPriceTpl.indexOf('/ 小时') >= 0
+        && coachEditPriceTpl.indexOf('小时价（元）') >= 0
+        && coachEditPriceJs.indexOf('请填写正确的小时价') >= 0,
+        '教练价格单位统一为「小时」：列表、详情、编辑表单与校验提示一致');
+
     global.Page = savedPage;
     global.App = savedApp;
     check(fs.readFileSync(path.join(root, 'utils/guard.js'), 'utf8').indexOf('onShare') < 0

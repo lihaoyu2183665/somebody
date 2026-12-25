@@ -216,7 +216,7 @@ Page({
             return;
         }
         if (data.price !== '' && (!Number.isFinite(Number(data.price)) || Number(data.price) < 0)) {
-            this.setData({ error: '请填写正确的课时价' });
+            this.setData({ error: '请填写正确的小时价' });
             return;
         }
         this.setData({ submitting: true, error: '' });
