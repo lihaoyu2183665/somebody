@@ -1735,17 +1735,19 @@ assert.deepStrictEqual(
 
     // 二手交易等全站上传：图片压缩至最长边 1080px（等比缩放，不放大、不变形，失败返回原图）。
     eq(image.MAX_EDGE, 1080, 'image compression caps at 1080p');
-    const wide = image.fit480(1920, 1080);
+    eq(image.fit480, image.fitToMaxEdge, 'legacy fit480 alias points to fitToMaxEdge');
+    eq(image.compressTo480, image.compressToMaxEdge, 'legacy compressTo480 alias points to compressToMaxEdge');
+    const wide = image.fitToMaxEdge(1920, 1080);
     eq(wide.width, 1080, '1080p caps wide image width');
     eq(wide.height, 608, '1080p keeps wide image aspect ratio');
     eq(wide.scaled, true, '1080p flags large image for compression');
-    const tall = image.fit480(1080, 1920);
+    const tall = image.fitToMaxEdge(1080, 1920);
     eq(tall.width, 608, '1080p caps tall image width');
     eq(tall.height, 1080, '1080p keeps tall image aspect ratio');
-    const small = image.fit480(320, 240);
+    const small = image.fitToMaxEdge(320, 240);
     eq(small.scaled, false, '1080p leaves small images untouched');
     eq(small.width, 320, '1080p does not upscale small images');
-    const edge = image.fit480(1080, 1280);
+    const edge = image.fitToMaxEdge(1080, 1280);
     eq(edge.scaled, true, '1080p flags image with one edge over limit');
     eq(Math.max(edge.width, edge.height), 1080, '1080p caps the long edge at exactly 1080');
     const gearEditLogic = fs.readFileSync(path.join(root, 'pages/gear-edit/gear-edit.js'), 'utf8');
@@ -1761,11 +1763,12 @@ assert.deepStrictEqual(
     const avatarPickerLogic = fs.readFileSync(path.join(root, 'components/avatar-picker/avatar-picker.js'), 'utf8');
     const memberAvatarLogic = fs.readFileSync(path.join(root, 'pages/member-edit/member-edit.js'), 'utf8');
     check(avatarPickerLogic.indexOf('utils/image') >= 0
-        && avatarPickerLogic.indexOf('image.compressTo480(temp)') >= 0
-        && avatarPickerLogic.indexOf('api.uploadAvatar(photo)') >= 0,
-        'avatar picker compresses picked photo before upload');
+        && avatarPickerLogic.indexOf('image.compressToMaxEdge(temp)') >= 0
+        && avatarPickerLogic.indexOf('api.uploadAvatar(photo)') >= 0
+        && avatarPickerLogic.indexOf('480p') < 0,
+        'avatar picker compresses picked photo before upload with 1080px comments');
     check(memberAvatarLogic.indexOf('utils/image') >= 0
-        && memberAvatarLogic.indexOf('image.compressTo480(path)') >= 0
+        && memberAvatarLogic.indexOf('image.compressToMaxEdge(path)') >= 0
         && memberAvatarLogic.indexOf('api.uploadAvatar(photo)') >= 0,
         'member editor compresses cropped avatar photo before upload');
 
@@ -1791,8 +1794,9 @@ assert.deepStrictEqual(
         'avatar cropper renders fixed crop frame and confirm button');
     check(cropperLogic.indexOf('exportSquare') >= 0
         && cropperLogic.indexOf('wx.canvasToTempFilePath') >= 0
+        && cropperLogic.indexOf('const size = image.MAX_EDGE') >= 0
         && cropperLogic.indexOf('triggerEvent(\'crop\'') >= 0,
-        'avatar cropper exports square image and emits crop event');
+        'avatar cropper exports 1080px square image and emits crop event');
     // 纯函数：coverFrame 让图片盖满方框；cropRect 在 scale=1 且居中时取正方形中央区域。
     const frame = cropUtil.coverFrame(400, 300, 200);
     check(frame && frame.dispW > 200 && frame.dispH >= 200,

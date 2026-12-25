@@ -4,13 +4,13 @@
 //   2. 优先用原生 wx.compressImage（自动处理手机拍照的 EXIF 方向），
 //      基础库不支持 compressedWidth 时用离屏 Canvas 兜底；
 //   3. 任何一步失败都返回原图，绝不阻塞用户发布。
-// 函数名 fit480 / compressTo480 沿用历史命名，实际边长上限由 MAX_EDGE 决定。
+// 对外同时导出 fit480 / compressTo480 旧名别名，兼容历史调用；边长上限统一由 MAX_EDGE 决定。
 
 const MAX_EDGE = 1080;
 const JPEG_QUALITY = 80; // wx.compressImage 的 quality 取 0-100
 
 // 纯函数：按最长边 MAX_EDGE 计算目标尺寸。图片本身已 ≤MAX_EDGE 时 scaled=false，不做处理。
-function fit480(width, height) {
+function fitToMaxEdge(width, height) {
     const w = Number(width) || 0;
     const h = Number(height) || 0;
     const max = Math.max(w, h);
@@ -96,11 +96,11 @@ function compressByCanvas(src, target) {
 }
 
 // 把单张图片压缩到最长边 MAX_EDGE，返回可直接上传的临时路径；读不到信息或压缩失败时返回原图。
-async function compressTo480(src) {
+async function compressToMaxEdge(src) {
     if (!src) return src;
     const info = await getImageInfo(src);
     if (!info || !info.width || !info.height) return src;
-    const target = fit480(info.width, info.height);
+    const target = fitToMaxEdge(info.width, info.height);
     if (!target.scaled) return src;
     let out = '';
     if (supportsCompressedSize()) out = await compressByApi(src, target, true);
@@ -114,7 +114,7 @@ async function compressAll(paths) {
     const list = Array.isArray(paths) ? paths : [];
     const result = [];
     for (let i = 0; i < list.length; i += 1) {
-        result.push(await compressTo480(list[i]));
+        result.push(await compressToMaxEdge(list[i]));
     }
     return result;
 }
@@ -142,4 +142,13 @@ function chooseImages(count) {
     });
 }
 
-module.exports = { MAX_EDGE, JPEG_QUALITY, fit480, compressTo480, compressAll, chooseImages };
+module.exports = {
+    MAX_EDGE,
+    JPEG_QUALITY,
+    fitToMaxEdge,
+    compressToMaxEdge,
+    fit480: fitToMaxEdge,
+    compressTo480: compressToMaxEdge,
+    compressAll,
+    chooseImages,
+};

@@ -61,10 +61,10 @@ Component({
             const temp = await chooseImage();
             if (!temp) return;
             this.setData({ uploading: true });
-            // 头像统一压到 480p；任何压缩异常都回退原图，不阻塞上传。
+            // 头像统一压到最长边 1080px；任何压缩异常都回退原图，不阻塞上传。
             let photo = temp;
             try {
-                photo = await image.compressTo480(temp);
+                photo = await image.compressToMaxEdge(temp);
             } catch (e) {
                 photo = temp;
             }

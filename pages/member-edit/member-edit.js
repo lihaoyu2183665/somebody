@@ -329,7 +329,7 @@ Page({
         // 裁剪结果已是正方形；仍走统一压缩口径，任何异常都回退裁剪图，不阻塞上传。
         let photo = path;
         try {
-            photo = await image.compressTo480(path);
+            photo = await image.compressToMaxEdge(path);
         } catch (e) {
             photo = path;
         }

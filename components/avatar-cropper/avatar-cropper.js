@@ -3,13 +3,14 @@
 // 计算逻辑在 utils/crop.js（纯函数），本组件只处理手势与画布导出。
 
 const crop = require('../../utils/crop');
+const image = require('../../utils/image');
 
-// 画布导出：用离屏 2d canvas 把取景框区域画成正方形头像。
+// 画布导出：用离屏 2d canvas 把取景框区域画成正方形头像，边长与全站上传压缩上限一致（1080px）。
 function exportSquare(src, rect) {
     return new Promise(resolve => {
         try {
             if (!wx.createOffscreenCanvas || !wx.canvasToTempFilePath) return resolve('');
-            const size = 480;
+            const size = image.MAX_EDGE;
             const canvas = wx.createOffscreenCanvas({ type: '2d', width: size, height: size });
             const ctx = canvas.getContext('2d');
             const img = canvas.createImage();
