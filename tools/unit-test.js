@@ -1733,31 +1733,31 @@ assert.deepStrictEqual(
         && tripPopup.indexOf('导出本活动名单') >= 0,
         'buddy summary removed and only in-activity export kept');
 
-    // 二手交易：上传图片压缩至 480p（最长边等比缩放，不放大、不变形，失败返回原图）。
-    eq(image.MAX_EDGE, 480, 'image compression caps at 480p');
+    // 二手交易等全站上传：图片压缩至最长边 1080px（等比缩放，不放大、不变形，失败返回原图）。
+    eq(image.MAX_EDGE, 1080, 'image compression caps at 1080p');
     const wide = image.fit480(1920, 1080);
-    eq(wide.width, 480, '480p caps wide image width');
-    eq(wide.height, 270, '480p keeps wide image aspect ratio');
-    eq(wide.scaled, true, '480p flags large image for compression');
+    eq(wide.width, 1080, '1080p caps wide image width');
+    eq(wide.height, 608, '1080p keeps wide image aspect ratio');
+    eq(wide.scaled, true, '1080p flags large image for compression');
     const tall = image.fit480(1080, 1920);
-    eq(tall.width, 270, '480p caps tall image width');
-    eq(tall.height, 480, '480p keeps tall image aspect ratio');
+    eq(tall.width, 608, '1080p caps tall image width');
+    eq(tall.height, 1080, '1080p keeps tall image aspect ratio');
     const small = image.fit480(320, 240);
-    eq(small.scaled, false, '480p leaves small images untouched');
-    eq(small.width, 320, '480p does not upscale small images');
-    const edge = image.fit480(480, 640);
-    eq(edge.scaled, true, '480p flags image with one edge over limit');
-    eq(Math.max(edge.width, edge.height), 480, '480p caps the long edge at exactly 480');
+    eq(small.scaled, false, '1080p leaves small images untouched');
+    eq(small.width, 320, '1080p does not upscale small images');
+    const edge = image.fit480(1080, 1280);
+    eq(edge.scaled, true, '1080p flags image with one edge over limit');
+    eq(Math.max(edge.width, edge.height), 1080, '1080p caps the long edge at exactly 1080');
     const gearEditLogic = fs.readFileSync(path.join(root, 'pages/gear-edit/gear-edit.js'), 'utf8');
     const gearEditView = fs.readFileSync(path.join(root, 'pages/gear-edit/gear-edit.wxml'), 'utf8');
     check(gearEditLogic.indexOf('utils/image') >= 0
         && gearEditLogic.indexOf('image.compressAll(temps)') >= 0
         && gearEditLogic.indexOf('compressing: false') >= 0,
         'gear editor compresses picked photos before preview and upload');
-    check(gearEditView.indexOf('480p') >= 0 && gearEditView.indexOf('!compressing') >= 0
+    check(gearEditView.indexOf('1080p') >= 0 && gearEditView.indexOf('!compressing') >= 0
         && gearEditView.indexOf('正在压缩图片') >= 0,
-        'gear editor hints 480p compression and guards the add button');
-    // 头像上传同样压缩至 480p：教练头像选择器与会员资料编辑页两处入口都要接。
+        'gear editor hints 1080p compression and guards the add button');
+    // 头像上传同样压缩至最长边 1080px：教练头像选择器与会员资料编辑页两处入口都要接。
     const avatarPickerLogic = fs.readFileSync(path.join(root, 'components/avatar-picker/avatar-picker.js'), 'utf8');
     const memberAvatarLogic = fs.readFileSync(path.join(root, 'pages/member-edit/member-edit.js'), 'utf8');
     check(avatarPickerLogic.indexOf('utils/image') >= 0

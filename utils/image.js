@@ -1,14 +1,15 @@
-// 图片压缩工具：把选中的照片等比缩放到「最长边不超过 480px（480p）」后再上传。
+// 图片压缩工具：把选中的照片等比缩放到「最长边不超过 1080px（1080p）」后再上传。
 // 设计要点：
 //   1. 只缩小不放大，保持宽高比，避免图片变形；
 //   2. 优先用原生 wx.compressImage（自动处理手机拍照的 EXIF 方向），
 //      基础库不支持 compressedWidth 时用离屏 Canvas 兜底；
 //   3. 任何一步失败都返回原图，绝不阻塞用户发布。
+// 函数名 fit480 / compressTo480 沿用历史命名，实际边长上限由 MAX_EDGE 决定。
 
-const MAX_EDGE = 480;
+const MAX_EDGE = 1080;
 const JPEG_QUALITY = 80; // wx.compressImage 的 quality 取 0-100
 
-// 纯函数：按最长边 480px 计算目标尺寸。图片本身已 ≤480 时 scaled=false，不做处理。
+// 纯函数：按最长边 MAX_EDGE 计算目标尺寸。图片本身已 ≤MAX_EDGE 时 scaled=false，不做处理。
 function fit480(width, height) {
     const w = Number(width) || 0;
     const h = Number(height) || 0;
@@ -94,7 +95,7 @@ function compressByCanvas(src, target) {
     });
 }
 
-// 把单张图片压缩到 480p，返回可直接上传的临时路径；读不到信息或压缩失败时返回原图。
+// 把单张图片压缩到最长边 MAX_EDGE，返回可直接上传的临时路径；读不到信息或压缩失败时返回原图。
 async function compressTo480(src) {
     if (!src) return src;
     const info = await getImageInfo(src);

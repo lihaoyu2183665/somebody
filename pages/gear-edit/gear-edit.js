@@ -106,7 +106,7 @@ Page({
         const temps = await image.chooseImages(remain);
         if (temps.length === 0) return;
         this.setData({ compressing: true });
-        // 选图后立即压缩到 480p：预览与最终上传都用压缩后的临时文件，避免大图上传。
+        // 选图后立即压缩到最长边 1080px：预览与最终上传都用压缩后的临时文件，避免大图上传。
         const compressed = await image.compressAll(temps);
         this.setData({ compressing: false });
         const added = compressed.map(tempPath => {

@@ -19,7 +19,7 @@
             </view>
         </view>
         <text class="form-hint" wx:if="{{compressing}}">正在压缩图片，请稍候…</text>
-        <text class="form-hint" wx:else>最多 6 张，支持相册选取或拍照。图片自动压缩至 480p 后上传，保存在云端。</text>
+        <text class="form-hint" wx:else>最多 6 张，支持相册选取或拍照。图片自动压缩至 1080p 后上传，保存在云端。</text>
     </view>
 
     <view class="form-card">
