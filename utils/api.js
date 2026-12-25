@@ -330,7 +330,7 @@ async function signedUrls(paths) {
     return result.data || [];
 }
 
-// 返回 [{url, thumb, hd}]：url=原图，thumb=480px 缩略图（列表/网格），
+// 返回 [{url, thumb, hd}]：url=原图，thumb=缩略图（列表/网格，宽度由服务端缩略图上限控制），
 // hd=1920px 高清预览图（点开大图秒开）。档位缺失时为空串，调用方回退原图。
 // 后端旧版若返回字符串数组或缺 hd 字段，这里统一归一，调用方无需分支。
 async function signedUrlsWithThumb(paths) {

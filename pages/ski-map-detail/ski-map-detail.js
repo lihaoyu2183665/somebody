@@ -2,7 +2,7 @@ const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 
 // 雪场图详情：展示雪场资料与全部雪道图。
-// 大图预览走三档：列表/网格用 480px 缩略图，点开用 1920px 高清预览图（hd，几百 KB），
+// 大图预览走三档：列表/网格用缩略图（thumb），点开用 1920px 高清预览图（hd，几百 KB），
 // 真正的高清原图（可达十几 MB）仅在用户主动「保存原图」时下载。
 // 先用 wx.downloadFile 下载 hd 图并显示进度，完成后以本地临时文件打开 wx.previewImage
 // （双指缩放、长按保存均可用）；失败时降级为直接预览网络图，保证功能不失效。
@@ -48,7 +48,7 @@ Page({
             return;
         }
         const signed = await api.signedUrlsWithThumb(paths);
-        // 三档：网格用 480px 缩略图，点开用 1920px 高清预览图（hd），原图仅按需保存。
+        // 三档：网格用缩略图（thumb），点开用 1920px 高清预览图（hd），原图仅按需保存。
         // 各档缺失时逐级回退原图，保证老数据/老后端仍能显示。
         const photos = paths.map((p, i) => {
             const s = signed[i] || { url: '', thumb: '', hd: '' };

@@ -10,6 +10,7 @@ const seccheck = require('../seccheck');
 // 未安装或生成失败时静默降级为原图，绝不影响上传主流程。
 let sharp = null;
 try { sharp = require('sharp'); } catch (e) { sharp = null; }
+// 列表/网格缩略图宽度上限：仅用于列表加速，不限制上传画质（上传压缩上限由小程序端 MAX_EDGE 控制）。
 const THUMB_MAX_WIDTH = 480;
 const THUMB_QUALITY = 72;
 // 高清预览图：宽 1920、jpeg q82，体积约几百 KB（原图可达十几 MB），
@@ -32,7 +33,7 @@ async function ensureVariant(filename, prefix, maxWidth, quality) {
   }
 }
 
-// 缩略图（列表/网格用，480px）。
+// 缩略图（列表/网格用，宽度上限见 THUMB_MAX_WIDTH）。
 function ensureThumb(filename) {
   return ensureVariant(filename, 'thumb_', THUMB_MAX_WIDTH, THUMB_QUALITY);
 }
@@ -112,7 +113,7 @@ function variantNameOf(filename, prefix) {
 
 // 批量签名地址：兼容云端 signedUrls(paths) 的调用方式。
 // withThumb=true 时返回 [{url, thumb, hd}]：
-//   url=原图，thumb=480px 缩略图（列表/网格），hd=1920px 高清预览图（点开秒开）；
+//   url=原图，thumb=缩略图（列表/网格，宽度见 THUMB_MAX_WIDTH），hd=1920px 高清预览图（点开秒开）；
 //   档位文件不存在时为空串，让前端回退原图。默认仍返回字符串数组，保持旧调用兼容。
 router.post('/signed-urls', (req, res) => {
     const body = req.body || {};

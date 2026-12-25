@@ -1737,6 +1737,12 @@ assert.deepStrictEqual(
     eq(image.MAX_EDGE, 1080, 'image compression caps at 1080p');
     eq(image.fit480, image.fitToMaxEdge, 'legacy fit480 alias points to fitToMaxEdge');
     eq(image.compressTo480, image.compressToMaxEdge, 'legacy compressTo480 alias points to compressToMaxEdge');
+    const storageLogic = fs.readFileSync(path.join(root, 'server/src/routes/storage.js'), 'utf8');
+    const apiLogic = fs.readFileSync(path.join(root, 'utils/api.js'), 'utf8');
+    const skiMapDetailLogic = fs.readFileSync(path.join(root, 'pages/ski-map-detail/ski-map-detail.js'), 'utf8');
+    check(storageLogic.indexOf('480px') < 0 && apiLogic.indexOf('480px') < 0
+        && skiMapDetailLogic.indexOf('480px') < 0 && storageLogic.indexOf('THUMB_MAX_WIDTH = 480') >= 0,
+        'thumbnail comments reference THUMB_MAX_WIDTH instead of hardcoded 480px');
     const wide = image.fitToMaxEdge(1920, 1080);
     eq(wide.width, 1080, '1080p caps wide image width');
     eq(wide.height, 608, '1080p keeps wide image aspect ratio');
