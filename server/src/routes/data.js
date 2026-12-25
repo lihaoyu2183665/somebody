@@ -58,6 +58,36 @@ function validateReturnTime(table, payload, existing) {
     return norm(back) < norm(depart) ? '返程时间不能早于出发时间' : null;
 }
 
+// 活动分类置顶：每个分类（俱乐部参团 / 户外 / 青少年儿童）最多只允许一个置顶活动。
+// 老数据 category 为空时归入 club，查询范围需一并覆盖，避免同一分类出现两个置顶。
+function normalizePinned(value) {
+    return value === 1 || value === true || value === '1' || value === 'true' ? 1 : 0;
+}
+function normalizeActivityCategory(value) {
+    return String(value || '').trim() || 'club';
+}
+async function enforcePinnedUnique(table, payload, existing) {
+    if (table !== 'trip_activities' || !Object.prototype.hasOwnProperty.call(payload, 'pinned')) return;
+    const pinned = normalizePinned(payload.pinned);
+    payload.pinned = pinned;
+    if (!pinned) return;
+    const category = normalizeActivityCategory(
+        payload.category !== undefined ? payload.category : (existing && existing.category)
+    );
+    const excludeId = (existing && existing.id) || 0;
+    if (category === 'club') {
+        await pool.execute(
+            "UPDATE trip_activities SET pinned = 0 WHERE pinned <> 0 AND (category = 'club' OR category IS NULL OR category = '') AND id <> ?",
+            [excludeId],
+        );
+    } else {
+        await pool.execute(
+            'UPDATE trip_activities SET pinned = 0 WHERE pinned <> 0 AND category = ? AND id <> ?',
+            [category, excludeId],
+        );
+    }
+}
+
 // 教练头像统一取会员档案头像：教练资料表里的 avatar 可能与会员头像不同步，
 // 读取教练数据时按 owner_id 关联 members.avatar 覆盖，前端展示的就是会员真实头像；
 // 会员没有头像则置空，头像墙/列表回退到昵称首字。写库仍落在 members.avatar，教练端不单独改头像。
@@ -228,7 +258,11 @@ router.get('/:table', async (req, res) => {
         const dir = options.ascending === true ? 'ASC' : 'DESC';
         const limit = Math.min(Number(options.limit) || 1000, 2000);
 
-        const sql = `SELECT * FROM \`${table}\` WHERE ${whereParts.join(' AND ')} ORDER BY \`${orderCol}\` ${dir} LIMIT ${limit}`;
+        // 活动列表置顶优先：同分类内按置顶标记降序，其余维持原排序。
+        const orderSql = table === 'trip_activities'
+            ? `ORDER BY \`pinned\` DESC, \`${orderCol}\` ${dir}`
+            : `ORDER BY \`${orderCol}\` ${dir}`;
+        const sql = `SELECT * FROM \`${table}\` WHERE ${whereParts.join(' AND ')} ${orderSql} LIMIT ${limit}`;
         const [rows] = await pool.execute(sql, allParams);
         let shaped = normalizeRows(rows).map(row => policy.projectRow(table, row, req.access));
         if (table === 'coaches') shaped = await syncCoachAvatars(shaped);
@@ -288,6 +322,7 @@ router.post('/:table', requireActive, async (req, res) => {
             payload.reviewed_by = null;
         }
 
+        await enforcePinnedUnique(table, payload);
         const keys = Object.keys(payload).filter(k => SAFE_COLUMNS.test(k));
         if (keys.length === 0) return res.json(fail('没有可保存的字段'));
         const timeError = validateReturnTime(table, payload);
@@ -333,6 +368,7 @@ router.put('/:table/:id', requireActive, async (req, res) => {
             patch.reviewed_at = null;
             patch.reviewed_by = null;
         }
+        await enforcePinnedUnique(table, patch, existing);
         const keys = Object.keys(patch).filter(k => SAFE_COLUMNS.test(k));
         if (keys.length === 0) return res.json(ok(existing));
         // ISO 8601 写入 MySQL DATETIME 会报错，时间列先归一化。

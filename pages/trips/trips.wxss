@@ -51,6 +51,39 @@
     font-weight: 600;
 }
 
+/* 分模块置顶活动：入口卡片下方一行小胶囊，标题过长省略，点击直达详情。 */
+.act-entry-pinned {
+    display: flex;
+    align-items: center;
+    max-width: 100%;
+    margin-top: 10rpx;
+    padding: 4rpx 10rpx;
+    border-radius: 999rpx;
+    background: #FBEDE8;
+    border: 1rpx solid #F2D2C8;
+    box-sizing: border-box;
+}
+
+.act-entry-pinned-tag {
+    flex: none;
+    margin-right: 6rpx;
+    font-size: 18rpx;
+    line-height: 1.3;
+    color: #C25E45;
+    font-weight: 600;
+}
+
+.act-entry-pinned-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 18rpx;
+    line-height: 1.3;
+    color: #C25E45;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* 报名滚动播报：淡蓝胶囊条，左侧标签 + 中间逐条轮播文字 + 右侧 GO 直达。 */
 .signup-feed {
     display: flex;

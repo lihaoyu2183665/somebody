@@ -17,6 +17,10 @@
                 <image src="{{item.image}}" mode="aspectFill" />
             </view>
             <text class="act-entry-label">{{item.label}}</text>
+            <view class="act-entry-pinned" wx:if="{{item.pinned}}" data-id="{{item.pinned.id}}" catchtap="onPinnedGo">
+                <text class="act-entry-pinned-tag">置顶</text>
+                <text class="act-entry-pinned-title">{{item.pinned.title}}</text>
+            </view>
         </view>
     </view>
 

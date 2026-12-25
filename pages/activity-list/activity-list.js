@@ -78,6 +78,7 @@ Page({
             const firstCover = ui.parseImages(row.detail_images)[0] || '';
             const cover = firstCover ? (coverSigned[coverCursor++] || {}) : null;
             return Object.assign({}, row, {
+                isPinned: Number(row.pinned) === 1,
                 coverUrl: cover ? (cover.thumb || cover.hd || cover.url) : '',
                 coverPreviewUrl: cover ? (cover.hd || cover.url) : '',
                 statusText: signupClosed ? '已截止' : ui.statusLabel(row.status),
@@ -101,7 +102,32 @@ Page({
         // 无合法分类参数时（found 为空）显示全部，避免空列表。
         const category = this.data.category;
         const list = category ? rows.filter(row => (row.category || 'club') === category) : rows.slice();
+        // 每个分类的置顶活动排在最前；后端已保证置顶唯一，前端按标记兜底排序。
+        list.sort((a, b) => {
+            const pa = a.isPinned ? 1 : 0;
+            const pb = b.isPinned ? 1 : 0;
+            if (pa !== pb) return pb - pa;
+            return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+        });
         this.setData({ all: rows, list, loading: false });
+    },
+
+    // 管理员设置 / 取消本分类置顶活动（每个分类最多一个，服务端自动取消同分类旧置顶）。
+    async onTogglePin(event) {
+        if (!this.data.isAdmin) return;
+        const id = event.currentTarget.dataset.id;
+        const row = (this.data.list || []).find(item => String(item.id) === String(id));
+        if (!row) return;
+        const next = row.isPinned ? 0 : 1;
+        const tip = next
+            ? `将「${row.title}」设为本分类置顶活动？同分类原有置顶将自动取消。`
+            : `取消「${row.title}」的置顶？`;
+        const confirmed = await ui.confirm(tip);
+        if (!confirmed) return;
+        const res = await api.update('trip_activities', id, { pinned: next });
+        if (res.error) return ui.toast(res.error.message);
+        ui.success(next ? '已置顶' : '已取消置顶');
+        await this.load();
     },
 
     onOpen(event) {

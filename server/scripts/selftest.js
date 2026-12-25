@@ -1174,5 +1174,22 @@ check(returnTimeDataSrc.indexOf('function validateReturnTime(table, payload, exi
     && read('../pages/carpool-edit/carpool-edit.js').indexOf('isReturnBeforeDepart') >= 0,
     '返程时间不早于出发：前端联动与提交拦截，后端通用写入接口兜底校验');
 
+// 活动分模块置顶：每个分类最多一个置顶活动，列表置顶优先，迁移与后台操作齐备。
+const pinnedMigrateSrc = read('scripts/ensure-trip-pinned-column.js');
+const adminAppSrc = read('public/admin/app.js');
+check(initSqlSrc.indexOf('pinned         TINYINT(1)  NOT NULL DEFAULT 0') >= 0
+    && initSqlSrc.indexOf('KEY idx_trip_pinned (category, pinned)') >= 0
+    && pinnedMigrateSrc.indexOf('ALTER TABLE trip_activities ADD COLUMN pinned TINYINT(1) NOT NULL DEFAULT 0') >= 0
+    && pinnedMigrateSrc.indexOf('ADD KEY idx_trip_pinned (category, pinned)') >= 0
+    && pinnedMigrateSrc.indexOf('同分类置顶唯一性') >= 0
+    && returnTimeDataSrc.indexOf('async function enforcePinnedUnique(table, payload, existing)') >= 0
+    && returnTimeDataSrc.indexOf('await enforcePinnedUnique(table, payload);') >= 0
+    && returnTimeDataSrc.indexOf('await enforcePinnedUnique(table, patch, existing);') >= 0
+    && returnTimeDataSrc.indexOf('ORDER BY \\`pinned\\` DESC,') >= 0
+    && adminAppSrc.indexOf("['pinned','置顶']") >= 0
+    && adminAppSrc.indexOf('async function togglePin(id, pinned)') >= 0
+    && read('scripts/migrate.js').indexOf("'payment_note','pinned'") >= 0,
+    '活动分类置顶：表结构与幂等迁移含 pinned，每分类仅一个置顶且列表置顶优先，后台可设置/取消');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

@@ -21,6 +21,30 @@ Page({
     onShow() {
         this.loadAccess();
         this.loadFeed();
+        this.loadPinned();
+    },
+
+    // 每个活动分模块（俱乐部参团 / 户外 / 青少年儿童）最多一个置顶活动，入口卡直接展示标题。
+    async loadPinned() {
+        try {
+            const result = await api.list('trip_activities', { limit: 100 });
+            if (result && result.error) return;
+            const rows = guard.approvedOnly((result && result.data) || []);
+            const pinnedByCategory = {};
+            rows.filter(row => Number(row.pinned) === 1).forEach(row => {
+                const key = row.category || 'club';
+                if (!pinnedByCategory[key]) {
+                    pinnedByCategory[key] = { id: Number(row.id), title: row.title || '' };
+                }
+            });
+            this.setData({
+                categories: ACTIVITY_CATEGORIES.map(item => Object.assign({}, item, {
+                    pinned: pinnedByCategory[item.value] || null,
+                })),
+            });
+        } catch (e) {
+            this.setData({ categories: ACTIVITY_CATEGORIES });
+        }
     },
 
     onHide() {
@@ -101,6 +125,15 @@ Page({
         const value = event.currentTarget.dataset.value;
         wx.navigateTo({
             url: `/pages/activity-list/activity-list?category=${value}`,
+        });
+    },
+
+    // 分模块置顶活动：点标题直达活动详情，不进入分类列表。
+    onPinnedGo(event) {
+        const id = event.currentTarget.dataset.id;
+        if (!id) return;
+        wx.navigateTo({
+            url: `/pages/trip-detail/trip-detail?id=${id}`,
         });
     },
 

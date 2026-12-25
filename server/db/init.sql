@@ -239,8 +239,10 @@ CREATE TABLE IF NOT EXISTS trip_activities (
   reviewed_by    VARCHAR(255) NULL,
   payment_method VARCHAR(32) NOT NULL DEFAULT 'offline',
   payment_note   TEXT        NULL,
+  pinned         TINYINT(1)  NOT NULL DEFAULT 0,
   PRIMARY KEY (id),
-  KEY idx_trip_review (review_status)
+  KEY idx_trip_review (review_status),
+  KEY idx_trip_pinned (category, pinned)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS trip_price_options (

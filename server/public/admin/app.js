@@ -353,7 +353,7 @@ const COLUMNS = {
     ['role','角色'],['status','状态'],['snow_level','滑雪水平'],['terms_agreed_at','协议签署'],['created_at','注册时间'],
   ],
   carpool_posts: [['id','ID'],['title','标题'],['kind','类型'],['resort','雪场'],['depart_time','出发'],['seats','座位'],['contact','联系'],['review_status','审核'],['created_at','发布']],
-  trip_activities: [['id','ID'],['title','活动'],['category','分类'],['resort','雪场'],['depart_time','出发'],['capacity','名额'],['is_official','官方'],['review_status','审核'],['created_at','发布']],
+  trip_activities: [['id','ID'],['title','活动'],['category','分类'],['pinned','置顶'],['resort','雪场'],['depart_time','出发'],['capacity','名额'],['is_official','官方'],['review_status','审核'],['created_at','发布']],
   coaches: [['id','ID'],['name','姓名'],['title','头衔'],['years','教龄'],['price_per_hour','时薪'],['review_status','审核'],['created_at','发布']],
   gear_items: [['id','ID'],['title','装备'],['category','分类'],['price','价格'],['status','状态'],['review_status','审核'],['created_at','发布']],
   trip_orders: [['id','ID'],['trip_id','活动'],['option_name','档位'],['amount','金额'],['participant_name','报名人'],['participant_phone','手机'],['payment_status','支付'],['created_at','报名']],
@@ -475,6 +475,9 @@ function renderTable(table, search = '') {
   // 活动管理按左侧二级菜单选中的分类过滤：老数据无 category 字段时归入「俱乐部参团」。
   if (table === 'trip_activities') {
     rows = rows.filter(r => TRIP_CATEGORY_FILTER === 'all' || (r.category || 'club') === TRIP_CATEGORY_FILTER);
+    // 置顶活动优先展示，其余维持发布时间倒序。
+    rows.sort((a, b) => (Number(b.pinned) ? 1 : 0) - (Number(a.pinned) ? 1 : 0)
+      || String(b.created_at || '').localeCompare(String(a.created_at || '')));
   }
   // 搜索覆盖 participants_json 里的姓名/证件/手机（JSON 原文可被字符串匹配）。
   if (search) rows = rows.filter(r => JSON.stringify(r).toLowerCase().includes(search.toLowerCase()));
@@ -522,6 +525,7 @@ function exportCellText(table, key, value) {
   if (key === 'review_status') return ({ approved: '通过', rejected: '驳回', pending: '待审核' })[value] || value;
   if (key === 'payment_status') return ({ paid: '已付', unpaid: '未付' })[value] || value;
   if (key === 'is_official') return value ? '官方' : '普通';
+  if (key === 'pinned') return Number(value) === 1 ? '置顶' : '否';
   if (key === 'indoor') return Number(value) === 1 ? '室内' : '室外';
   if (key === 'gender') return ({ male: '男', female: '女' })[value] || value;
   if (key === 'snow_level') return snowLevelText(value);
@@ -616,6 +620,7 @@ function cell(value, key, repeat) {
   }
   if (key === 'role') return `<span class="tag blue">${roleText(value)}</span>`;
   if (key === 'is_official') return value ? '<span class="tag blue">官方</span>' : '-';
+  if (key === 'pinned') return Number(value) === 1 ? '<span class="tag blue">置顶</span>' : '-';
   if (key === 'category') {
     return `<span class="tag blue">${TRIP_CATEGORY_LABELS[value] || (value || '俱乐部参团')}</span>`;
   }
@@ -796,7 +801,16 @@ function actions(table, row) {
     html += `<button class="btn sm danger" onclick="delMember(${row.id})">删除</button>`;
     return html;
   }
-  if (['carpool_posts','coaches','gear_items','trip_activities'].includes(table)) {
+  if (table === 'trip_activities') {
+    const rev = row.review_status === 'approved'
+      ? `<button class="btn sm" onclick="reviewContent('${table}',${row.id},'rejected')">下架</button>`
+      : `<button class="btn sm" onclick="reviewContent('${table}',${row.id},'approved')">通过</button>`;
+    const pin = Number(row.pinned) === 1
+      ? `<button class="btn sm" onclick="togglePin(${row.id},0)">取消置顶</button>`
+      : `<button class="btn sm" onclick="togglePin(${row.id},1)">设为置顶</button>`;
+    return `${pin} ${rev} <button class="btn sm danger" onclick="delRow('${table}',${row.id})">删除</button>`;
+  }
+  if (['carpool_posts','coaches','gear_items'].includes(table)) {
     const rev = row.review_status === 'approved'
       ? `<button class="btn sm" onclick="reviewContent('${table}',${row.id},'rejected')">下架</button>`
       : `<button class="btn sm" onclick="reviewContent('${table}',${row.id},'approved')">通过</button>`;
@@ -840,6 +854,14 @@ async function reviewContent(table, id, status) {
   const res = await api(`/api/data/${table}/${id}`, { method: 'PUT', body: { review_status: status } });
   if (res.error) return toast(res.error.message);
   toast('审核状态已更新'); loadTable(table);
+}
+// 分类置顶：每个分类最多一个置顶活动，服务端自动取消同分类旧置顶。
+async function togglePin(id, pinned) {
+  const tip = pinned ? '设为该分类置顶活动？同分类原有置顶将自动取消。' : '取消该活动的置顶？';
+  if (!confirm(tip)) return;
+  const res = await api(`/api/data/trip_activities/${id}`, { method: 'PUT', body: { pinned } });
+  if (res.error) return toast(res.error.message);
+  toast(pinned ? '已置顶' : '已取消置顶'); loadTable('trip_activities');
 }
 async function delRow(table, id) {
   if (!confirm('确认删除这条记录？此操作不可恢复。')) return;

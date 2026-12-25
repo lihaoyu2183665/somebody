@@ -1244,11 +1244,12 @@ assert.deepStrictEqual(
     const tripsUpJs = fs.readFileSync(path.join(root, 'pages/trips/trips.js'), 'utf8');
     const tripsUpView = fs.readFileSync(path.join(root, 'pages/trips/trips.wxml'), 'utf8');
     check(tripsUpJs.indexOf('buildUpcoming') < 0
-        && tripsUpJs.indexOf("api.list('trip_activities'") < 0
         && tripsUpJs.indexOf('onOpenActivities()') < 0
+        && tripsUpJs.indexOf('async loadPinned()') >= 0
+        && tripsUpJs.indexOf('Number(row.pinned) === 1') >= 0
         && tripsUpView.indexOf('class="upcoming"') < 0
         && tripsUpView.indexOf('正在发生') < 0,
-        'trips page no longer renders the upcoming activities section');
+        'trips page no longer renders the upcoming activities section, only per-category pinned highlights');
     check(themeStyle.indexOf('.upcoming-card') >= 0
         && themeStyle.indexOf('.upcoming-cover') >= 0
         && themeStyle.indexOf('.section-head') >= 0,
@@ -2732,6 +2733,28 @@ assert.deepStrictEqual(
         && tripEditTimeJs.indexOf("this.setData({ error: '返程时间不能早于出发时间' })") >= 0
         && carpoolEditTimeJs.indexOf("this.setData({ error: '返程时间不能早于出发时间' })") >= 0,
         '活动/搭子返程时间：日期选择器限制不早于出发，同日时间不可倒挂，改出发自动顺延且提交兜底');
+
+    // 活动分模块置顶：入口页展示各分类置顶活动，分类列表置顶优先且管理员可一键设置/取消。
+    const pinnedListJs = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.js'), 'utf8');
+    const pinnedListView = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.wxml'), 'utf8');
+    const pinnedListWxss = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.wxss'), 'utf8');
+    const pinnedTripsJs = fs.readFileSync(path.join(root, 'pages/trips/trips.js'), 'utf8');
+    const pinnedTripsView = fs.readFileSync(path.join(root, 'pages/trips/trips.wxml'), 'utf8');
+    check(pinnedListJs.indexOf('isPinned: Number(row.pinned) === 1') >= 0
+        && pinnedListJs.indexOf('list.sort((a, b) =>') >= 0
+        && pinnedListJs.indexOf('async onTogglePin(event)') >= 0
+        && pinnedListJs.indexOf("api.update('trip_activities', id, { pinned: next })") >= 0
+        && pinnedListView.indexOf('class="pin-tag"') >= 0
+        && pinnedListView.indexOf('catchtap="onTogglePin"') >= 0
+        && pinnedListWxss.indexOf('.pin-action') >= 0,
+        '活动分类列表：置顶排最前并显示置顶角标，管理员可设置/取消置顶');
+    check(pinnedTripsJs.indexOf('async loadPinned()') >= 0
+        && pinnedTripsJs.indexOf('Number(row.pinned) === 1') >= 0
+        && pinnedTripsJs.indexOf('pinned: pinnedByCategory[item.value] || null') >= 0
+        && pinnedTripsJs.indexOf('onPinnedGo(event)') >= 0
+        && pinnedTripsView.indexOf('act-entry-pinned') >= 0
+        && pinnedTripsView.indexOf('catchtap="onPinnedGo"') >= 0,
+        '活动入口页：每个分模块展示置顶活动标题并可直达详情');
 
     global.Page = savedPage;
     global.App = savedApp;

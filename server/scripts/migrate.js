@@ -23,7 +23,7 @@ const COLUMNS = {
     coach_slots: ['id','owner_id','coach_id','date','start_time','end_time','resort','capacity','status','created_at','review_status','review_note','reviewed_at','reviewed_by'],
     coach_bookings: ['id','owner_id','owner_name','coach_id','slot_id','slot_text','contact_name','contact_phone','level','note','status','created_at'],
     gear_items: ['id','owner_id','owner_name','title','category','condition_type','price','original_price','description','images','trade_place','contact','status','created_at','review_status','review_note','reviewed_at','reviewed_by'],
-    trip_activities: ['id','owner_id','owner_name','title','resort','depart_time','return_time','depart_place','gather_place','transport','fee_note','itinerary','capacity','deadline','is_official','category','status','created_at','review_status','review_note','reviewed_at','reviewed_by','payment_method','payment_note'],
+    trip_activities: ['id','owner_id','owner_name','title','resort','depart_time','return_time','depart_place','gather_place','transport','fee_note','itinerary','detail','detail_images','capacity','deadline','is_official','category','status','created_at','review_status','review_note','reviewed_at','reviewed_by','payment_method','payment_note','pinned'],
     trip_price_options: ['id','trip_id','name','price','note','capacity','sort_order','created_at'],
     trip_orders: ['id','owner_id','owner_name','trip_id','option_id','option_name','unit_price','quantity','amount','contact_name','contact_phone','note','status','created_at','payment_method','payment_status','out_trade_no','payment_note','paid_at','paid_by','participant_name','participant_id_card','participant_phone','participant_gender','refund_status','refund_requested_amount','refund_amount','refund_reason','refund_out_no'],
     ski_resorts: ['id','name','region','address','indoor','images','sort_order','status','created_at','updated_at','updated_by'],
@@ -45,7 +45,7 @@ function normalize(col, value) {
         return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} `
             + `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
     }
-    if (col === 'is_official' || col === 'online_enabled') return value ? 1 : 0;
+    if (col === 'is_official' || col === 'online_enabled' || col === 'pinned') return value ? 1 : 0;
     return value;
 }
 
