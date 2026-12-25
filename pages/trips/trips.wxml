@@ -17,9 +17,25 @@
                 <image src="{{item.image}}" mode="aspectFill" />
             </view>
             <text class="act-entry-label">{{item.label}}</text>
-            <view class="act-entry-pinned" wx:if="{{item.pinned}}" data-id="{{item.pinned.id}}" catchtap="onPinnedGo">
-                <text class="act-entry-pinned-tag">置顶</text>
-                <text class="act-entry-pinned-title">{{item.pinned.title}}</text>
+        </view>
+    </view>
+
+    <!-- 分模块置顶活动：俱乐部参团 / 户外 / 青少年儿童各一条，点击直达活动详情。 -->
+    <view class="pinned-section">
+        <view class="pinned-head">
+            <text class="pinned-head-title">分模块置顶活动</text>
+            <text class="pinned-head-sub">每个分模块精选一条</text>
+        </view>
+        <view class="pinned-list">
+            <view class="pinned-item {{item.id ? 'pinned-item-on' : ''}}"
+                  wx:for="{{pinnedRows}}" wx:key="value"
+                  data-id="{{item.id}}" bindtap="onPinnedGo">
+                <view class="pinned-cat">{{item.label}}</view>
+                <view class="pinned-body">
+                    <text class="pinned-title {{item.id ? '' : 'pinned-title-empty'}}">{{item.id ? item.title : '暂未设置置顶活动'}}</text>
+                    <text class="pinned-meta" wx:if="{{item.meta}}">{{item.meta}}</text>
+                </view>
+                <text class="pinned-arrow" wx:if="{{item.id}}">查看 ›</text>
             </view>
         </view>
     </view>

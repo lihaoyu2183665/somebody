@@ -51,37 +51,109 @@
     font-weight: 600;
 }
 
-/* 分模块置顶活动：入口卡片下方一行小胶囊，标题过长省略，点击直达详情。 */
-.act-entry-pinned {
-    display: flex;
-    align-items: center;
-    max-width: 100%;
-    margin-top: 10rpx;
-    padding: 4rpx 10rpx;
-    border-radius: 999rpx;
-    background: #FBEDE8;
-    border: 1rpx solid #F2D2C8;
+/* 分模块置顶活动：分类入口下方的独立区块，每个分模块一行，点击直达活动详情。 */
+.pinned-section {
+    margin: 24rpx 0 0;
+    padding: 24rpx 24rpx 8rpx;
+    background: #FFFFFF;
+    border: 2rpx solid #E3F0F9;
+    border-radius: 28rpx;
+    box-shadow: 0 6rpx 18rpx rgba(60, 88, 110, 0.05);
     box-sizing: border-box;
 }
 
-.act-entry-pinned-tag {
+.pinned-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 16rpx;
+}
+
+.pinned-head-title {
+    font-size: 30rpx;
+    font-weight: 700;
+    color: #2E4E68;
+}
+
+.pinned-head-sub {
+    font-size: 22rpx;
+    color: #8AA2B6;
+}
+
+.pinned-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.pinned-item {
+    display: flex;
+    align-items: center;
+    padding: 20rpx 0;
+    border-top: 1rpx solid #EAF3FA;
+}
+
+.pinned-item:first-child {
+    border-top: none;
+}
+
+.pinned-cat {
     flex: none;
-    margin-right: 6rpx;
-    font-size: 18rpx;
+    padding: 8rpx 16rpx;
+    margin-right: 18rpx;
+    border-radius: 999rpx;
+    font-size: 20rpx;
     line-height: 1.3;
+    white-space: nowrap;
+    color: #3D78A8;
+    background: #E9F3FA;
+    border: 1rpx solid #D4E7F5;
+}
+
+.pinned-item-on .pinned-cat {
     color: #C25E45;
+    background: #FBEDE8;
+    border-color: #F2D2C8;
     font-weight: 600;
 }
 
-.act-entry-pinned-title {
+.pinned-body {
     flex: 1;
     min-width: 0;
-    font-size: 18rpx;
-    line-height: 1.3;
-    color: #C25E45;
+    display: flex;
+    flex-direction: column;
+}
+
+.pinned-title {
+    font-size: 28rpx;
+    color: #2E4E68;
+    font-weight: 600;
+    line-height: 1.35;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.pinned-title-empty {
+    color: #9BB0C2;
+    font-weight: 400;
+    font-size: 24rpx;
+}
+
+.pinned-meta {
+    margin-top: 6rpx;
+    font-size: 21rpx;
+    color: #8AA2B6;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pinned-arrow {
+    flex: none;
+    margin-left: 14rpx;
+    font-size: 22rpx;
+    color: #3D78A8;
 }
 
 /* 报名滚动播报：淡蓝胶囊条，左侧标签 + 中间逐条轮播文字 + 右侧 GO 直达。 */

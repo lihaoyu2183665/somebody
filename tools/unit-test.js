@@ -2750,11 +2750,12 @@ assert.deepStrictEqual(
         '活动分类列表：置顶排最前并显示置顶角标，管理员可设置/取消置顶');
     check(pinnedTripsJs.indexOf('async loadPinned()') >= 0
         && pinnedTripsJs.indexOf('Number(row.pinned) === 1') >= 0
-        && pinnedTripsJs.indexOf('pinned: pinnedByCategory[item.value] || null') >= 0
+        && pinnedTripsJs.indexOf('pinnedRows: buildRows(pinnedByCategory)') >= 0
         && pinnedTripsJs.indexOf('onPinnedGo(event)') >= 0
-        && pinnedTripsView.indexOf('act-entry-pinned') >= 0
-        && pinnedTripsView.indexOf('catchtap="onPinnedGo"') >= 0,
-        '活动入口页：每个分模块展示置顶活动标题并可直达详情');
+        && pinnedTripsView.indexOf('class="pinned-section"') >= 0
+        && pinnedTripsView.indexOf('wx:for="{{pinnedRows}}"') >= 0
+        && pinnedTripsView.indexOf('bindtap="onPinnedGo"') >= 0,
+        '活动入口页：分模块置顶区块逐条展示三个分类的置顶活动并可直达详情');
 
     global.Page = savedPage;
     global.App = savedApp;

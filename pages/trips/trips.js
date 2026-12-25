@@ -8,6 +8,7 @@ const ACTIVITY_CATEGORIES = ui.ACTIVITY_CATEGORIES;
 Page({
     data: {
         categories: ACTIVITY_CATEGORIES,
+        pinnedRows: [],
         gate: null,
         isAdmin: false,
         canAct: false,
@@ -24,8 +25,18 @@ Page({
         this.loadPinned();
     },
 
-    // 每个活动分模块（俱乐部参团 / 户外 / 青少年儿童）最多一个置顶活动，入口卡直接展示标题。
+    // 每个活动分模块（俱乐部参团 / 户外 / 青少年儿童）最多一个置顶活动，分区展示在分类入口下方。
     async loadPinned() {
+        const buildRows = pinnedByCategory => ACTIVITY_CATEGORIES.map(item => {
+            const pinned = pinnedByCategory[item.value] || null;
+            return {
+                value: item.value,
+                label: item.label,
+                id: pinned ? pinned.id : 0,
+                title: pinned ? pinned.title : '',
+                meta: pinned ? [pinned.depart_time, pinned.resort].filter(Boolean).join(' · ') : '',
+            };
+        });
         try {
             const result = await api.list('trip_activities', { limit: 100 });
             if (result && result.error) return;
@@ -33,17 +44,11 @@ Page({
             const pinnedByCategory = {};
             rows.filter(row => Number(row.pinned) === 1).forEach(row => {
                 const key = row.category || 'club';
-                if (!pinnedByCategory[key]) {
-                    pinnedByCategory[key] = { id: Number(row.id), title: row.title || '' };
-                }
+                if (!pinnedByCategory[key]) pinnedByCategory[key] = row;
             });
-            this.setData({
-                categories: ACTIVITY_CATEGORIES.map(item => Object.assign({}, item, {
-                    pinned: pinnedByCategory[item.value] || null,
-                })),
-            });
+            this.setData({ pinnedRows: buildRows(pinnedByCategory) });
         } catch (e) {
-            this.setData({ categories: ACTIVITY_CATEGORIES });
+            this.setData({ pinnedRows: buildRows({}) });
         }
     },
 
