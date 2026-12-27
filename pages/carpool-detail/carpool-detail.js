@@ -2,6 +2,8 @@ const api = require('../../utils/api');
 const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const avatarUtil = require('../../utils/avatar');
+const person = require('../../utils/person');
+const profile = require('../../utils/profile');
 
 function createdText(value) {
     if (!value) return '';
@@ -9,6 +11,14 @@ function createdText(value) {
     if (isNaN(date.getTime())) return '';
     const pad = number => (number < 10 ? `0${number}` : `${number}`);
     return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function fullTimeText(value) {
+    if (!value) return '';
+    const date = new Date(value);
+    if (isNaN(date.getTime())) return '';
+    const pad = number => (number < 10 ? `0${number}` : `${number}`);
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 function genderText(gender) {
@@ -24,6 +34,9 @@ async function buildWallAvatars(list) {
             key: row.key,
             nickname: row.nickname || '雪友',
             fullNickname: row.fullNickname || row.nickname || '雪友',
+            ownerId: row.ownerId || '',
+            // 完整会员档案仅管理员请求时由后端附带；发起人拿不到，前端也不会展示。
+            fullProfile: row.fullProfile || null,
             // 发起人 / 管理员可见的报名人手机号（后端 roster 已按权限放行）。
             phone: row.phone || row.contact || '未填写',
             contact: row.contact || row.phone || '未填写',
@@ -200,15 +213,14 @@ Page({
         ui.success('举报已提交，管理员会尽快核实');
     },
 
-    // 发布者行：无论管理员还是正式用户，点击头像都只展示性别、昵称、手机号三项。
+    // 发布者行：管理员点击看完整会员资料；正式用户点击只看性别、昵称、手机号三项。
     onOwnerTap() {
-        this.onOpenOwner();
-    },
-
-    // 发布者三项资料；弹窗内头像可点击看大图，不展示实名/证件/角色等完整档案。
-    onOpenOwner() {
         const post = this.data.post;
         if (!post) return;
+        if (this.data.isAdmin) {
+            this.onOpenOwner();
+            return;
+        }
         const nickname = post.ownerText || '雪友';
         this.setData({
             detailPerson: {
@@ -228,11 +240,107 @@ Page({
         });
     },
 
-    // 头像墙点头像：发起人/管理员统一只展示性别、昵称、手机号三项，不展示完整会员档案。
+    // 管理员查看发布者详细资料；弹窗内头像可点击看大图。
+    async onOpenOwner() {
+        const post = this.data.post;
+        if (!post || !post.owner_id) return;
+        this.setData({
+            detailPerson: {
+                title: '发布者详细资料',
+                hint: '正在加载会员资料…',
+                lines: [],
+            },
+        });
+        const result = await api.list('members', {
+            filters: [{ column: 'owner_id', method: 'eq', value: post.owner_id }],
+            limit: 1,
+        });
+        if (result.error || !result.data || !result.data.length) {
+            this.setData({
+                detailPerson: {
+                    title: '发布者详细资料',
+                    hint: '俱乐部管理员可查看完整资料与实名信息',
+                    lines: [{ key: '提示', value: '未找到该发布者的会员档案，或无权查看。', color: '#374D62' }],
+                },
+            });
+            return;
+        }
+        const member = result.data[0];
+        const name = member.display_name || member.owner_name || post.ownerText || '雪友';
+        const avatar = await avatarUtil.resolve(member.avatar, name);
+        const roleText = ui.roleLabel(member.role);
+        const statusText = ui.memberStatusLabel(member.status);
+        const fullPerson = {
+            name: member.real_name || '未填写',
+            nickname: name,
+            genderText: profile.genderLabel(member.gender),
+            idCardText: profile.normalizeIdCard(member.id_card_no) || '未填写',
+            idCardSource: member.id_card_no ? '会员档案' : '未填写',
+            phone: member.phone || '未填写',
+            roleText,
+            roleColor: ui.roleColor(member.role, member.status),
+            level: ui.levelLabel(member.snow_level),
+            hasProfile: true,
+            extraLines: [
+                person.line('微信昵称', member.owner_name || '未填写'),
+                person.line('审核状态', statusText),
+                person.line('注册时间', fullTimeText(member.created_at) || '未记录'),
+                person.line('审核意见', member.review_note || '无'),
+            ],
+        };
+        this.setData({
+            detailPerson: {
+                title: `发布者详细资料 · ${name}`,
+                hint: '俱乐部管理员可查看完整资料与实名信息；点击头像查看大图',
+                displayName: name,
+                roleText,
+                statusText,
+                avatarPhotoUrl: avatar.photoUrl || '',
+                avatarClass: avatar.className || '',
+                glyph: avatar.glyph || '雪',
+                frameClass: avatarUtil.frameClass(member.active_frame),
+                lines: person.detailLines(fullPerson, true),
+            },
+        });
+    },
+
+    // 头像墙点头像：管理员看完整会员档案；发起人（非管理员）只看性别、昵称、手机号三项。
     onOpenWallAvatar(event) {
         const key = event.currentTarget.dataset.key;
         const item = this.data.wallAvatars.find(row => row.key === key);
         if (!item) return;
+        // 管理员以上：用与活动详情一致的完整资料口径（实名/证件/角色/滑雪水平等）。
+        if (this.data.isAdmin && item.fullProfile) {
+            const fp = item.fullProfile;
+            const fullPerson = {
+                name: fp.realName || fp.nickname || '未填写',
+                nickname: fp.nickname || '',
+                genderText: profile.genderLabel(fp.gender || ''),
+                idCardText: profile.normalizeIdCard(fp.idCardNo || '') || '未填写',
+                idCardSource: fp.idCardNo ? '会员档案' : '未填写',
+                phone: fp.phone || item.phone || item.contact || '未填写',
+                roleText: ui.roleLabel(fp.role),
+                roleColor: ui.roleColor(fp.role, fp.status),
+                level: ui.levelLabel(fp.snowLevel),
+                hasProfile: !!fp.hasProfile,
+            };
+            this.setData({
+                detailPerson: {
+                    title: `报名人 · ${item.nickname}`,
+                    hint: '俱乐部管理员可查看完整资料与实名信息；点击头像查看大图',
+                    displayName: item.fullNickname,
+                    roleText: ui.roleLabel(fp.role),
+                    statusText: '',
+                    avatarPhotoUrl: item.photoUrl,
+                    avatarClass: item.avatarClass,
+                    glyph: item.glyph,
+                    frameClass: item.frameClass,
+                    lines: person.detailLines(fullPerson, true),
+                },
+            });
+            return;
+        }
+        // 发起人（非管理员）：仅三项，拿不到也不会展示完整档案。
         this.setData({
             detailPerson: {
                 title: `报名人 · ${item.nickname}`,

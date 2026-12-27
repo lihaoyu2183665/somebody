@@ -79,7 +79,8 @@
                         </view>
                     </view>
                     <text class="muted card-owner-name">{{post.ownerText}} 发起</text>
-                    <text class="owner-admin-hint">查看资料 ›</text>
+                    <text class="owner-admin-hint" wx:if="{{isAdmin}}">查看详情 ›</text>
+                    <text class="owner-admin-hint" wx:else>查看资料 ›</text>
                 </view>
                 <text class="muted">{{post.createdText}}</text>
             </view>
@@ -114,7 +115,7 @@
             </view>
         </block>
 
-        <!-- 发起人 / 管理员：报名人员头像墙（昵称打码 + 手机号），点头像只看性别/昵称/手机号三项。普通会员看不到这一整块。 -->
+        <!-- 发起人 / 管理员：报名人员头像墙（昵称打码 + 手机号），管理员点头像看完整资料，发起人只看三项。普通会员看不到这一整块。 -->
         <block wx:if="{{canSeeRoster}}">
             <view class="section">
                 <text class="section-title"><text class="section-mark"></text>报名人员（{{signupPeople}} 人）</text>

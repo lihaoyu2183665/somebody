@@ -2281,9 +2281,11 @@ assert.deepStrictEqual(
         && carpoolWxmlNow.indexOf('roster-wall') >= 0
         && carpoolWxmlNow.indexOf('bindtap="onJoin"') >= 0,
         'carpool WXML drops add-person form, keeps gated roster wall and join button');
-    check(carpoolLogicNow.indexOf("const person = require('../../utils/person')") < 0
-        && carpoolLogicNow.indexOf('fullProfile') < 0
-        && carpoolLogicNow.indexOf('person.detailLines') < 0
+    check(carpoolLogicNow.indexOf("const person = require('../../utils/person')") >= 0
+        && carpoolLogicNow.indexOf('fullProfile: row.fullProfile || null') >= 0
+        && carpoolLogicNow.indexOf('if (this.data.isAdmin && item.fullProfile)') >= 0
+        && carpoolLogicNow.indexOf('person.detailLines(fullPerson, true)') >= 0
+        && carpoolLogicNow.indexOf('idCardText: profile.normalizeIdCard(fp.idCardNo') >= 0
         && carpoolLogicNow.indexOf('ownerGenderText: genderText(raw.ownerGender') >= 0
         && carpoolLogicNow.indexOf('ownerPhone: raw.ownerPhone') >= 0
         && carpoolLogicNow.indexOf("hint: '仅展示性别、昵称与手机号；点击头像可查看大图'") >= 0
@@ -2292,10 +2294,10 @@ assert.deepStrictEqual(
         && carpoolLogicNow.indexOf("{ key: '昵称', value: item.fullNickname") >= 0
         && carpoolLogicNow.indexOf("{ key: '手机号', value: item.phone || item.contact") >= 0
         && carpoolWxmlNow.indexOf('class="roster-phone"') >= 0
-        && carpoolWxmlNow.indexOf('item.photoUrl && !isAdmin') < 0
+        && carpoolWxmlNow.indexOf('wx:if="{{isAdmin}}">查看详情 ›') >= 0
         && carpoolWxmlNow.indexOf('查看资料 ›') >= 0
         && carpoolWxmlNow.split('catchtap="onPreviewAvatar"').length === 2,
-        'carpool avatar popup: all avatars show gender/nickname/phone only, big image via popup avatar');
+        'carpool avatar popup: admin sees full profile, formal users see gender/nickname/phone only');
 
     // 违规举报与账户封禁（微信 UGC 第 2 点：及时处理违规内容/账户）。
     const apiNow = fs.readFileSync(path.join(root, 'utils/api.js'), 'utf8');
@@ -2692,15 +2694,17 @@ assert.deepStrictEqual(
     const carpoolPublisherLogic = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.js'), 'utf8');
     const carpoolPublisherView = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.wxml'), 'utf8');
     check(carpoolPublisherView.indexOf('class="owner-inline owner-inline-tappable" catchtap="onOwnerTap"') >= 0
-        && carpoolPublisherView.indexOf('>查看资料 ›') >= 0
+        && carpoolPublisherView.indexOf('wx:if="{{isAdmin}}">查看详情 ›') >= 0
+        && carpoolPublisherView.indexOf('wx:else>查看资料 ›') >= 0
         && carpoolPublisherView.indexOf('data-url="{{detailPerson.avatarPhotoUrl}}" catchtap="onPreviewAvatar"') >= 0
         && carpoolPublisherLogic.indexOf('onOwnerTap() {') >= 0
-        && carpoolPublisherLogic.indexOf('onOpenOwner() {') >= 0
+        && carpoolPublisherLogic.indexOf('async onOpenOwner()') >= 0
+        && carpoolPublisherLogic.indexOf("filters: [{ column: 'owner_id', method: 'eq', value: post.owner_id }]") >= 0
+        && carpoolPublisherLogic.indexOf('lines: person.detailLines(fullPerson, true)') >= 0
         && carpoolPublisherLogic.indexOf("{ key: '性别', value: post.ownerGenderText") >= 0
         && carpoolPublisherLogic.indexOf("{ key: '昵称', value: nickname") >= 0
-        && carpoolPublisherLogic.indexOf("{ key: '手机号', value: post.ownerPhone") >= 0
-        && carpoolPublisherLogic.indexOf('person.detailLines') < 0,
-        '搭子发布者点击：正式用户与管理员统一只显示性别/昵称/手机号，资料弹窗内点头像放大');
+        && carpoolPublisherLogic.indexOf("{ key: '手机号', value: post.ownerPhone") >= 0,
+        '搭子发布者点击：管理员查看全部会员资料，正式用户只看性别/昵称/手机号，资料弹窗内点头像放大');
 
     const avatarFrameStyle = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8');
     const memberEditAvatarView = fs.readFileSync(path.join(root, 'pages/member-edit/member-edit.wxml'), 'utf8');

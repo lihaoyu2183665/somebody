@@ -754,17 +754,17 @@ check(read('src/index.js').indexOf("routes/carpool") >= 0
 check(carpoolRouteSrc.indexOf("router.get('/:id/roster'") >= 0
     && carpoolRouteSrc.indexOf("if (!isAdmin && !isHost) return res.json(fail('仅发起人或管理员可查看报名人员'))") >= 0
     && carpoolRouteSrc.indexOf('maskNickname(nickname)') >= 0
-    && carpoolRouteSrc.indexOf('item.ownerId = row.owner_id') < 0
+    && carpoolRouteSrc.indexOf('item.ownerId = row.owner_id') >= 0
     && carpoolRouteSrc.indexOf("m.display_name, m.avatar, m.gender, m.phone") >= 0
     && carpoolRouteSrc.indexOf("phone: row.contact || row.phone || ''") >= 0,
-    '拼车头像墙：仅发起人/管理员可读，昵称打码，可看手机号，不下发 ownerId');
-const carpoolRosterFn = carpoolRouteSrc.slice(carpoolRouteSrc.indexOf("router.get('/:id/roster'"));
-check(carpoolRosterFn.indexOf('item.fullProfile = {') < 0
-    && carpoolRosterFn.indexOf('m.real_name') < 0
-    && carpoolRosterFn.indexOf('m.id_card_no') < 0
-    && carpoolRosterFn.indexOf('m.snow_level') < 0
-    && carpoolRosterFn.indexOf('// 实名/证件/角色/滑雪水平不读取、不下发') >= 0,
-    '拼车头像弹层：管理员与发起人均只拿性别/昵称/手机号，不下发完整会员档案');
+    '拼车头像墙：仅发起人/管理员可读，昵称打码，可看手机号，ownerId 仅管理员附带');
+check(carpoolRouteSrc.indexOf('item.fullProfile = {') >= 0
+    && carpoolRouteSrc.indexOf('realName: row.real_name') >= 0
+    && carpoolRouteSrc.indexOf('idCardNo: row.id_card_no') >= 0
+    && carpoolRouteSrc.indexOf('role: row.role') >= 0
+    && carpoolRouteSrc.indexOf('snowLevel: row.snow_level') >= 0
+    && carpoolRouteSrc.indexOf('// 仅管理员可看完整会员档案') >= 0,
+    '拼车完整档案：实名/证件/角色/滑雪水平仅管理员附带，发起人仍只拿三要素');
 
 // 普通微信支付（JSAPI）——线下实体服务收款，iOS 无需苹果 IAP。
 const wxpaySrc = read('src/wxpay.js');
