@@ -676,9 +676,11 @@ check(dataRoute.indexOf('async function attachRelatedCarpoolPosts(rows)') >= 0
     && dataRoute.indexOf("if (table === 'carpool_signups') shaped = await attachRelatedCarpoolPosts(shaped)") >= 0
     && dataRoute.indexOf("if (table === 'carpool_signups') await attachRelatedCarpoolPosts([shaped])") >= 0,
     '拼车报名详情：列表/详情接口批量附带关联活动，避免 N+1');
-check(dataRoute.indexOf('id_card') < 0
-    && dataRoute.indexOf('real_name') < 0
-    && dataRoute.indexOf('phone') < 0,
+const relatedPostsStart = dataRoute.indexOf('async function attachRelatedCarpoolPosts(rows)');
+const relatedPostsFn = dataRoute.slice(relatedPostsStart, relatedPostsStart + 1600);
+check(relatedPostsFn.indexOf('id_card') < 0
+    && relatedPostsFn.indexOf('real_name') < 0
+    && relatedPostsFn.indexOf('phone') < 0,
     '拼车报名详情：关联活动接口只取展示字段，不下发实名/证件/手机');
 check(adminJs.indexOf('function relatedPostHtml(row)') >= 0
     && adminJs.indexOf("['活动标题', p.title]") >= 0
@@ -752,17 +754,17 @@ check(read('src/index.js').indexOf("routes/carpool") >= 0
 check(carpoolRouteSrc.indexOf("router.get('/:id/roster'") >= 0
     && carpoolRouteSrc.indexOf("if (!isAdmin && !isHost) return res.json(fail('仅发起人或管理员可查看报名人员'))") >= 0
     && carpoolRouteSrc.indexOf('maskNickname(nickname)') >= 0
-    && carpoolRouteSrc.indexOf('item.ownerId = row.owner_id') >= 0
+    && carpoolRouteSrc.indexOf('item.ownerId = row.owner_id') < 0
     && carpoolRouteSrc.indexOf("m.display_name, m.avatar, m.gender, m.phone") >= 0
     && carpoolRouteSrc.indexOf("phone: row.contact || row.phone || ''") >= 0,
-    '拼车头像墙：仅发起人/管理员可读，昵称打码，发起人可看手机号，ownerId 仅管理员附带');
-check(carpoolRouteSrc.indexOf('item.fullProfile = {') >= 0
-    && carpoolRouteSrc.indexOf('realName: row.real_name') >= 0
-    && carpoolRouteSrc.indexOf('idCardNo: row.id_card_no') >= 0
-    && carpoolRouteSrc.indexOf('role: row.role') >= 0
-    && carpoolRouteSrc.indexOf('snowLevel: row.snow_level') >= 0
-    && carpoolRouteSrc.indexOf('// 仅管理员可看完整会员档案') >= 0,
-    '拼车完整档案：实名/证件/角色/滑雪水平仅管理员附带，发起人仍只拿三要素');
+    '拼车头像墙：仅发起人/管理员可读，昵称打码，可看手机号，不下发 ownerId');
+const carpoolRosterFn = carpoolRouteSrc.slice(carpoolRouteSrc.indexOf("router.get('/:id/roster'"));
+check(carpoolRosterFn.indexOf('item.fullProfile = {') < 0
+    && carpoolRosterFn.indexOf('m.real_name') < 0
+    && carpoolRosterFn.indexOf('m.id_card_no') < 0
+    && carpoolRosterFn.indexOf('m.snow_level') < 0
+    && carpoolRosterFn.indexOf('// 实名/证件/角色/滑雪水平不读取、不下发') >= 0,
+    '拼车头像弹层：管理员与发起人均只拿性别/昵称/手机号，不下发完整会员档案');
 
 // 普通微信支付（JSAPI）——线下实体服务收款，iOS 无需苹果 IAP。
 const wxpaySrc = read('src/wxpay.js');
@@ -882,13 +884,14 @@ check(dataRouteSrc.indexOf('async function syncCoachAvatars') >= 0
     && dataRouteSrc.indexOf("if (table === 'coaches') shaped = await syncCoachAvatars(shaped)") >= 0
     && dataRouteSrc.indexOf("if (table === 'coaches') await syncCoachAvatars([shaped])") >= 0,
     '教练头像：读教练资料时按 owner_id 用会员真实头像覆盖，列表与单条均同步');
-check(dataRouteSrc.indexOf('async function attachOwnerProfiles(rows)') >= 0
-    && dataRouteSrc.indexOf('SELECT owner_id, display_name, owner_name, avatar, active_frame, role, status') >= 0
+check(dataRouteSrc.indexOf('async function attachOwnerProfiles(rows, table, withPhone)') >= 0
+    && dataRouteSrc.indexOf('SELECT owner_id, display_name, owner_name, avatar, active_frame, role, status, gender, phone') >= 0
     && dataRouteSrc.indexOf('ownerDisplayName: m.display_name || m.owner_name') >= 0
     && dataRouteSrc.indexOf("['gear_items', 'carpool_posts', 'trip_activities'].indexOf(table) >= 0") >= 0
-    && dataRouteSrc.indexOf('shaped = await attachOwnerProfiles(shaped)') >= 0
-    && dataRouteSrc.indexOf('await attachOwnerProfiles([shaped])') >= 0,
-    '全模块发布者：活动/滑雪搭子/二手装备列表与详情按 owner_id 实时附带会员头像、昵称与头像框（仅展示字段）');
+    && dataRouteSrc.indexOf('shaped = await attachOwnerProfiles(shaped, table)') >= 0
+    && dataRouteSrc.indexOf('await attachOwnerProfiles([shaped], table, true)') >= 0
+    && dataRouteSrc.indexOf("if (withPhone && table === 'carpool_posts')") >= 0,
+    '全模块发布者：列表仅附带头像/昵称/头像框；仅拼车单条详情额外附带发布者性别与手机号');
 const achSrc = read('src/achievements.js');
 const achRouteSrc = read('src/routes/achievements.js');
 check(achSrc.indexOf("key: 'first_snow'") >= 0

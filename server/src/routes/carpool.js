@@ -9,7 +9,7 @@ const ok = data => ({ data, error: null });
 const fail = message => ({ data: null, error: { message } });
 
 // 昵称打码：中文保留首字 + **，英文/数字保留首字符 + ***，空值给通用称呼。
-// 头像墙只用于展示，脱敏后不暴露完整昵称；点开详情另取三要素（昵称/性别/联系方式）。
+// 头像墙只用于展示，脱敏后不暴露完整昵称；点开详情统一只展示性别、昵称、手机号三项。
 function maskNickname(name) {
     const s = String(name || '').trim();
     if (!s) return '雪友';
@@ -84,11 +84,12 @@ router.get('/:id/roster', async (req, res) => {
         const isHost = !!openid && post.owner_id === openid;
         if (!isAdmin && !isHost) return res.json(fail('仅发起人或管理员可查看报名人员'));
 
-        // 实名/证件/角色字段只在数据库层读取，绝不进入发起人响应的 map 结果。
+        // 实名/证件/角色/滑雪水平不读取、不下发：无论发起人还是管理员，
+        // 点击头像一律只展示性别、昵称、手机号三项。role/status 仅用于计算头像框。
         const [rows] = await pool.execute(
             `SELECT s.id, s.owner_id, s.seats, s.contact, s.note, s.created_at,
                     m.display_name, m.avatar, m.gender, m.phone, m.active_frame,
-                    m.real_name, m.id_card_no, m.role, m.snow_level, m.status
+                    m.role, m.status
              FROM carpool_signups s
              LEFT JOIN members m ON m.owner_id = s.owner_id
              WHERE s.post_id = ?
@@ -99,38 +100,21 @@ router.get('/:id/roster', async (req, res) => {
         const list = rows.map((row, i) => {
             const nickname = row.display_name || '雪友';
             const gender = row.gender === 'male' || row.gender === 'female' ? row.gender : '';
-            const item = {
+            return {
                 key: `r${i}`,
                 // 头像墙展示打码昵称；本接口已限定发起人/管理员可读，
-                // 故同时给出完整昵称供点开详情展示三要素，但仍不返回实名/证件/身份证。
+                // 故同时给出完整昵称供点开详情展示三项，但不返回实名/证件/角色字段。
                 nickname: maskNickname(nickname),
                 fullNickname: nickname,
                 avatar: row.avatar || '',
                 // 头像框只取会员正在使用的成就 key；管理员框卸任后自动收回。
                 frame: achievements.effectiveFrame(row.active_frame, row.role, row.status),
                 gender,
-                // 发起人与管理员均可查看报名人的手机号（联系方式即报名时从会员档案写入的手机号）。
+                // 报名时从会员档案写入的手机号，发起人与管理员均可查看。
                 phone: row.contact || row.phone || '',
                 contact: row.contact || row.phone || '',
                 people: Math.max(1, Number(row.seats) || 1),
             };
-            // 仅管理员可看完整会员档案（实名/证件/角色/滑雪水平/资料状态）；
-            // 发起人（非管理员）只拿上面的三要素，拿不到实名与证件字段。
-            if (isAdmin) {
-                item.ownerId = row.owner_id || '';
-                item.fullProfile = {
-                    realName: row.real_name || '',
-                    nickname,
-                    gender,
-                    phone: row.phone || item.phone || '',
-                    idCardNo: row.id_card_no || '',
-                    role: row.role || '',
-                    snowLevel: row.snow_level || '',
-                    status: row.status || '',
-                    hasProfile: !!row.owner_id,
-                };
-            }
-            return item;
         });
         return res.json(ok({
             list,

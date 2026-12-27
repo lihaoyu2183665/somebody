@@ -116,13 +116,14 @@ async function syncCoachAvatars(rows) {
 // 内容列表/详情实时附带发布者头像、昵称与头像框（只投影展示型字段，不含实名/证件/手机）。
 // 覆盖活动、滑雪搭子与二手装备：按 owner_id 批量查 members，避免 N+1；
 // 前端据此展示发布者真实头像与昵称，管理员再按需单独调 members 接口查看完整档案。
-async function attachOwnerProfiles(rows) {
+// 仅拼车单条详情（withPhone=true）额外附带发布者性别与手机号，供点击头像弹层展示三项。
+async function attachOwnerProfiles(rows, table, withPhone) {
     if (!rows || !rows.length) return rows;
     const ownerIds = Array.from(new Set(rows.map(r => r.owner_id).filter(Boolean)));
     if (!ownerIds.length) return rows;
     const placeholders = ownerIds.map(() => '?').join(',');
     const [members] = await pool.execute(
-        `SELECT owner_id, display_name, owner_name, avatar, active_frame, role, status
+        `SELECT owner_id, display_name, owner_name, avatar, active_frame, role, status, gender, phone
          FROM members WHERE owner_id IN (${placeholders})`,
         ownerIds,
     );
@@ -132,6 +133,8 @@ async function attachOwnerProfiles(rows) {
             ownerDisplayName: m.display_name || m.owner_name || '雪友',
             ownerAvatar: m.avatar || '',
             ownerFrame: achievements.effectiveFrame(m.active_frame, m.role, m.status) || '',
+            ownerGender: m.gender === 'male' || m.gender === 'female' ? m.gender : '',
+            ownerPhone: m.phone || '',
         };
     });
     rows.forEach(r => {
@@ -139,6 +142,10 @@ async function attachOwnerProfiles(rows) {
         r.ownerDisplayName = info.ownerDisplayName || r.owner_name || '雪友';
         r.ownerAvatar = info.ownerAvatar || '';
         r.ownerFrame = info.ownerFrame || '';
+        if (withPhone && table === 'carpool_posts') {
+            r.ownerGender = info.ownerGender || '';
+            r.ownerPhone = info.ownerPhone || '';
+        }
     });
     return rows;
 }
@@ -267,7 +274,7 @@ router.get('/:table', async (req, res) => {
         let shaped = normalizeRows(rows).map(row => policy.projectRow(table, row, req.access));
         if (table === 'coaches') shaped = await syncCoachAvatars(shaped);
         if (['gear_items', 'carpool_posts', 'trip_activities'].indexOf(table) >= 0) {
-            shaped = await attachOwnerProfiles(shaped);
+            shaped = await attachOwnerProfiles(shaped, table);
         }
         if (table === 'trip_activities') shaped = await syncTripEnrollment(shaped);
         if (table === 'carpool_posts') shaped = await syncCarpoolEnrollment(shaped);
@@ -289,7 +296,7 @@ router.get('/:table/:id', async (req, res) => {
         const shaped = policy.projectRow(table, row, req.access);
         if (table === 'coaches') await syncCoachAvatars([shaped]);
         if (['gear_items', 'carpool_posts', 'trip_activities'].indexOf(table) >= 0) {
-            await attachOwnerProfiles([shaped]);
+            await attachOwnerProfiles([shaped], table, true);
         }
         if (table === 'trip_activities') await syncTripEnrollment([shaped]);
         if (table === 'carpool_posts') await syncCarpoolEnrollment([shaped]);
