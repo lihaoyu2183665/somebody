@@ -138,9 +138,18 @@ router.post('/order', requireActive, async (req, res) => {
         }
     } catch (e) {
         console.error('[wxpay order] ' + e.message);
-        return res.json(fail(e.message || '下单失败，请稍后再试'));
+        return res.json(fail(friendlyWxPayError(e.message)));
     }
 });
+
+// 把微信支付的英文错误码转成管理员可直接照做的中文提示，保留其他原始错误便于排查。
+function friendlyWxPayError(message) {
+    const text = String(message || '');
+    if (text.indexOf('APPID_MCHID_NOT_MATCH') >= 0) {
+        return '微信支付商户号与小程序 AppID 未绑定：请在商户平台「产品中心 → APPID账号管理」关联，再到小程序后台确认授权';
+    }
+    return text || '下单失败，请稍后再试';
+}
 
 function buildOutTradeNo(prefix) {
     const d = new Date();

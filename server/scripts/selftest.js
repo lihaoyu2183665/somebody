@@ -837,6 +837,11 @@ check(wxpaySrc.indexOf('const paySignParams = { appId: appid') >= 0
 check(wxpaySrc.indexOf('data.err_code_des || data.return_msg') >= 0
     && wxpaySrc.indexOf('data.err_code ?') >= 0,
     '普通支付：下单失败优先展示 err_code_des/err_code，不再只显示 OK');
+const wxpayOrderRouteSrc = read('src/routes/wxpay.js');
+check(wxpayOrderRouteSrc.indexOf("text.indexOf('APPID_MCHID_NOT_MATCH') >= 0") >= 0
+    && wxpayOrderRouteSrc.indexOf('APPID账号管理') >= 0
+    && wxpayOrderRouteSrc.indexOf('friendlyWxPayError(e.message)') >= 0,
+    '普通支付：商户号与 AppID 未绑定时给出中文关联指引');
 check(wxpay.mode() === null,
     '普通支付：未配置商户号时 mode 为 null，前端走线下/回退不误拉起');
 
