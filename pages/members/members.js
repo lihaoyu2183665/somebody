@@ -34,6 +34,8 @@ Page({
         isAdmin: false,
         filter: 'all',
         filters: FILTERS,
+        keyword: '',
+        hasKeyword: false,
         loading: true,
         error: '',
         all: [],
@@ -128,8 +130,10 @@ Page({
         this.applyFilter();
     },
 
+    // 分类筛选 + 关键词搜索叠加；空格分隔多个关键词时全部命中才算匹配，便于精确定位。
     applyFilter() {
         const filter = this.data.filter;
+        const tokens = ui.memberSearchTokens(this.data.keyword);
         const list = this.data.all.filter(row => {
             if (filter === 'all') return true;
             if (filter === 'admin') return row.role === 'admin';
@@ -138,12 +142,22 @@ Page({
             if (filter === 'pending') return row.status === 'pending';
             if (filter === 'draft') return row.status === 'draft';
             return row.status === 'rejected';
-        });
-        this.setData({ list });
+        }).filter(row => ui.matchMemberKeyword(row, tokens));
+        this.setData({ list, hasKeyword: tokens.length > 0 });
     },
 
     onFilter(event) {
         this.setData({ filter: event.currentTarget.dataset.value, expandedId: null });
+        this.applyFilter();
+    },
+
+    onSearchInput(event) {
+        this.setData({ keyword: event.detail.value || '', expandedId: null });
+        this.applyFilter();
+    },
+
+    onClearSearch() {
+        this.setData({ keyword: '', expandedId: null });
         this.applyFilter();
     },
 

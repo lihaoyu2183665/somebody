@@ -2782,6 +2782,45 @@ assert.deepStrictEqual(
         && coachEditPriceJs.indexOf('请填写正确的小时价') >= 0,
         '教练价格单位统一为「小时」：列表、详情、编辑表单与校验提示一致');
 
+    // 会员管理搜索：分类筛选与关键词叠加，支持昵称/姓名/手机号/编号/多关键词准确定位。
+    const memberSearchJs = fs.readFileSync(path.join(root, 'pages/members/members.js'), 'utf8');
+    const memberSearchView = fs.readFileSync(path.join(root, 'pages/members/members.wxml'), 'utf8');
+    const memberSearchWxss = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8');
+    const sampleMembers = [
+        {
+            id: 12, name: 'BBBYZ🐯', phone: '13780762999', roleText: '正式会员',
+            roleNameText: '正式会员 · 边钰昭', statusText: '正式会员',
+            level: '初级 · 初上雪道', timeText: '2026-12-27 21:18',
+            detail: { uid: 'oABC1234567890', wxName: 'BBBYZ🐯', realName: '边钰昭', idCard: '110101********1234' },
+        },
+        {
+            id: 13, name: '雪友', phone: '未填写', roleText: '注册会员',
+            roleNameText: '注册会员', statusText: '资料待完善',
+            level: '初级 · 初上雪道', timeText: '2026-12-27 21:10',
+            detail: { uid: 'oDEF9876543210', wxName: '雪友', realName: '未填写', idCard: '未填写' },
+        },
+    ];
+    eq(ui.memberSearchTokens('  13780762999  ').length, 1, 'member search trims keyword');
+    eq(ui.matchMemberKeyword(sampleMembers[0], ''), true, 'empty keyword matches all members');
+    eq(ui.matchMemberKeyword(sampleMembers[0], '13780762999'), true, 'member search matches phone');
+    eq(ui.matchMemberKeyword(sampleMembers[0], '边钰昭'), true, 'member search matches real name');
+    eq(ui.matchMemberKeyword(sampleMembers[0], '#12'), true, 'member search matches member id');
+    eq(ui.matchMemberKeyword(sampleMembers[0], 'oABC1234'), true, 'member search matches account uid');
+    eq(ui.matchMemberKeyword(sampleMembers[0], 'bbbyz 13780762999'), true, 'member search AND-combines keywords case-insensitively');
+    eq(ui.matchMemberKeyword(sampleMembers[1], '13780762999'), false, 'member search excludes non-matching members');
+    check(memberSearchJs.indexOf("keyword: ''") >= 0
+        && memberSearchJs.indexOf('hasKeyword: false') >= 0
+        && memberSearchJs.indexOf('ui.memberSearchTokens(this.data.keyword)') >= 0
+        && memberSearchJs.indexOf('ui.matchMemberKeyword(row, tokens)') >= 0
+        && memberSearchJs.indexOf('onSearchInput(event)') >= 0
+        && memberSearchJs.indexOf('onClearSearch()') >= 0
+        && memberSearchView.indexOf('class="member-search"') >= 0
+        && memberSearchView.indexOf('bindinput="onSearchInput"') >= 0
+        && memberSearchView.indexOf('catchtap="onClearSearch"') >= 0
+        && memberSearchView.indexOf('找到 {{list.length}} 位匹配用户') >= 0
+        && memberSearchWxss.indexOf('.member-search-input') >= 0,
+        '会员管理搜索框：按昵称/姓名/手机号/编号实时定位，支持清空与匹配计数');
+
     global.Page = savedPage;
     global.App = savedApp;
     check(fs.readFileSync(path.join(root, 'utils/guard.js'), 'utf8').indexOf('onShare') < 0

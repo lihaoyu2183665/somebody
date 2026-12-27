@@ -372,6 +372,37 @@ function previewImages(urls, index) {
     wx.previewImage({ current: list[i], urls: list });
 }
 
+// 会员搜索：空格分隔多个关键词（全部命中），可按昵称、微信昵称、姓名、手机号、
+// 会员编号、账号标识、身份证号、角色、审核状态与滑雪水平精确定位。
+function memberSearchTokens(keyword) {
+    return String(keyword || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+function matchMemberKeyword(row, keywordOrTokens) {
+    const tokens = Array.isArray(keywordOrTokens)
+        ? keywordOrTokens.map(token => String(token).toLowerCase()).filter(Boolean)
+        : memberSearchTokens(keywordOrTokens);
+    if (!tokens.length) return true;
+    const detail = (row && row.detail) || {};
+    const fields = [
+        row && row.name,
+        detail.wxName,
+        detail.realName,
+        row && row.phone,
+        detail.idCard,
+        detail.uid,
+        row && row.id != null ? `#${row.id}` : '',
+        row && row.id,
+        row && row.roleText,
+        row && row.roleNameText,
+        row && row.statusText,
+        row && row.level,
+        row && row.timeText,
+    ];
+    const haystack = fields.map(value => String(value == null ? '' : value).toLowerCase()).join(' ');
+    return tokens.every(token => haystack.indexOf(token) >= 0);
+}
+
 module.exports = {
     TRANSPORTS,
     GEAR_CATEGORIES,
@@ -419,4 +450,6 @@ module.exports = {
     initial,
     markMine,
     previewImages,
+    memberSearchTokens,
+    matchMemberKeyword,
 };
