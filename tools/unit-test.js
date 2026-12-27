@@ -2286,8 +2286,10 @@ assert.deepStrictEqual(
         && carpoolLogicNow.indexOf('if (this.data.isAdmin && item.fullProfile)') >= 0
         && carpoolLogicNow.indexOf('person.detailLines(fullPerson, true)') >= 0
         && carpoolLogicNow.indexOf('idCardText: profile.normalizeIdCard(fp.idCardNo') >= 0
-        && carpoolLogicNow.indexOf("hint: '发起人可查看报名人的昵称、性别与联系方式'") >= 0,
-        'carpool avatar popup: admin sees full profile, host sees three fields only');
+        && carpoolLogicNow.indexOf("hint: '发起人可查看报名人的昵称、性别与手机号'") >= 0
+        && carpoolLogicNow.indexOf("{ key: '手机号', value: item.phone || item.contact") >= 0
+        && carpoolWxmlNow.indexOf('class="roster-phone"') >= 0,
+        'carpool avatar popup: admin sees full profile, host sees nickname/gender/phone');
 
     // 违规举报与账户封禁（微信 UGC 第 2 点：及时处理违规内容/账户）。
     const apiNow = fs.readFileSync(path.join(root, 'utils/api.js'), 'utf8');

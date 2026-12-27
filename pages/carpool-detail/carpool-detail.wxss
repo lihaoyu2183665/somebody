@@ -100,6 +100,16 @@
     text-overflow: ellipsis;
 }
 
+.roster-phone {
+    margin-top: 4rpx;
+    max-width: 132rpx;
+    font-size: 20rpx;
+    color: #3D78A8;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .roster-people {
     margin-top: 4rpx;
     font-size: 22rpx;

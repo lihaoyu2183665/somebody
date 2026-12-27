@@ -114,7 +114,7 @@
             </view>
         </block>
 
-        <!-- 发起人 / 管理员：报名人员头像墙（昵称打码），点头像看三要素。普通会员看不到这一整块。 -->
+        <!-- 发起人 / 管理员：报名人员头像墙（昵称打码 + 手机号），点头像看三要素。普通会员看不到这一整块。 -->
         <block wx:if="{{canSeeRoster}}">
             <view class="section">
                 <text class="section-title"><text class="section-mark"></text>报名人员（{{signupPeople}} 人）</text>
@@ -133,6 +133,7 @@
                             </view>
                         </view>
                         <text class="roster-nickname">{{item.nickname}}</text>
+                        <text class="roster-phone" wx:if="{{item.phone && item.phone !== '未填写'}}">{{item.phone}}</text>
                         <text class="roster-people">{{item.peopleText}}</text>
                     </view>
                 </view>

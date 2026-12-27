@@ -37,7 +37,9 @@ async function buildWallAvatars(list) {
             ownerId: row.ownerId || '',
             // 完整会员档案仅管理员请求时由后端附带；发起人拿不到，前端也不会展示。
             fullProfile: row.fullProfile || null,
-            contact: row.contact || '未填写',
+            // 发起人 / 管理员可见的报名人手机号（后端 roster 已按权限放行）。
+            phone: row.phone || row.contact || '未填写',
+            contact: row.contact || row.phone || '未填写',
             genderText: genderText(row.gender),
             people: row.people || 1,
             peopleText: `${row.people || 1} 人`,
@@ -284,7 +286,7 @@ Page({
         });
     },
 
-    // 头像墙点头像：发起人看三要素（昵称/性别/联系方式）；管理员以上看完整会员档案。
+    // 头像墙点头像：发起人看三要素（昵称/性别/手机号）；管理员以上看完整会员档案。
     onOpenWallAvatar(event) {
         const key = event.currentTarget.dataset.key;
         const item = this.data.wallAvatars.find(row => row.key === key);
@@ -298,7 +300,7 @@ Page({
                 genderText: profile.genderLabel(fp.gender || ''),
                 idCardText: profile.normalizeIdCard(fp.idCardNo || '') || '未填写',
                 idCardSource: fp.idCardNo ? '会员档案' : '未填写',
-                phone: fp.phone || item.contact || '未填写',
+                phone: fp.phone || item.phone || item.contact || '未填写',
                 roleText: ui.roleLabel(fp.role),
                 roleColor: ui.roleColor(fp.role, fp.status),
                 level: ui.levelLabel(fp.snowLevel),
@@ -324,7 +326,7 @@ Page({
         this.setData({
             detailPerson: {
                 title: `报名人 · ${item.nickname}`,
-                hint: '发起人可查看报名人的昵称、性别与联系方式',
+                hint: '发起人可查看报名人的昵称、性别与手机号',
                 displayName: item.fullNickname,
                 avatarPhotoUrl: item.photoUrl,
                 avatarClass: item.avatarClass,
@@ -333,7 +335,7 @@ Page({
                 lines: [
                     { key: '昵称', value: item.fullNickname, color: '#374D62' },
                     { key: '性别', value: item.genderText, color: '#374D62' },
-                    { key: '联系方式', value: item.contact, color: '#374D62' },
+                    { key: '手机号', value: item.phone || item.contact, color: '#374D62' },
                 ],
             },
         });

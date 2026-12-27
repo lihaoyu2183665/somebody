@@ -753,8 +753,9 @@ check(carpoolRouteSrc.indexOf("router.get('/:id/roster'") >= 0
     && carpoolRouteSrc.indexOf("if (!isAdmin && !isHost) return res.json(fail('仅发起人或管理员可查看报名人员'))") >= 0
     && carpoolRouteSrc.indexOf('maskNickname(nickname)') >= 0
     && carpoolRouteSrc.indexOf('item.ownerId = row.owner_id') >= 0
-    && carpoolRouteSrc.indexOf("m.display_name, m.avatar, m.gender, m.phone") >= 0,
-    '拼车头像墙：仅发起人/管理员可读，昵称打码，ownerId 仅管理员附带');
+    && carpoolRouteSrc.indexOf("m.display_name, m.avatar, m.gender, m.phone") >= 0
+    && carpoolRouteSrc.indexOf("phone: row.contact || row.phone || ''") >= 0,
+    '拼车头像墙：仅发起人/管理员可读，昵称打码，发起人可看手机号，ownerId 仅管理员附带');
 check(carpoolRouteSrc.indexOf('item.fullProfile = {') >= 0
     && carpoolRouteSrc.indexOf('realName: row.real_name') >= 0
     && carpoolRouteSrc.indexOf('idCardNo: row.id_card_no') >= 0

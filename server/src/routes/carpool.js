@@ -109,6 +109,8 @@ router.get('/:id/roster', async (req, res) => {
                 // 头像框只取会员正在使用的成就 key；管理员框卸任后自动收回。
                 frame: achievements.effectiveFrame(row.active_frame, row.role, row.status),
                 gender,
+                // 发起人与管理员均可查看报名人的手机号（联系方式即报名时从会员档案写入的手机号）。
+                phone: row.contact || row.phone || '',
                 contact: row.contact || row.phone || '',
                 people: Math.max(1, Number(row.seats) || 1),
             };
@@ -120,7 +122,7 @@ router.get('/:id/roster', async (req, res) => {
                     realName: row.real_name || '',
                     nickname,
                     gender,
-                    phone: row.phone || '',
+                    phone: row.phone || item.phone || '',
                     idCardNo: row.id_card_no || '',
                     role: row.role || '',
                     snowLevel: row.snow_level || '',
