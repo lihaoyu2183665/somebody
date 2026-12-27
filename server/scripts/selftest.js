@@ -998,8 +998,11 @@ check(payCfgSrc.indexOf('MCH_RE') >= 0 && payCfgSrc.indexOf('APIKEY_RE') >= 0
     && payCfgSrc.indexOf("apiKeyMasked") >= 0 && payCfgSrc.indexOf('apiKey.slice(0, 4)') >= 0,
     '支付配置：商户号/密钥格式校验，密钥脱敏返回');
 check(payCfgSrc.indexOf('setTimeout(restart') >= 0 && payCfgSrc.indexOf('net stop ski-api') >= 0
-    && payCfgSrc.indexOf('net start ski-api') >= 0,
-    '支付配置：保存后延迟重启服务，避免中断当前响应');
+    && payCfgSrc.indexOf('net start ski-api') >= 0
+    && payCfgSrc.indexOf('ping -n 4 127.0.0.1') >= 0
+    && payCfgSrc.indexOf('timeout /t') < 0
+    && payCfgSrc.indexOf('sc query ski-api') >= 0,
+    '支付配置：保存后延迟重启服务，避开不可用 timeout 并重试确保启动');
 
 // env-config 纯函数：在临时文件上验证只改目标行、保留其他行、追加缺失行。
 try {
@@ -1026,8 +1029,10 @@ check(adminHtmlPay.indexOf('data-view="payconfig"') >= 0
     && adminAppPay.indexOf('renderPayConfig') >= 0
     && adminAppPay.indexOf('submitPayConfig') >= 0
     && adminAppPay.indexOf("'/api/admin/payment-config'") >= 0
-    && adminAppPay.indexOf('payConfirmPwd') >= 0,
-    '支付配置：后台入口 + 渲染/提交函数 + 二次密码输入');
+    && adminAppPay.indexOf('payConfirmPwd') >= 0
+    && adminAppPay.indexOf('JSON.parse(text)') >= 0
+    && adminAppPay.indexOf('服务暂时不可用') >= 0,
+    '支付配置：后台入口 + 渲染/提交函数 + 二次密码输入 + 非 JSON 响应兜底');
 
 // APIv2 密钥生成：Node crypto 密码学安全随机，等价 Python secrets.choice(ascii_letters+digits)。
 try {

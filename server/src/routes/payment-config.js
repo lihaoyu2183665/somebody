@@ -80,8 +80,9 @@ router.post('/', requireAdmin, requireSuper, async (req, res) => {
         // 响应发出后再重启：让本次请求先成功返回，前端能展示「已保存，正在重启」。
         const restart = () => {
             try {
-                // 用 cmd /c 执行整条命令串；停止后稍等再启动，避免端口尚未释放。
-                const cmd = 'net stop ski-api /y & timeout /t 2 /nobreak >nul & net start ski-api';
+                // 用 cmd /c 执行整条命令串；用 ping 代替 timeout（后台无控制台时 timeout 会立即失败），
+                // 停稳后启动并在未起来时再补启动一次，避免服务停在 STOPPED 导致后台接口 502。
+                const cmd = 'net stop ski-api /y & ping -n 4 127.0.0.1 >nul & (sc query ski-api | findstr /I "RUNNING" || net start ski-api) & ping -n 3 127.0.0.1 >nul & (sc query ski-api | findstr /I "RUNNING" || net start ski-api)';
                 const child = spawn('cmd.exe', ['/c', cmd], {
                     detached: true, stdio: 'ignore', windowsHide: true,
                 });

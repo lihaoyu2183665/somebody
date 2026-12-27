@@ -42,7 +42,12 @@ async function api(path, options = {}) {
     headers,
     body: options.body && !(options.body instanceof FormData) ? JSON.stringify(options.body) : options.body,
   }));
-  return res.json();
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    return { data: null, error: { message: '服务暂时不可用（HTTP ' + res.status + '），请稍后重试' } };
+  }
 }
 
 function loginErr(msg) { $('loginErr').textContent = msg || ''; }
@@ -185,7 +190,13 @@ async function renderPayConfig() {
     return;
   }
   $('content').innerHTML = '<div class="panel"><p class="muted">正在读取支付配置…</p></div>';
-  const res = await api('/api/admin/payment-config');
+  let res;
+  try {
+    res = await api('/api/admin/payment-config');
+  } catch (e) {
+    $('content').innerHTML = '<div class="panel"><p class="err">读取支付配置失败：' + esc(e.message || '网络异常，请稍后重试') + '</p></div>';
+    return;
+  }
   if (res.error) {
     $('content').innerHTML = '<div class="panel"><p class="err">' + esc(res.error.message) + '</p></div>';
     return;
