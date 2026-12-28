@@ -18,8 +18,12 @@ function writeFile(filePath, data, encoding) {
     });
 }
 
-function writeFileSync(filePath, data) {
-    wx.getFileSystemManager().writeFileSync({ filePath, data });
+// 微信 FileSystemManager.writeFileSync 只接受位置参数 (filePath, data, encoding?)，
+// 传对象会被当作 filePath 报「path must be a string」。
+function writeFileSync(filePath, data, encoding) {
+    const fs = wx.getFileSystemManager();
+    if (encoding) fs.writeFileSync(filePath, data, encoding);
+    else fs.writeFileSync(filePath, data);
 }
 
 function names(prefix, label, ext) {

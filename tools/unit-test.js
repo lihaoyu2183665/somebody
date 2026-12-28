@@ -741,7 +741,11 @@ assert.deepStrictEqual(
         const events = [];
         global.wx.env = { USER_DATA_PATH: '/mock/user' };
         global.wx.getFileSystemManager = () => ({
-            writeFileSync: ({ filePath, data }) => events.push(['write', filePath, data.length]),
+            writeFileSync: (filePath, data) => {
+                check(typeof filePath === 'string' && filePath.indexOf('/mock/user/') === 0,
+                    'writeFileSync receives filePath as string positional argument');
+                events.push(['write', filePath, data.length]);
+            },
         });
         global.wx.shareFileMessage = ({ filePath, fileName, success, fail }) => {
             events.push(['share', filePath, fileName]);
