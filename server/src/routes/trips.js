@@ -84,9 +84,9 @@ router.get('/:id/enrollment', async (req, res) => {
     }
 });
 
-// GET /api/trips/:id/roster —— 报名者头像墙：仅统计支付成功的报名（payment_status='paid'），
-// 只报名未支付的不显示也不计入人数；按报名用户聚合，人数含代报名总人数。
-// 只返回头像与昵称（昵称不脱敏），绝不返回实名、身份证、手机号、openid。
+// GET /api/trips/:id/roster —— 报名者头像墙：报名成功（含待支付）均展示，按报名用户聚合人数。
+// 已支付显示彩色头像，仅报名未支付显示黑白头像；同名下只要有一笔已支付即视作已支付。
+// 只返回头像、昵称与支付标记（昵称不脱敏），绝不返回实名、身份证、手机号、openid。
 router.get('/:id/roster', async (req, res) => {
     try {
         const tripId = Number(req.params.id);
@@ -94,6 +94,7 @@ router.get('/:id/roster', async (req, res) => {
         const [rows] = await pool.execute(
             `SELECT o.owner_id,
                     SUM(o.quantity) AS people,
+                    MAX(CASE WHEN o.payment_status = 'paid' THEN 1 ELSE 0 END) AS paid_flag,
                     MIN(o.created_at) AS first_at,
                     MAX(m.display_name) AS display_name,
                     MAX(o.owner_name) AS owner_name,
@@ -104,9 +105,9 @@ router.get('/:id/roster', async (req, res) => {
                     MAX(m.status) AS member_status
              FROM trip_orders o
              LEFT JOIN members m ON m.owner_id = o.owner_id
-             WHERE o.trip_id = ? AND o.payment_status = 'paid'
+             WHERE o.trip_id = ? AND o.payment_status IN ('paid', 'unpaid')
              GROUP BY o.owner_id
-             ORDER BY first_at ASC
+             ORDER BY paid_flag DESC, first_at ASC
              LIMIT 60`,
             [tripId]
         );
@@ -123,6 +124,8 @@ router.get('/:id/roster', async (req, res) => {
                 // 性别仅用于头像修饰圈着色（男深蓝/女粉红），取值限定 male/female，非敏感实名信息。
                 gender: row.gender === 'male' || row.gender === 'female' ? row.gender : '',
                 people: Math.max(1, Number(row.people) || 1),
+                // 已支付彩色、未支付黑白；不暴露订单号或金额。
+                isPaid: Number(row.paid_flag) > 0,
             };
             if (isAdmin) item.ownerId = row.owner_id || '';
             return item;

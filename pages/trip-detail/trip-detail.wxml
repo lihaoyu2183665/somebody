@@ -96,8 +96,8 @@
         <view class="card roster-wall-card">
             <view class="roster-wall" wx:if="{{rosterAvatars.length > 0}}">
                 <view class="roster-avatar-item {{isAdmin ? 'roster-avatar-tappable' : ''}}" wx:for="{{rosterAvatars}}" wx:key="key" data-index="{{index}}" data-owner-id="{{item.ownerId}}" bindtap="onOpenRosterAvatar">
-                    <view class="avatar-frame avatar-frame-glow {{item.frameClass}}">
-                        <view class="avatar roster-avatar {{item.avatarClass}} {{item.ringClass}}">
+                    <view class="avatar-frame avatar-frame-glow {{item.frameClass}} {{item.isPaid ? '' : 'roster-frame-unpaid'}}">
+                        <view class="avatar roster-avatar {{item.avatarClass}} {{item.ringClass}} {{item.isPaid ? '' : 'roster-unpaid'}}">
                             <view class="roster-ring">
                                 <image wx:if="{{item.photoUrl}}" class="avatar-photo" src="{{item.photoUrl}}" mode="aspectFill" />
                                 <text wx:else>{{item.glyph}}</text>
@@ -106,7 +106,7 @@
                         </view>
                     </view>
                     <text class="roster-nickname">{{item.nickname}}</text>
-                    <text class="roster-people">{{item.peopleText}}</text>
+                    <text class="roster-people">{{item.peopleText}}<text wx:if="{{!item.isPaid}}" class="roster-unpaid-tag"> · 待付款</text></text>
                 </view>
             </view>
             <view class="muted" wx:else>还没有人报名，快来抢占第一个名额</view>

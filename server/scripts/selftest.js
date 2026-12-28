@@ -714,8 +714,11 @@ check(tripsRouteSrc.indexOf('/:id/roster') >= 0
     && tripsRouteSrc.indexOf('SUM(o.quantity) AS people') >= 0
     && tripsRouteSrc.indexOf('GROUP BY o.owner_id') >= 0,
     '报名者头像墙：按报名用户聚合人数（含代报名），公开只读');
-check(tripsRouteSrc.indexOf("WHERE o.trip_id = ? AND o.payment_status = 'paid'") >= 0,
-    '报名者头像墙：仅统计支付成功的报名，只报名未支付的不显示也不计入人数');
+check(tripsRouteSrc.indexOf("WHERE o.trip_id = ? AND o.payment_status IN ('paid', 'unpaid')") >= 0
+    && tripsRouteSrc.indexOf("MAX(CASE WHEN o.payment_status = 'paid' THEN 1 ELSE 0 END) AS paid_flag") >= 0
+    && tripsRouteSrc.indexOf('ORDER BY paid_flag DESC, first_at ASC') >= 0
+    && tripsRouteSrc.indexOf('isPaid: Number(row.paid_flag) > 0') >= 0,
+    '报名者头像墙：已支付与待支付均展示，按用户聚合标记 isPaid（已支付排前）');
 check(tripsRouteSrc.indexOf('function displayNickname') >= 0
     && tripsRouteSrc.indexOf('nickname: displayNickname') >= 0
     && tripsRouteSrc.indexOf('real_name') < 0

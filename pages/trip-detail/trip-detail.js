@@ -45,6 +45,8 @@ async function buildRosterAvatars(list) {
             frameClass: avatarUtil.frameClass(row.frame),
             glyph: info.glyph || '雪',
             isPhoto: !!info.isPhoto,
+            // 已支付彩色；仅报名未付款黑白显示（含头像框与修饰圈）。
+            isPaid: row.isPaid !== false,
             // 性别修饰圈：男深蓝 / 女粉红 / 未知中性。仅用于着色，不涉及实名信息。
             ringClass: row.gender === 'male' ? 'roster-ring-male'
                 : row.gender === 'female' ? 'roster-ring-female' : 'roster-ring-default',

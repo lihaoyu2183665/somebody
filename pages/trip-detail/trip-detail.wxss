@@ -252,3 +252,27 @@
     font-size: 20rpx;
     color: #8899A6;
 }
+
+/* 已报名未付款：头像、头像框与性别修饰圈统一黑白；已支付保持彩色。 */
+.roster-frame-unpaid,
+.roster-unpaid,
+.roster-unpaid .avatar-photo {
+    filter: grayscale(100%);
+    -webkit-filter: grayscale(100%);
+}
+
+/* 低版本基础库不支持 filter 时的兜底：字头像与性别圈直接转灰。 */
+.roster-unpaid .roster-ring {
+    background: #E6E8EB;
+    color: #8C939B;
+}
+
+.roster-unpaid.roster-ring-male,
+.roster-unpaid.roster-ring-female,
+.roster-unpaid.roster-ring-default {
+    border-color: #B8BDC4;
+}
+
+.roster-unpaid-tag {
+    color: #98A1AA;
+}

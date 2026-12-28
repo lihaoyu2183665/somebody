@@ -1471,7 +1471,7 @@ assert.deepStrictEqual(
     // 报名头像墙：保留发光圆环，但用柔光无框修饰（去掉实色内垫圈、模糊外扩），光不被框住。
     ['pages/carpool-detail/carpool-detail.wxml', 'pages/trip-detail/trip-detail.wxml'].forEach(page => {
         const view = fs.readFileSync(path.join(root, page), 'utf8');
-        check(view.indexOf('class="avatar-frame avatar-frame-glow {{item.frameClass}}"') >= 0,
+        check(view.indexOf('class="avatar-frame avatar-frame-glow {{item.frameClass}}') >= 0,
             page + ' roster avatars keep the glow frame with soft no-border modifier');
     });
     const glowStyleMatch = /\.avatar-frame-glow::after\s*\{[^}]*background:\s*transparent/.test(themeStyle)
@@ -2296,6 +2296,12 @@ assert.deepStrictEqual(
     check(/\.roster-avatar\s*\{[^}]*width:\s*76rpx/.test(detailWxssNow)
         && /\.roster-avatar-item\s*\{[^}]*width:\s*108rpx/.test(detailWxssNow),
         'roster avatars downsized so more fit on one line');
+    check(detailLogicNow.indexOf('isPaid: row.isPaid !== false') >= 0
+        && detailViewNow.indexOf('roster-frame-unpaid') >= 0
+        && detailViewNow.indexOf('roster-unpaid') >= 0
+        && detailViewNow.indexOf('待付款') >= 0
+        && /\.roster-frame-unpaid[\s\S]*?grayscale\(100%\)/.test(detailWxssNow),
+        'roster wall shows paid avatars in color and unpaid registrations in grayscale');
 
     // 多人报名（一条订单多人，整单一次付）：解析、名单按人展开、前端/后端接线。
     const multiRow = {
