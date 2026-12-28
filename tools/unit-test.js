@@ -715,19 +715,21 @@ assert.deepStrictEqual(
         && exportFileSource.indexOf('xlsx.buildWorkbook') >= 0
         && tripDetailNow.indexOf('onRoster') < 0,
         'only the in-activity export remains');
-    // 名单转发失败修复：同步写文件 + 点击手势内同步转发，失败自动复制名单兜底。
+    // 名单转发修复：同步写 xlsx + 点击手势内打开文档预览(右上角菜单转发)，失败自动复制名单兜底。
     const shareRosterBody = tripDetailNow.slice(tripDetailNow.indexOf('onShareRoster()'), tripDetailNow.indexOf('onCopyRoster()'));
     const exportRosterBody = tripDetailNow.slice(tripDetailNow.indexOf('onExportRoster()'), tripDetailNow.indexOf('onShareRoster()'));
     check(exportFileSource.indexOf('writeFileSync') >= 0
         && exportFileSource.indexOf('shareWorkbookSync') >= 0
         && exportFileSource.indexOf('downloadWorkbookSync') >= 0
-        && exportFileSource.indexOf('请改用「复制名单」') >= 0
-        && exportFileSource.indexOf('已复制名单，可直接粘贴到 Excel') >= 0
+        && exportFileSource.indexOf('openDocumentSync') >= 0
+        && exportFileSource.indexOf('showMenu: true') >= 0
+        && exportFileSource.indexOf('名单已复制，可直接粘贴到 Excel 或微信') >= 0
+        && exportFileSource.indexOf('文件转发失败') < 0
         && tripDetailNow.indexOf('exporter.shareWorkbookSync') >= 0
         && tripDetailNow.indexOf('exporter.downloadWorkbookSync') >= 0
         && shareRosterBody.indexOf('await') < 0
         && exportRosterBody.indexOf('await') < 0,
-        'roster export/share stay synchronous inside user tap with clipboard fallback');
+        'roster export/share open xlsx synchronously inside user tap with positive clipboard fallback');
     {
         const exporter = require('../utils/export-file');
         const savedWx = {
@@ -749,11 +751,11 @@ assert.deepStrictEqual(
         });
         global.wx.shareFileMessage = ({ filePath, fileName, success, fail }) => {
             events.push(['share', filePath, fileName]);
-            if (global.wx.__shareFail) fail({ errMsg: 'shareFileMessage:fail can only be invoked by user TAP gesture' });
+            if (global.wx.__shareFail) fail({ errMsg: 'shareFileMessage:fail' });
             else success();
         };
-        global.wx.openDocument = ({ filePath, fail }) => {
-            events.push(['open', filePath]);
+        global.wx.openDocument = ({ filePath, showMenu, fail }) => {
+            events.push(['open', filePath, showMenu]);
             if (global.wx.__openFail) fail({ errMsg: 'openDocument:fail' });
         };
         global.wx.setClipboardData = ({ data }) => events.push(['copy', data]);
@@ -762,21 +764,21 @@ assert.deepStrictEqual(
         try {
             events.length = 0;
             exporter.shareWorkbookSync(sampleSheets, 'trip_1_members', '测试活动_活动报名名单');
-            check(events[0][0] === 'write' && events[1][0] === 'share'
-                && events[1][2].indexOf('.xlsx') > 0,
-                'shareWorkbookSync writes xlsx and calls shareFileMessage synchronously');
+            check(events[0][0] === 'write' && events[1][0] === 'open'
+                && events[1][1].indexOf('.xlsx') > 0 && events[1][2] === true,
+                'shareWorkbookSync writes xlsx and opens preview with forward menu synchronously');
             events.length = 0;
-            global.wx.__shareFail = true;
-            exporter.shareWorkbookSync(sampleSheets, 'trip_1_members', '测试活动_活动报名名单');
-            check(events.map(item => item[0]).join(',') === 'write,share,copy,toast'
-                && events[3][1].indexOf('已复制名单') >= 0,
-                'share failure auto-copies roster and shows accurate toast');
-            events.length = 0;
-            global.wx.__shareFail = false;
             global.wx.__openFail = true;
             exporter.downloadWorkbookSync(sampleSheets, 'trip_1_members', '测试活动_活动报名名单');
-            check(events.map(item => item[0]).join(',') === 'write,open,copy,toast',
-                'preview failure falls back to copying roster');
+            check(events.map(item => item[0]).join(',') === 'write,open,copy,toast'
+                && events[3][1].indexOf('名单已复制') >= 0,
+                'preview failure auto-copies roster with positive toast');
+            events.length = 0;
+            global.wx.openDocument = undefined;
+            global.wx.__shareFail = true;
+            exporter.shareWorkbookSync(sampleSheets, 'trip_1_members', '测试活动_活动报名名单');
+            check(events.map(item => item[0]).join(',') === 'write,share,copy,toast',
+                'no preview capability falls back to shareFileMessage then clipboard');
         } finally {
             Object.keys(savedWx).forEach(key => { global.wx[key] = savedWx[key]; });
             delete global.wx.__shareFail;

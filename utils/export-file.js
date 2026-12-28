@@ -1,7 +1,8 @@
 // 小程序内名单文件的生成与分享：真 .xlsx / CSV 兼容版 / 剪贴板表格兜底。
 // 数据构造在 utils/roster.js，本模块只负责写文件与打开、转发、复制。
-// 关键：wx.shareFileMessage 只能在用户点击手势内同步调用，写文件必须用 writeFileSync，
-// 不能在 await / 异步回调之后再转发，否则真机会报「文件转发失败」。
+// 关键：wx.shareFileMessage 只能在用户点击手势内同步调用，且部分微信版本/PC 端不支持；
+// 统一走「同步写 xlsx → wx.openDocument(showMenu:true)」，右上角菜单可直接转发/保存，
+// 任何环境打不开时自动复制名单内容，保证不会卡在失败提示。
 const xlsx = require('./xlsx');
 const roster = require('./roster');
 
@@ -56,8 +57,40 @@ function copySheet(sheet) {
     wx.setClipboardData({ data: xlsx.toTsv(xlsx.tableRows(sheet)) });
 }
 
-// 优先在小程序内预览（右上角菜单可转发 / 保存），不支持时降级为转发文件。
-// 同步调用 wx.openDocument，保持点击手势上下文；预览不可用时自动复制名单兜底。
+function copyFallback(sheet, title) {
+    if (sheet) copySheet(sheet);
+    wx.showToast({ title, icon: 'none' });
+}
+
+// 在点击手势内同步打开文档预览（右上角菜单可转发给微信好友 / 保存到手机）。
+// 无 openDocument 能力时退回到 shareFileMessage；仍失败则自动复制名单。
+function openDocumentSync(file, fallbackSheet) {
+    if (!wx.openDocument) {
+        if (wx.shareFileMessage) {
+            wx.shareFileMessage({
+                filePath: file.filePath,
+                fileName: file.fileName,
+                fail: () => copyFallback(fallbackSheet, '名单已复制，可直接粘贴到微信发送'),
+            });
+        } else {
+            copyFallback(fallbackSheet, '名单已复制，可直接粘贴到微信发送');
+        }
+        return false;
+    }
+    try {
+        wx.openDocument({
+            filePath: file.filePath,
+            fileType: 'xlsx',
+            showMenu: true,
+            fail: () => copyFallback(fallbackSheet, '名单已复制，可直接粘贴到 Excel 或微信'),
+        });
+        return true;
+    } catch (error) {
+        copyFallback(fallbackSheet, '名单已复制，可直接粘贴到 Excel 或微信');
+        return false;
+    }
+}
+
 function open(file, fallbackSheet) {
     return new Promise(resolve => {
         if (!wx.openDocument) { resolve(false); return; }
@@ -67,25 +100,17 @@ function open(file, fallbackSheet) {
             showMenu: true,
             success: () => resolve(true),
             fail: () => {
-                if (fallbackSheet) {
-                    copySheet(fallbackSheet);
-                    wx.showToast({ title: '暂不支持预览，已复制名单，可直接粘贴到 Excel', icon: 'none' });
-                }
+                copyFallback(fallbackSheet, '名单已复制，可直接粘贴到 Excel 或微信');
                 resolve(false);
             },
         });
     });
 }
 
-// 转发文件到微信：必须在点击手势内同步发起，失败时自动复制名单作为兜底。
 function share(file, fallbackSheet) {
     return new Promise(resolve => {
         if (!wx.shareFileMessage) {
-            if (fallbackSheet) copySheet(fallbackSheet);
-            wx.showToast({
-                title: fallbackSheet ? '当前环境不支持文件转发，已复制名单' : '当前环境不支持文件转发，请改用「复制名单」',
-                icon: 'none',
-            });
+            copyFallback(fallbackSheet, '名单已复制，可直接粘贴到微信发送');
             resolve(false);
             return;
         }
@@ -94,11 +119,7 @@ function share(file, fallbackSheet) {
             fileName: file.fileName,
             success: () => resolve(true),
             fail: () => {
-                if (fallbackSheet) copySheet(fallbackSheet);
-                wx.showToast({
-                    title: fallbackSheet ? '文件转发失败，已复制名单，可直接粘贴到 Excel' : '文件转发失败，请改用「复制名单」',
-                    icon: 'none',
-                });
+                copyFallback(fallbackSheet, '名单已复制，可直接粘贴到微信发送');
                 resolve(false);
             },
         });
@@ -107,31 +128,11 @@ function share(file, fallbackSheet) {
 
 // 点击手势内一步完成「同步写 xlsx → 打开预览 / 转发」，不经过 await 断点。
 function downloadWorkbookSync(sheets, prefix, label) {
-    const file = workbookSync(sheets, prefix, label);
-    const firstSheet = sheets && sheets[0];
-    if (!wx.openDocument) {
-        share(file, firstSheet);
-        return file;
-    }
-    try {
-        wx.openDocument({
-            filePath: file.filePath,
-            fileType: 'xlsx',
-            showMenu: true,
-            fail: () => {
-                if (firstSheet) copySheet(firstSheet);
-                wx.showToast({ title: '暂不支持预览，已复制名单，可直接粘贴到 Excel', icon: 'none' });
-            },
-        });
-    } catch (error) {
-        share(file, firstSheet);
-    }
-    return file;
+    return openDocumentSync(workbookSync(sheets, prefix, label), sheets && sheets[0]);
 }
 
 function shareWorkbookSync(sheets, prefix, label) {
-    const file = workbookSync(sheets, prefix, label);
-    return share(file, sheets && sheets[0]);
+    return openDocumentSync(workbookSync(sheets, prefix, label), sheets && sheets[0]);
 }
 
 async function downloadWorkbook(sheets, prefix, label) {
