@@ -2821,6 +2821,20 @@ assert.deepStrictEqual(
         && memberSearchWxss.indexOf('.member-search-input') >= 0,
         '会员管理搜索框：按昵称/姓名/手机号/编号实时定位，支持清空与匹配计数');
 
+    // 管理员免审直发：编辑页按服务端返回的 review_status 决定「已直接展示」或「提交审核」提示。
+    const adminDirectCarpool = fs.readFileSync(path.join(root, 'pages/carpool-edit/carpool-edit.js'), 'utf8');
+    const adminDirectGear = fs.readFileSync(path.join(root, 'pages/gear-edit/gear-edit.js'), 'utf8');
+    const adminDirectCoach = fs.readFileSync(path.join(root, 'pages/coach-edit/coach-edit.js'), 'utf8');
+    const adminDirectMine = fs.readFileSync(path.join(root, 'pages/mine/mine.js'), 'utf8');
+    check(adminDirectCarpool.indexOf("result.data && result.data.review_status === 'approved'") >= 0
+        && adminDirectCarpool.indexOf('发布成功，已直接展示') >= 0
+        && adminDirectGear.indexOf("saved.data && saved.data.review_status === 'approved'") >= 0
+        && adminDirectGear.indexOf('发布成功，已直接展示') >= 0
+        && adminDirectCoach.indexOf("result.data && result.data.review_status === 'approved'") >= 0
+        && adminDirectCoach.indexOf('发布成功，已直接展示') >= 0
+        && adminDirectMine.indexOf('发布的内容无需审核直接展示') >= 0,
+        '管理员免审直发：搭子/装备/教练编辑页按审核状态提示直显，身份说明同步');
+
     global.Page = savedPage;
     global.App = savedApp;
     check(fs.readFileSync(path.join(root, 'utils/guard.js'), 'utf8').indexOf('onShare') < 0

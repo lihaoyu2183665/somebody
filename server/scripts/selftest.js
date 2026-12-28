@@ -950,9 +950,15 @@ check(dataRouteSrc.indexOf("if (table === 'coaches' && !req.access.isAdmin)") >=
     && dataRouteSrc.indexOf('patch.reviewed_at = null') >= 0
     && dataRouteSrc.indexOf('patch.reviewed_by = null') >= 0,
     '教练审核：教练本人修改资料后服务端强制打回待审核并清空审核痕迹，审核中心可重新看到');
-check(dataRouteSrc.indexOf("if (table === 'coach_slots') {\n            payload.review_status = 'approved';") >= 0
+check(dataRouteSrc.indexOf("payload.review_status = (table === 'coach_slots' || req.access.isAdmin) ? 'approved' : 'pending';") >= 0
+    && dataRouteSrc.indexOf("policy.CONTENT_TABLES.indexOf(table) >= 0 && req.access.isAdmin") >= 0
+    && dataRouteSrc.indexOf("!Object.prototype.hasOwnProperty.call(patch, 'review_status')") >= 0
+    && dataRouteSrc.indexOf("existing.review_status !== 'approved'") >= 0
     && dataRouteSrc.indexOf("if (table === 'coaches' && !req.access.isAdmin)") >= 0,
-    '时段免审核：新增时段服务端直接置 approved，修改时段不打回 pending');
+    '管理员免审：所有内容表由管理员发布/编辑即 approved 直显，普通会员保持 pending，审核中心显式审核不受影响');
+check(read('scripts/approve-admin-content.js').indexOf("m.role IN ('admin', 'super_admin')") >= 0
+    && read('scripts/approve-admin-content.js').indexOf("c.review_status <> 'approved'") >= 0,
+    '管理员免审迁移：一次性把历史管理员发布的 pending/rejected 内容置为 approved（幂等）');
 check(policy.indexOf("case 'coach_slots':") >= 0
     && policy.indexOf('可约时段无需审核') >= 0,
     '时段免审核：读策略对 coach_slots 放开审核过滤，历史 pending 时段也能展示');

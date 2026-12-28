@@ -261,7 +261,9 @@ Page({
         for (const path of data.removedBioPaths || []) {
             await api.removeImage(path);
         }
-        ui.success('已提交审核，通过后展示');
+        ui.success(result.data && result.data.review_status === 'approved'
+            ? '发布成功，已直接展示'
+            : '已提交审核，通过后展示');
         this.setData({ id: result.data.id });
         this.load(result.data.id);
     },

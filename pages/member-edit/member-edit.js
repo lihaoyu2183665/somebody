@@ -127,8 +127,8 @@ Page({
         const isCoach = member.role === 'coach' && member.status === 'active';
         const status = member.status || 'draft';
         let statusHint = '资料待完善：填写完整后点「提交审核」，管理员通过后才能查看与发布内容。';
-        if (isSuperAdmin) statusHint = '高级管理员：俱乐部最高权限，拥有全部管理与审批能力；此角色全局仅一名，你的档案不对其他用户可见。';
-        else if (isAdmin) statusHint = '管理员可查看全部注册信息、审批会员与发布内容，并把正式会员提升为教练或管理员。角色仅由管理员调整。';
+        if (isSuperAdmin) statusHint = '高级管理员：俱乐部最高权限，拥有全部管理与审批能力，发布的任何内容免审直接展示；此角色全局仅一名，你的档案不对其他用户可见。';
+        else if (isAdmin) statusHint = '管理员可查看全部注册信息、审批会员与发布内容，发布的任何内容免审直接展示，并把正式会员提升为教练或管理员。角色仅由管理员调整。';
         else if (isCoach) statusHint = '认证教练：可发布与管理教练主页、安排可约时段并查看学员预约；资料与时段仍需管理员审核。角色仅由管理员调整。';
         else if (status === 'active') statusHint = '正式会员，可查看全部内容并发布信息（发布后仍需审核）。教练主页与排课需管理员提权为认证教练。';
         else if (status === 'pending') statusHint = '申请已提交，等待管理员审核。审核期间可撤回申请继续修改资料。';

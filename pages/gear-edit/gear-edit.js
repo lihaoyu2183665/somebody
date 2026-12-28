@@ -199,7 +199,9 @@ Page({
         for (const path of data.removedPaths) {
             await api.removeImage(path);
         }
-        ui.success(data.isEdit ? '已提交重新审核' : '已提交审核，通过后展示');
+        ui.success(saved.data && saved.data.review_status === 'approved'
+            ? '发布成功，已直接展示'
+            : (data.isEdit ? '已提交重新审核' : '已提交审核，通过后展示'));
         setTimeout(() => wx.navigateBack(), 700);
     },
 

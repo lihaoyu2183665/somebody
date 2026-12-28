@@ -172,7 +172,9 @@ Page({
             this.setData({ error: result.error.message });
             return;
         }
-        ui.success(data.isEdit ? '已提交重新审核' : '已提交审核，通过后展示');
+        ui.success(result.data && result.data.review_status === 'approved'
+            ? '发布成功，已直接展示'
+            : (data.isEdit ? '已提交重新审核' : '已提交审核，通过后展示'));
         setTimeout(() => wx.navigateBack(), 700);
     },
 

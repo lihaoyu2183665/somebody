@@ -320,10 +320,10 @@ router.post('/:table', requireActive, async (req, res) => {
         delete payload.id;
         delete payload.super_admin_key;
         if (policy.forceOwner(table)) payload.owner_id = req.openid;
-        // 可约时段无需审核：新增即通过，前端只负责排期，不传审核字段，服务端强制注入。
-        // 教练资料本身仍需审核，保持数据库默认 pending。
-        if (table === 'coach_slots') {
-            payload.review_status = 'approved';
+        // 内容表审核状态一律由服务端按身份裁决，忽略前端伪造的审核字段：
+        // 可约时段与管理员发布的内容免审直发（approved），其余保持 pending 等待审核。
+        if (policy.CONTENT_TABLES.indexOf(table) >= 0) {
+            payload.review_status = (table === 'coach_slots' || req.access.isAdmin) ? 'approved' : 'pending';
             payload.review_note = null;
             payload.reviewed_at = null;
             payload.reviewed_by = null;
@@ -371,6 +371,17 @@ router.put('/:table/:id', requireActive, async (req, res) => {
         // 管理员通过审核中心改 review_status / review_note 时 isAdmin=true，不重置，审核动作不会被误伤。
         if (table === 'coaches' && !req.access.isAdmin) {
             patch.review_status = 'pending';
+            patch.review_note = null;
+            patch.reviewed_at = null;
+            patch.reviewed_by = null;
+        }
+        // 管理员编辑自己发布的内容免审直发：未显式传审核字段时，历史 pending/rejected
+        // 直接置为 approved；管理员在审核中心显式改 review_status（通过/驳回/重置）不受影响。
+        if (policy.CONTENT_TABLES.indexOf(table) >= 0 && req.access.isAdmin
+            && !Object.prototype.hasOwnProperty.call(patch, 'review_status')
+            && (!existing.owner_id || existing.owner_id === req.openid)
+            && existing.review_status !== 'approved') {
+            patch.review_status = 'approved';
             patch.review_note = null;
             patch.reviewed_at = null;
             patch.reviewed_by = null;
