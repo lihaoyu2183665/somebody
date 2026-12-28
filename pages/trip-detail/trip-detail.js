@@ -174,7 +174,6 @@ Page({
         selectedId: null,
         rosterCounts: { orders: 0, people: 0, paid: 0, totalAmount: '0.00' },
         detailPerson: null,
-        exporting: false,
         adminName: '俱乐部管理员',
         canManage: false,
         isHost: false,
@@ -602,35 +601,30 @@ Page({
         return { prefix: `trip_${this.data.id}_members`, label: `${title}_活动报名名单` };
     },
 
-    async onExportRoster() {
+    // 同步写文件并在点击手势内调用系统预览/转发，避免异步断点导致微信拒绝转发。
+    onExportRoster() {
         if (!this.data.orders.length) {
             ui.toast('本活动暂无报名记录');
             return;
         }
         const names = this.exportNames();
-        this.setData({ exporting: true });
         try {
-            await exporter.downloadWorkbook(this.buildSheets(), names.prefix, names.label);
+            exporter.downloadWorkbookSync(this.buildSheets(), names.prefix, names.label);
         } catch (error) {
             ui.toast(error.message || '导出名单失败');
-        } finally {
-            this.setData({ exporting: false });
         }
     },
 
-    async onShareRoster() {
+    onShareRoster() {
         if (!this.data.orders.length) {
             ui.toast('本活动暂无报名记录');
             return;
         }
         const names = this.exportNames();
-        this.setData({ exporting: true });
         try {
-            await exporter.shareWorkbook(this.buildSheets(), names.prefix, names.label);
+            exporter.shareWorkbookSync(this.buildSheets(), names.prefix, names.label);
         } catch (error) {
             ui.toast(error.message || '导出名单失败');
-        } finally {
-            this.setData({ exporting: false });
         }
     },
 

@@ -123,8 +123,8 @@
                     <text class="chip chip-muted">订单金额 ¥{{rosterCounts.totalAmount}}</text>
                 </view>
                 <view class="btn-row btn-row-wrap">
-                    <button class="btn btn-primary btn-sm" loading="{{exporting}}" disabled="{{exporting}}" bindtap="onExportRoster">导出本活动名单</button>
-                    <button class="btn btn-ghost btn-sm" disabled="{{exporting}}" bindtap="onShareRoster">发送名单到微信</button>
+                    <button class="btn btn-primary btn-sm" bindtap="onExportRoster">导出本活动名单</button>
+                    <button class="btn btn-ghost btn-sm" bindtap="onShareRoster">发送名单到微信</button>
                     <button class="btn btn-plain btn-sm" bindtap="onCopyRoster">复制名单</button>
                 </view>
             </view>

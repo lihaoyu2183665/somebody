@@ -715,6 +715,70 @@ assert.deepStrictEqual(
         && exportFileSource.indexOf('xlsx.buildWorkbook') >= 0
         && tripDetailNow.indexOf('onRoster') < 0,
         'only the in-activity export remains');
+    // 名单转发失败修复：同步写文件 + 点击手势内同步转发，失败自动复制名单兜底。
+    const shareRosterBody = tripDetailNow.slice(tripDetailNow.indexOf('onShareRoster()'), tripDetailNow.indexOf('onCopyRoster()'));
+    const exportRosterBody = tripDetailNow.slice(tripDetailNow.indexOf('onExportRoster()'), tripDetailNow.indexOf('onShareRoster()'));
+    check(exportFileSource.indexOf('writeFileSync') >= 0
+        && exportFileSource.indexOf('shareWorkbookSync') >= 0
+        && exportFileSource.indexOf('downloadWorkbookSync') >= 0
+        && exportFileSource.indexOf('请改用「复制名单」') >= 0
+        && exportFileSource.indexOf('已复制名单，可直接粘贴到 Excel') >= 0
+        && tripDetailNow.indexOf('exporter.shareWorkbookSync') >= 0
+        && tripDetailNow.indexOf('exporter.downloadWorkbookSync') >= 0
+        && shareRosterBody.indexOf('await') < 0
+        && exportRosterBody.indexOf('await') < 0,
+        'roster export/share stay synchronous inside user tap with clipboard fallback');
+    {
+        const exporter = require('../utils/export-file');
+        const savedWx = {
+            env: global.wx.env,
+            getFileSystemManager: global.wx.getFileSystemManager,
+            shareFileMessage: global.wx.shareFileMessage,
+            openDocument: global.wx.openDocument,
+            setClipboardData: global.wx.setClipboardData,
+            showToast: global.wx.showToast,
+        };
+        const events = [];
+        global.wx.env = { USER_DATA_PATH: '/mock/user' };
+        global.wx.getFileSystemManager = () => ({
+            writeFileSync: ({ filePath, data }) => events.push(['write', filePath, data.length]),
+        });
+        global.wx.shareFileMessage = ({ filePath, fileName, success, fail }) => {
+            events.push(['share', filePath, fileName]);
+            if (global.wx.__shareFail) fail({ errMsg: 'shareFileMessage:fail can only be invoked by user TAP gesture' });
+            else success();
+        };
+        global.wx.openDocument = ({ filePath, fail }) => {
+            events.push(['open', filePath]);
+            if (global.wx.__openFail) fail({ errMsg: 'openDocument:fail' });
+        };
+        global.wx.setClipboardData = ({ data }) => events.push(['copy', data]);
+        global.wx.showToast = ({ title }) => events.push(['toast', title]);
+        const sampleSheets = [{ name: '参团人员名单', columns: [{ title: '姓名' }], rows: [['张三']] }];
+        try {
+            events.length = 0;
+            exporter.shareWorkbookSync(sampleSheets, 'trip_1_members', '测试活动_活动报名名单');
+            check(events[0][0] === 'write' && events[1][0] === 'share'
+                && events[1][2].indexOf('.xlsx') > 0,
+                'shareWorkbookSync writes xlsx and calls shareFileMessage synchronously');
+            events.length = 0;
+            global.wx.__shareFail = true;
+            exporter.shareWorkbookSync(sampleSheets, 'trip_1_members', '测试活动_活动报名名单');
+            check(events.map(item => item[0]).join(',') === 'write,share,copy,toast'
+                && events[3][1].indexOf('已复制名单') >= 0,
+                'share failure auto-copies roster and shows accurate toast');
+            events.length = 0;
+            global.wx.__shareFail = false;
+            global.wx.__openFail = true;
+            exporter.downloadWorkbookSync(sampleSheets, 'trip_1_members', '测试活动_活动报名名单');
+            check(events.map(item => item[0]).join(',') === 'write,open,copy,toast',
+                'preview failure falls back to copying roster');
+        } finally {
+            Object.keys(savedWx).forEach(key => { global.wx[key] = savedWx[key]; });
+            delete global.wx.__shareFail;
+            delete global.wx.__openFail;
+        }
+    }
     check(tripDetailNow.indexOf('maskIdCard') < 0 && rosterSource.indexOf('idCardFull') >= 0
         && rosterSource.indexOf("['证件号处理', '完整身份证号']") >= 0 && rosterSource.indexOf('活动汇总') >= 0,
         'roster shows full id and builds summary sheet');
