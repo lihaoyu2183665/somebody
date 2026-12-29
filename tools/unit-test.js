@@ -2308,6 +2308,10 @@ assert.deepStrictEqual(
         && detailViewNow.indexOf('待付款') >= 0
         && /\.roster-frame-unpaid[\s\S]*?grayscale\(100%\)/.test(detailWxssNow),
         'roster wall shows paid avatars in color and unpaid registrations in grayscale');
+    check(detailLogicNow.indexOf('paidPeople: enrollment ? (Number(enrollment.paid) || 0) : 0') >= 0
+        && detailLogicNow.indexOf('enrolledPeople: enrollment ? (Number(enrollment.enrolled) || 0) : 0') >= 0
+        && detailViewNow.indexOf('已交费 {{paidPeople}} 人 / 已报名 {{enrolledPeople}} 人') >= 0,
+        'roster section header shows paid/enrolled people ratio');
 
     // 多人报名（一条订单多人，整单一次付）：解析、名单按人展开、前端/后端接线。
     const multiRow = {

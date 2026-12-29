@@ -92,6 +92,7 @@
         <!-- 已报名人员头像墙：所有人可见，头像缩小自动换行铺开，一行放不下直接换行，不横向拖动；全员直接展示，无展开收起。 -->
         <view class="section">
             <text class="section-title"><text class="section-mark"></text>已报名人员</text>
+            <text class="section-more" wx:if="{{enrolledPeople > 0}}">已交费 {{paidPeople}} 人 / 已报名 {{enrolledPeople}} 人</text>
         </view>
         <view class="card roster-wall-card">
             <view class="roster-wall" wx:if="{{rosterAvatars.length > 0}}">

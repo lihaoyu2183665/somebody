@@ -10,7 +10,7 @@ async function getCapacity(tripId) {
     return { exists: true, capacity: Number(rows[0].capacity) || 0 };
 }
 
-// 已报名人数（按订单人数求和）。
+// 已报名人数（按订单人数求和，含待支付）。
 async function getEnrolled(tripId) {
     const [rows] = await pool.execute(
         'SELECT COALESCE(SUM(quantity),0) AS n FROM trip_orders WHERE trip_id = ?',
@@ -19,16 +19,26 @@ async function getEnrolled(tripId) {
     return Number(rows[0] && rows[0].n) || 0;
 }
 
-// 汇总名额状态：capacity / enrolled / remaining / full。
+// 已交费人数（只统计 payment_status='paid' 的订单人数）。
+async function getPaid(tripId) {
+    const [rows] = await pool.execute(
+        "SELECT COALESCE(SUM(quantity),0) AS n FROM trip_orders WHERE trip_id = ? AND payment_status = 'paid'",
+        [tripId]
+    );
+    return Number(rows[0] && rows[0].n) || 0;
+}
+
+// 汇总名额状态：capacity / enrolled / paid / remaining / full。
 async function enrollment(tripId) {
     const { exists, capacity } = await getCapacity(tripId);
     if (!exists) return null;
-    const enrolled = await getEnrolled(tripId);
+    const [enrolled, paid] = await Promise.all([getEnrolled(tripId), getPaid(tripId)]);
     const unlimited = capacity <= 0;
     const remaining = unlimited ? -1 : Math.max(0, capacity - enrolled);
     return {
         capacity,
         enrolled,
+        paid,
         remaining,
         full: !unlimited && enrolled >= capacity,
         unlimited,
@@ -72,4 +82,4 @@ async function checkSignupOpen(tripId) {
     return { ok: true };
 }
 
-module.exports = { getCapacity, getEnrolled, enrollment, checkCapacity, signupClosed, checkSignupOpen };
+module.exports = { getCapacity, getEnrolled, getPaid, enrollment, checkCapacity, signupClosed, checkSignupOpen };

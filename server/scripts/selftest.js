@@ -699,8 +699,11 @@ const capacitySrc = read('src/capacity.js');
 const tripsRouteSrc = read('src/routes/trips.js');
 check(capacitySrc.indexOf('COALESCE(SUM(quantity),0)') >= 0
     && capacitySrc.indexOf('full:') >= 0
-    && capacitySrc.indexOf('capacity <= 0') >= 0,
-    '人数限制：按订单 quantity 求和统计已报名人数，capacity<=0 视为不限');
+    && capacitySrc.indexOf('capacity <= 0') >= 0
+    && capacitySrc.indexOf("payment_status = 'paid'") >= 0
+    && capacitySrc.indexOf('const [enrolled, paid]') >= 0
+    && capacitySrc.indexOf('paid,') >= 0,
+    '人数限制：按订单 quantity 求和统计已报名/已交费人数，capacity<=0 视为不限');
 check(capacitySrc.indexOf('enrolled + add > state.capacity') >= 0
     && capacitySrc.indexOf('checkCapacity') >= 0,
     '人数限制：checkCapacity 在新增人数超出名额时拒绝');
