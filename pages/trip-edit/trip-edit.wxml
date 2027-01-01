@@ -101,11 +101,12 @@
     </view>
 
     <view class="form-card">
-        <text class="form-title">费用与行程</text>
+        <text class="form-title">{{category === 'ticket' ? '费用说明' : '费用与行程'}}</text>
         <view class="form-item">
             <text class="form-label">费用说明</text>
             <textarea class="form-textarea" value="{{feeNote}}" bindinput="onFeeNoteInput" placeholder="包含 / 不包含项目，退改规则等" />
         </view>
+        <block wx:if="{{category !== 'ticket'}}">
         <view class="form-item">
             <text class="form-label">行程安排</text>
             <textarea class="form-textarea" value="{{itinerary}}" bindinput="onItineraryInput" placeholder="D1 集合出发… D2 全天滑雪… D3 返程" />
@@ -114,6 +115,7 @@
             <text class="form-label">活动详情</text>
             <textarea class="form-textarea" value="{{detail}}" bindinput="onDetailInput" placeholder="活动亮点、装备建议、注意事项等" />
         </view>
+        </block>
         <view class="form-item">
             <text class="form-label">活动详情图片</text>
             <view class="image-grid">

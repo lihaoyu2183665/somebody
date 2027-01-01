@@ -2930,12 +2930,18 @@ assert.deepStrictEqual(
         && ticketEditJs.indexOf("depart_place: isTicket ? '' :") >= 0
         && ticketEditJs.indexOf("gather_place: isTicket ? '' :") >= 0
         && ticketEditJs.indexOf("transport: isTicket ? '' :") >= 0
+        && ticketEditView.indexOf("{{category === 'ticket' ? '费用说明' : '费用与行程'}}") >= 0
+        && (ticketEditView.match(/<block wx:if=\"\{\{category !== 'ticket'\}\}\">/g) || []).length === 2
+        && ticketEditJs.indexOf("itinerary: isTicket ? '' :") >= 0
+        && ticketEditJs.indexOf("detail: isTicket ? '' :") >= 0
         && ticketDetailView.indexOf("<block wx:if=\"{{trip.category !== 'ticket'}}\">") >= 0
+        && ticketDetailView.indexOf('<view class="info-row" wx:if="{{trip.category !== \'ticket\'}}">') >= 0
+        && ticketDetailView.indexOf('wx:if="{{trip.category !== \'ticket\' && trip.detailText}}"') >= 0
         && ticketListView.indexOf("<block wx:if=\"{{item.category !== 'ticket'}}\">") >= 0
         && fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.js'), 'utf8')
             .indexOf("guard.requireAdminPublish('/pages/trip-edit/trip-edit' + (category ? `?category=${category}` : ''))") >= 0
         && ticketEditJs.indexOf('} else if (options.category) {') >= 0,
-        '雪票新建无需时间地点出行：分类预选、表单隐藏并在提交时留空，详情/列表同步不显示');
+        '雪票新建精简表单：分类预选，隐藏时间地点出行与行程安排/活动详情，提交留空且详情/列表同步不显示');
 
     global.Page = savedPage;
     global.App = savedApp;

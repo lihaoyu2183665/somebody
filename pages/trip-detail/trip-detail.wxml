@@ -60,11 +60,11 @@
                 <text class="info-label">费用说明</text>
                 <text class="info-value">{{trip.feeNoteText}}</text>
             </view>
-            <view class="info-row">
+            <view class="info-row" wx:if="{{trip.category !== 'ticket'}}">
                 <text class="info-label">行程安排</text>
                 <text class="info-value">{{trip.itineraryText}}</text>
             </view>
-            <view class="info-row" wx:if="{{trip.detailText}}">
+            <view class="info-row" wx:if="{{trip.category !== 'ticket' && trip.detailText}}">
                 <text class="info-label">活动详情</text>
                 <text class="info-value">{{trip.detailText}}</text>
             </view>
