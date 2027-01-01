@@ -309,20 +309,44 @@ function signupFieldSnapshot(fields) {
     }));
 }
 
-// 订单快照 → 名单可读文本。默认排除已在基础列展示的姓名/证件/手机/性别，避免重复。
-function formatSignupFields(text, includeBase) {
-    let items = [];
+// 解析订单快照：兼容单人扁平数组与多人「每人一个快照数组」的嵌套结构。
+function parseSignupFieldGroups(text) {
+    let items = null;
     if (Array.isArray(text)) items = text;
     else if (typeof text === 'string' && text) {
         try {
             const parsed = JSON.parse(text);
             if (Array.isArray(parsed)) items = parsed;
-        } catch (error) { items = []; }
+        } catch (error) { items = null; }
     }
-    return items.filter(item => item && (item.label || item.key)
+    if (!Array.isArray(items)) return [];
+    if (items.length > 0 && Array.isArray(items[0])) return items;
+    return items.length ? [items] : [];
+}
+
+function formatSignupFieldList(items, includeBase) {
+    return (items || []).filter(item => item && (item.label || item.key)
         && (includeBase || SIGNUP_BASE_KEYS.indexOf(item.key) < 0))
         .map(item => `${item.label || item.key}：${item.display || item.value || ''}`)
         .join('；');
+}
+
+// 订单快照 → 名单可读文本。多人时按「报名人 N：…」逐人标注；默认排除已在基础列展示的姓名/证件/手机/性别。
+function formatSignupFields(text, includeBase) {
+    const groups = parseSignupFieldGroups(text);
+    if (groups.length > 1) {
+        return groups.map((group, index) => {
+            const line = formatSignupFieldList(group, includeBase);
+            return line ? `报名人${index + 1}：${line}` : '';
+        }).filter(Boolean).join('；');
+    }
+    return formatSignupFieldList(groups[0] || [], includeBase);
+}
+
+// 按报名人序号取单人补充信息，供名单表逐行展示时与每行人员一一对应。
+function formatSignupFieldPerson(text, index, includeBase) {
+    const groups = parseSignupFieldGroups(text);
+    return formatSignupFieldList(groups[index] || [], includeBase);
 }
 
 module.exports = {
@@ -338,7 +362,9 @@ module.exports = {
     buildSignupFields,
     validateSignupFields,
     signupFieldSnapshot,
+    parseSignupFieldGroups,
     formatSignupFields,
+    formatSignupFieldPerson,
     GENDER_PLACEHOLDER,
     normalizeIdCard,
     isValidIdCard,

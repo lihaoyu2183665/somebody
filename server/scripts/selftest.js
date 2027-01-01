@@ -1238,8 +1238,10 @@ check(initSqlSrc.indexOf('signup_fields  TEXT        NULL') >= 0
     && ticketWxpaySrc.indexOf('signup_fields_json') >= 0
     && ticketVpaySrc.indexOf('signup_fields_json') >= 0
     && read('scripts/migrate.js').indexOf("'pinned','signup_fields'") >= 0
-    && read('scripts/migrate.js').indexOf("'signup_fields_json'") >= 0,
-    '雪票报名信息配置：活动表/订单表字段与迁移齐备，配置仅管理员可写，三条下单链路兜底校验必填');
+    && read('scripts/migrate.js').indexOf("'signup_fields_json'") >= 0
+    && returnTimeDataSrc.indexOf('const people = Array.isArray(snapshot[0]) ? snapshot : [snapshot];') >= 0
+    && returnTimeDataSrc.indexOf('报名人员 ${i + 1}：') >= 0,
+    '雪票报名信息配置：活动表/订单表字段与迁移齐备，配置仅管理员可写，三条下单链路兜底校验必填（含多人逐人校验）');
 
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

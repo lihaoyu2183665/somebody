@@ -177,7 +177,7 @@
         <block wx:if="{{canAct}}">
         <view class="card mt-24" wx:if="{{trip.isOpen}}">
             <text class="section-title"><text class="section-mark"></text>填写报名信息</text>
-            <text class="card-desc" wx:if="{{isTicket}}">以下为本雪票要求填写的报名信息：会员档案已有的自动带入，标注「需补充」的项目请手动填写，全部补齐后才能报名成功。</text>
+            <text class="card-desc" wx:if="{{isTicket}}">以下为本雪票要求填写的报名信息：本人档案已有的自动带入，标注「需补充」的项目请手动填写；可点「增加报名人员」为同行雪友一并购票，每位报名人都需补齐全部信息后才能报名成功。</text>
             <text class="card-desc" wx:else>实名资料已自动带入，可直接提交；如需修改，点「调用我的资料」重新带出，或到会员资料页更新。管理员也可以为自己报名，订单会计入本活动名单。</text>
             <view class="btn-row btn-row-wrap">
                 <button class="btn btn-primary btn-sm" bindtap="onUseProfile">调用我的资料</button>
@@ -199,6 +199,29 @@
                     </picker>
                     <input wx:else class="form-input" value="{{item.value}}" data-key="{{item.key}}" bindinput="onTicketFieldInput" placeholder="{{item.placeholder}}" maxlength="{{item.maxlength}}" />
                 </view>
+                <view class="form-item" wx:if="{{ticketExtraParticipants.length > 0}}">
+                    <text class="form-label">报名人数</text>
+                    <view class="form-picker">{{quantity}} 人 · 合计 ¥{{totalText}}</view>
+                </view>
+                <view class="section-title kids-subtitle" wx:if="{{ticketExtraParticipants.length > 0}}"><text class="section-mark"></text>其他报名人员（{{ticketExtraParticipants.length}} 人）</view>
+                <text class="card-desc" wx:if="{{ticketExtraParticipants.length > 0}}">以下人员不调用当前会员档案，请按本雪票要求逐项填写并全部补齐。</text>
+                <view class="kids-person" wx:for="{{ticketExtraParticipants}}" wx:for-index="idx" wx:key="idx">
+                    <view class="row between">
+                        <text class="strong">报名人员 {{idx + 2}}</text>
+                        <text class="kids-remove" data-index="{{idx}}" bindtap="onRemoveTicketParticipant">删除</text>
+                    </view>
+                    <view class="signup-field-row" wx:for="{{item.fields}}" wx:for-item="field" wx:key="key">
+                        <view class="row between">
+                            <text class="form-label">{{field.label}} <text class="form-required">*</text></text>
+                            <text class="signup-field-manual">需补充</text>
+                        </view>
+                        <picker wx:if="{{field.options.length > 0}}" mode="selector" range="{{field.options}}" value="{{field.pickerIndex}}" data-index="{{idx}}" data-key="{{field.key}}" bindchange="onTicketParticipantPick">
+                            <view class="form-picker">{{field.display || field.placeholder}}<text class="muted">›</text></view>
+                        </picker>
+                        <input wx:else class="form-input" value="{{field.value}}" data-index="{{idx}}" data-key="{{field.key}}" bindinput="onTicketParticipantInput" placeholder="{{field.placeholder}}" maxlength="{{field.maxlength}}" />
+                    </view>
+                </view>
+                <button class="btn btn-plain btn-sm kids-add" bindtap="onAddTicketParticipant">＋ 增加报名人员</button>
             </block>
 
             <block wx:else>

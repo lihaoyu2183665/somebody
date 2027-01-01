@@ -91,24 +91,34 @@ async function validateOrderSignupFields(tripId, payload) {
     if (typeof snapshot === 'string') {
         try { snapshot = JSON.parse(snapshot); } catch (e) { snapshot = []; }
     }
-    if (!Array.isArray(snapshot)) return '请补全活动要求的报名信息后提交';
-    const byKey = {};
-    snapshot.forEach(item => {
-        if (item && item.key) {
-            byKey[item.key] = String(item.value === undefined || item.value === null ? '' : item.value).trim();
-        }
-    });
-    const missing = config.filter(item => !byKey[item.key]);
-    if (missing.length) return `请补全：${missing.map(item => item.label).join('、')}`;
+    if (!Array.isArray(snapshot) || !snapshot.length) return '请补全活动要求的报名信息后提交';
+    // 兼容单人扁平快照与多人「每人一个快照」的嵌套结构；每个报名人都必须补齐配置字段。
+    const people = Array.isArray(snapshot[0]) ? snapshot : [snapshot];
     const orderColumnMap = {
         real_name: 'participant_name',
         id_card_no: 'participant_id_card',
         phone: 'participant_phone',
         gender: 'participant_gender',
     };
-    Object.keys(orderColumnMap).forEach(key => {
-        if (byKey[key] && !payload[orderColumnMap[key]]) payload[orderColumnMap[key]] = byKey[key];
-    });
+    for (let i = 0; i < people.length; i++) {
+        if (!Array.isArray(people[i])) return '请补全活动要求的报名信息后提交';
+        const byKey = {};
+        people[i].forEach(item => {
+            if (item && item.key) {
+                byKey[item.key] = String(item.value === undefined || item.value === null ? '' : item.value).trim();
+            }
+        });
+        const missing = config.filter(item => !byKey[item.key]);
+        if (missing.length) {
+            const prefix = people.length > 1 ? `报名人员 ${i + 1}：` : '';
+            return `${prefix}请补全：${missing.map(item => item.label).join('、')}`;
+        }
+        if (i === 0) {
+            Object.keys(orderColumnMap).forEach(key => {
+                if (byKey[key] && !payload[orderColumnMap[key]]) payload[orderColumnMap[key]] = byKey[key];
+            });
+        }
+    }
     return null;
 }
 

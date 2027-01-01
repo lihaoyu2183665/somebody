@@ -204,6 +204,7 @@ Page({
         ticketFields: [],
         ticketValues: {},
         ticketAutoMap: {},
+        ticketExtraParticipants: [],
         enrollment: null,
         reportShow: false,
         reportMeta: { table: '', id: 0, name: '', owner: '' },
@@ -290,7 +291,8 @@ Page({
             this.setData({
                 loading: false, gate: access.gate, trip: null, detailImages: [], detailPreviewUrls: [], options: [],
                 orders: [], people: [], myOrders: [], detailPerson: null,
-                canAct: false, isKids: false, isTicket: false, ticketFields: [], ticketAutoMap: {}, guest: access.state === 'guest',
+                canAct: false, isKids: false, isTicket: false, ticketFields: [], ticketAutoMap: {},
+                ticketExtraParticipants: [], guest: access.state === 'guest',
             });
             return;
         }
@@ -424,9 +426,9 @@ Page({
         return { name: '', idCardNo: '', phone: '', genderIndex: -1 };
     },
 
-    // 报名人数：雪票=本人 1 人（一单一人）；儿童活动=孩子数；其余=本人 1 + 额外报名人数。
+    // 报名人数：雪票=本人 1 + 额外报名人员数；儿童活动=孩子数；其余=本人 1 + 额外报名人数。
     signupCount() {
-        if (this.data.isTicket) return 1;
+        if (this.data.isTicket) return 1 + (this.data.ticketExtraParticipants || []).length;
         if (this.data.isKids) return (this.data.participants || []).length;
         return 1 + (this.data.extraParticipants || []).length;
     },
@@ -479,6 +481,61 @@ Page({
             ? Object.assign({}, item, { value, display, pickerIndex: index }) : item);
         const ticketValues = Object.assign({}, this.data.ticketValues, { [key]: value });
         this.setData({ ticketFields: fields, ticketValues });
+    },
+
+    // 雪票增加报名人员：第二人起不调用当前会员档案，按同一套配置字段逐项手填。
+    onAddTicketParticipant() {
+        const fields = profile.buildSignupFieldsFromAuto(this.data.ticketFields, {}, {});
+        const list = (this.data.ticketExtraParticipants || []).concat([{ values: {}, fields }]);
+        if (list.length >= 49) {
+            ui.toast('单次最多增加 49 名报名人员');
+            return;
+        }
+        this.setData({ ticketExtraParticipants: list });
+        this.updateTotal();
+    },
+    onRemoveTicketParticipant(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        const list = (this.data.ticketExtraParticipants || []).filter((row, i) => i !== index);
+        this.setData({ ticketExtraParticipants: list });
+        this.updateTotal();
+    },
+    onTicketParticipantInput(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        const key = event.currentTarget.dataset.key;
+        const value = event.detail.value;
+        const list = (this.data.ticketExtraParticipants || []).map((row, i) => {
+            if (i !== index) return row;
+            const fields = (row.fields || []).map(item => item.key === key
+                ? Object.assign({}, item, { value, display: value }) : item);
+            const values = Object.assign({}, row.values, { [key]: value });
+            return { values, fields };
+        });
+        this.setData({ ticketExtraParticipants: list });
+    },
+    onTicketParticipantPick(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        const key = event.currentTarget.dataset.key;
+        const pickIndex = Number(event.detail.value);
+        const list = (this.data.ticketExtraParticipants || []).map((row, i) => {
+            if (i !== index) return row;
+            const field = (row.fields || []).find(item => item.key === key);
+            if (!field) return row;
+            const display = (field.options || [])[pickIndex] || '';
+            let value = display;
+            if (field.type === 'gender') {
+                const found = profile.GENDERS.find(item => item.label === display);
+                value = found ? found.value : '';
+            } else if (field.type === 'level') {
+                const found = ui.LEVELS.find(item => item.label === display);
+                value = found ? found.value : '';
+            }
+            const fields = (row.fields || []).map(item => item.key === key
+                ? Object.assign({}, item, { value, display, pickerIndex: pickIndex }) : item);
+            const values = Object.assign({}, row.values, { [key]: value });
+            return { values, fields };
+        });
+        this.setData({ ticketExtraParticipants: list });
     },
 
     // ---- 青少年儿童活动：家长为多名儿童报名（一个孩子一条报名人记录）----
@@ -697,9 +754,17 @@ Page({
 
     // 联系人（家长）与报名人（孩子）校验，返回错误文案或空串。
     validateForm() {
-        // 雪票活动：逐项校验管理员配置的信息，档案缺失未补足的阻止报名。
+        // 雪票活动：每位报名人逐项校验管理员配置的信息，档案缺失未补足的阻止报名。
         if (this.data.isTicket) {
-            return profile.validateSignupFields(this.data.ticketFields || []);
+            const invalid = profile.validateSignupFields(this.data.ticketFields || []);
+            if (invalid) return invalid;
+            const extras = this.data.ticketExtraParticipants || [];
+            for (let i = 0; i < extras.length; i++) {
+                const fields = profile.buildSignupFieldsFromAuto(this.data.ticketFields, {}, extras[i].values);
+                const extraInvalid = profile.validateSignupFields(fields);
+                if (extraInvalid) return `报名人员 ${i + 2}：${extraInvalid}`;
+            }
+            return '';
         }
         const realName = this.data.realName.trim();
         const idCardNo = profile.normalizeIdCard(this.data.idCardNo);
@@ -831,22 +896,35 @@ Page({
         let phone = this.data.phone.trim();
         let contact = { name: realName, phone };
         let ticketSnapshot = '';
-        let ticketFields = null;
+        let ticketSnapshots = null;
         if (this.data.isTicket) {
-            // 雪票：档案已有的字段已自动带入，其余按管理员配置逐项手填，全部补齐才允许落库。
-            ticketFields = profile.buildSignupFieldsFromAuto(this.data.ticketFields, this.data.ticketAutoMap || {}, this.data.ticketValues);
-            const ticketInvalid = profile.validateSignupFields(ticketFields);
-            if (ticketInvalid) {
+            // 雪票：第一人档案已有字段自动带入，其余报名人按同一套配置逐项手填，每人一份快照。
+            const firstFields = profile.buildSignupFieldsFromAuto(this.data.ticketFields, this.data.ticketAutoMap || {}, this.data.ticketValues);
+            const firstInvalid = profile.validateSignupFields(firstFields);
+            if (firstInvalid) {
                 this.onCloseRisk();
-                ui.toast(ticketInvalid);
+                ui.toast(firstInvalid);
                 return;
             }
+            const snapshots = [profile.signupFieldSnapshot(firstFields)];
+            const extras = this.data.ticketExtraParticipants || [];
+            for (let i = 0; i < extras.length; i++) {
+                const fields = profile.buildSignupFieldsFromAuto(this.data.ticketFields, {}, extras[i].values);
+                const extraInvalid = profile.validateSignupFields(fields);
+                if (extraInvalid) {
+                    this.onCloseRisk();
+                    ui.toast(`报名人员 ${i + 2}：${extraInvalid}`);
+                    return;
+                }
+                snapshots.push(profile.signupFieldSnapshot(fields));
+            }
+            ticketSnapshots = snapshots;
             const byKey = {};
-            ticketFields.forEach(item => { byKey[item.key] = item; });
+            firstFields.forEach(item => { byKey[item.key] = item; });
             if (byKey.real_name) realName = byKey.real_name.value;
             if (byKey.phone) phone = byKey.phone.value;
             contact = { name: realName, phone };
-            ticketSnapshot = JSON.stringify(profile.signupFieldSnapshot(ticketFields));
+            ticketSnapshot = JSON.stringify(snapshots);
         }
         this.setData({ riskVisible: false, submitting: true });
         // 青少年儿童活动：一名儿童一条订单，名单与导出天然按人逐行；家长作为联系人。
@@ -872,22 +950,26 @@ Page({
             this.load();
             return;
         }
-        // 普通活动：本人 + 额外报名人共用一条订单，整单按人数计费一次付清；雪票按配置字段一单一人。
+        // 普通活动：本人 + 额外报名人共用一条订单，整单按人数计费一次付清；雪票按配置字段每人一份快照。
         let idCardNo = profile.normalizeIdCard(this.data.idCardNo);
         let gender = (profile.GENDERS[this.data.genderIndex] || {}).value || '';
         let signers = this.allSigners();
         if (this.data.isTicket) {
-            const byKey = {};
-            (ticketFields || []).forEach(item => { byKey[item.key] = item; });
-            idCardNo = byKey.id_card_no ? profile.normalizeIdCard(byKey.id_card_no.value) : '';
-            gender = byKey.gender ? byKey.gender.value : '';
-            signers = [{
-                name: realName,
-                idCardNo,
-                phone,
-                gender,
-                fields: JSON.parse(ticketSnapshot),
-            }];
+            signers = (ticketSnapshots || []).map(fields => {
+                const byKey = {};
+                fields.forEach(item => { byKey[item.key] = item; });
+                return {
+                    name: byKey.real_name ? byKey.real_name.value : realName,
+                    idCardNo: byKey.id_card_no ? profile.normalizeIdCard(byKey.id_card_no.value) : '',
+                    phone: byKey.phone ? byKey.phone.value : phone,
+                    gender: byKey.gender ? byKey.gender.value : '',
+                    fields,
+                };
+            });
+            if (signers.length) {
+                idCardNo = signers[0].idCardNo;
+                gender = signers[0].gender;
+            }
         }
         const quantity = signers.length;
 
@@ -931,7 +1013,7 @@ Page({
             if (useWxpay && orderId) await api.wxpayQuery(orderId);
             const paid = await this.waitOrderPaid(orderId);
             ui.success(paid ? `支付成功，${quantity} 人报名生效` : '已发起支付，到账状态请稍后在报名列表中查看');
-            this.setData({ note: '', riskAgreed: false, extraParticipants: [] });
+            this.setData({ note: '', riskAgreed: false, extraParticipants: [], ticketExtraParticipants: [] });
             this.load();
             return;
         }

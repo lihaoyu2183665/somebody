@@ -138,6 +138,8 @@ function decorateOrder(row, trip, member) {
         participants: parseParticipants(source),
         signupFieldsJson: source.signup_fields_json || '',
         signupFieldsText: profile.formatSignupFields(source.signup_fields_json),
+        signupFieldsByPerson: profile.parseSignupFieldGroups(source.signup_fields_json)
+            .map((group, index) => profile.formatSignupFieldPerson(source.signup_fields_json, index)),
     };
 }
 
@@ -201,7 +203,7 @@ function orderSheet(rows, emptyText) {
                 p.phone || row.phone, row.nickname, row.roleText, row.level,
                 row.orderStatusText, row.paymentStatusText, row.paymentChannelText,
                 row.outTradeNo, row.paymentNote, row.note, row.createdText,
-                row.signupFieldsText || '',
+                (row.signupFieldsByPerson && row.signupFieldsByPerson[i]) || row.signupFieldsText || '',
             ]);
         });
     });

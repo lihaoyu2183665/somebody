@@ -3005,6 +3005,20 @@ assert.deepStrictEqual(
             && snapshot.find(field => field.key === 'real_name').value === '张三'
             && snapshot.find(field => field.key === 'car_plate').value === '渝AA11887',
             '雪票报名提交：档案带入值不丢失，补齐自定义项后可正常提交并留档');
+        // 雪票增加报名人员：每人一份快照，名单与导出可读并逐人对应。
+        const extraFields = profile.buildSignupFieldsFromAuto(configWithPlate, {}, {
+            real_name: '王五', id_card_no: '11010519491231002X', phone: '13900139000', gender: 'female', car_plate: '京A00001',
+        });
+        const multiSnapshot = JSON.stringify([snapshot, profile.signupFieldSnapshot(extraFields)]);
+        const groups = profile.parseSignupFieldGroups(multiSnapshot);
+        check(groups.length === 2
+            && profile.validateSignupFields(groups[0]) === ''
+            && profile.validateSignupFields(groups[1]) === ''
+            && profile.formatSignupFields(multiSnapshot).indexOf('报名人1：') >= 0
+            && profile.formatSignupFields(multiSnapshot).indexOf('报名人2：车牌号：京A00001') >= 0
+            && profile.formatSignupFieldPerson(multiSnapshot, 1).indexOf('车牌号：京A00001') >= 0
+            && profile.formatSignupFieldPerson(multiSnapshot, 0).indexOf('车牌号：渝AA11887') >= 0,
+            '雪票多人报名：每人独立快照、逐人校验，名单与导出按报名人对应展示');
     }
     const ticketEditLogicNow = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.js'), 'utf8');
     const ticketEditViewNow = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.wxml'), 'utf8');
@@ -3066,6 +3080,66 @@ assert.deepStrictEqual(
             tripsApi.list = savedList;
             tripsApi.signedUrlsWithThumb = savedSigned;
         }
+    }
+
+    // 雪票报名页：支持增加报名人员，按配置逐人补齐，人数与金额随人数增长。
+    {
+        const detailJs = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.js'), 'utf8');
+        const detailView = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.wxml'), 'utf8');
+        check(detailJs.indexOf('onAddTicketParticipant()') >= 0
+            && detailJs.indexOf('onRemoveTicketParticipant(event)') >= 0
+            && detailJs.indexOf('onTicketParticipantInput(event)') >= 0
+            && detailJs.indexOf('onTicketParticipantPick(event)') >= 0
+            && detailJs.indexOf("if (this.data.isTicket) return 1 + (this.data.ticketExtraParticipants || []).length;") >= 0
+            && detailJs.indexOf('ticketSnapshot = JSON.stringify(snapshots);') >= 0
+            && detailView.indexOf('bindtap="onAddTicketParticipant"') >= 0
+            && detailView.indexOf('wx:for="{{item.fields}}"') >= 0
+            && detailView.indexOf('bindinput="onTicketParticipantInput"') >= 0,
+            '雪票报名页：增加报名人员入口、逐人字段渲染与每人快照落库');
+        const detailConfigs = [];
+        const appPageForDetail = global.Page;
+        global.Page = cfg => detailConfigs.push(cfg);
+        require('../pages/trip-detail/trip-detail');
+        global.Page = appPageForDetail;
+        const detailConfig = detailConfigs[0];
+        const cfgWithPlate = ticketConfig.slice(0, 4).concat([{ key: 'car_plate', label: '车牌号' }]);
+        const autoMap = profile.signupFieldAutoMap(cfgWithPlate, fullMember);
+        const pageObj = {
+            data: {
+                isTicket: true,
+                ticketFields: profile.buildSignupFieldsFromAuto(cfgWithPlate, autoMap, { car_plate: '渝AA11887' }),
+                ticketAutoMap: autoMap,
+                ticketValues: { car_plate: '渝AA11887' },
+                ticketExtraParticipants: [],
+                options: [{ id: 1, price: 100 }],
+                selectedId: 1,
+            },
+            setData(patch) { Object.assign(this.data, patch); },
+            updateTotal() { this.setData({ totalText: '100.00', quantity: this.signupCount() }); },
+        };
+        ['signupCount', 'onAddTicketParticipant', 'onRemoveTicketParticipant', 'onTicketParticipantInput', 'onTicketParticipantPick', 'validateForm'].forEach(name => {
+            pageObj[name] = function () { return detailConfig[name].apply(pageObj, arguments); };
+        });
+        check(pageObj.signupCount() === 1 && pageObj.validateForm() === '',
+            '雪票默认 1 人且本人档案带入+车牌号补齐后可直接报名');
+        pageObj.onAddTicketParticipant();
+        check(pageObj.signupCount() === 2
+            && pageObj.validateForm().indexOf('报名人员 2：请补全：姓名、身份证号、手机号、性别、车牌号') >= 0,
+            '雪票增加报名人员：人数变 2，第二人须按配置逐项补齐');
+        const extraValues = {
+            real_name: '王五', id_card_no: '11010519491231002X', phone: '13900139000', gender: 'female', car_plate: '京A00001',
+        };
+        Object.keys(extraValues).forEach(key => {
+            pageObj.onTicketParticipantInput({
+                currentTarget: { dataset: { index: 0, key } },
+                detail: { value: extraValues[key] },
+            });
+        });
+        check(pageObj.validateForm() === '',
+            '雪票增加报名人员：第二人补齐全部配置字段后可正常报名');
+        pageObj.onRemoveTicketParticipant({ currentTarget: { dataset: { index: 0 } } });
+        check(pageObj.signupCount() === 1 && pageObj.validateForm() === '',
+            '雪票删除额外报名人员：人数恢复 1 且不影响本人已带入资料');
     }
 
     global.Page = savedPage;
