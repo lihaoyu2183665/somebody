@@ -6,7 +6,7 @@
         <view class="hero-photo-mask"></view>
         <text class="hero-kicker">CLUB ACTIVITY · 一起出发</text>
         <text class="hero-title">{{categoryLabel}}</text>
-        <text class="hero-sub">俱乐部参团、户外探索、青少年儿童活动，多档价格可选</text>
+        <text class="hero-sub">俱乐部参团、户外探索、青少年儿童、雪票，多档价格可选</text>
     </view>
 
     <view wx:if="{{loading}}" class="state">正在加载云端数据…</view>

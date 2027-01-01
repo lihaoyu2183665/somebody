@@ -5,7 +5,7 @@ const payment = require('../../utils/payment');
 const avatarUtil = require('../../utils/avatar');
 const ACTIVITY_CATEGORIES = ui.ACTIVITY_CATEGORIES;
 
-// 活动列表：由 trips 页三个图片入口进入，按入口分类只显示对应活动，标题显示实际入口分类。
+// 活动列表：由 trips 页四个图片入口进入，按入口分类只显示对应活动，标题显示实际入口分类。
 // 访客可浏览概览，报名 / 发布 / 收款仍限正式会员与管理员。
 Page({
     data: {
@@ -23,7 +23,7 @@ Page({
         actHint: '',
     },
 
-    // 入口分类：俱乐部参团 / 户外 / 青少年儿童；标题与列表都按该分类显示。
+    // 入口分类：俱乐部参团 / 户外 / 青少年儿童 / 雪票；标题与列表都按该分类显示。
     onLoad(options) {
         const value = (options && options.category) || '';
         const found = ACTIVITY_CATEGORIES.find(item => item.value === value);

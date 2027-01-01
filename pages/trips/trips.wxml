@@ -6,7 +6,7 @@
         <view class="hero-photo-mask"></view>
         <text class="hero-kicker">CLUB ACTIVITY · 一起出发</text>
         <text class="hero-title">活动</text>
-        <text class="hero-sub">俱乐部参团、户外探索、青少年儿童活动，多档价格可选</text>
+        <text class="hero-sub">俱乐部参团、户外探索、青少年儿童、雪票，多档价格可选</text>
     </view>
 
     <view class="act-entries">
@@ -20,7 +20,7 @@
         </view>
     </view>
 
-    <!-- 分模块置顶活动：俱乐部参团 / 户外 / 青少年儿童各一条，点击直达活动详情。 -->
+    <!-- 分模块置顶活动：俱乐部参团 / 户外 / 青少年儿童 / 雪票各一条，点击直达活动详情。 -->
     <view class="pinned-section">
         <view class="pinned-list">
             <view class="pinned-item {{item.id ? 'pinned-item-on' : ''}}"

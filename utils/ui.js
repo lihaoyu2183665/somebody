@@ -6,6 +6,7 @@ const ACTIVITY_CATEGORIES = [
     { value: 'club', label: '俱乐部参团', image: 'https://www.xueliski.top/assets/act-club.jpg' },
     { value: 'outdoor', label: '户外', image: 'https://www.xueliski.top/assets/act-outdoor.jpg' },
     { value: 'kids', label: '青少年儿童', image: 'https://www.xueliski.top/assets/act-kids.jpg' },
+    { value: 'ticket', label: '雪票', image: 'https://www.xueliski.top/assets/act-ticket.jpg' },
 ];
 const LEVELS = [
     { value: 'beginner', label: '初级 · 初上雪道' },

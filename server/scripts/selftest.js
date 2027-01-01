@@ -324,14 +324,17 @@ check(adminHtml.indexOf('id="navActivities"') >= 0
     && adminHtml.indexOf('data-category="club"') >= 0
     && adminHtml.indexOf('data-category="outdoor"') >= 0
     && adminHtml.indexOf('data-category="kids"') >= 0
+    && adminHtml.indexOf('data-category="ticket"') >= 0
     && adminJs.indexOf('btn.dataset.category !== undefined') >= 0
     && adminJs.indexOf('function setActiveSubCategory') >= 0
     && adminJs.indexOf("(r.category || 'club') === TRIP_CATEGORY_FILTER") >= 0
     && adminJs.indexOf('categoryBar') < 0
-    && adminJs.indexOf("TRIP_CATEGORY_TITLES = { all: '全部活动', club: '俱乐部参团', outdoor: '户外', kids: '青少年儿童' }") >= 0
+    && adminJs.indexOf("TRIP_CATEGORY_TITLES = { all: '全部活动', club: '俱乐部参团', outdoor: '户外', kids: '青少年儿童', ticket: '雪票' }") >= 0
+    && adminJs.indexOf("TRIP_CATEGORY_LABELS = { club: '俱乐部参团', outdoor: '户外', kids: '青少年儿童', ticket: '雪票' }") >= 0
     && adminJs.indexOf("table === 'trip_activities'") >= 0
     && adminJs.indexOf('TRIP_CATEGORY_TITLES[TRIP_CATEGORY_FILTER]') >= 0
     && (adminJs.match(/function setTripCategory/g) || []).length === 0
+    && read('../deploy-cloud/public/admin/index.html').indexOf('data-category="ticket"') >= 0
     && read('../deploy-cloud/public/admin/index.html').indexOf('id="navActivitySubs"') >= 0
     && read('../deploy-cloud/public/admin/app.js').indexOf('TRIP_CATEGORY_TITLES[TRIP_CATEGORY_FILTER]') >= 0
     && read('../deploy-cloud/public/admin/app.js').indexOf('function setTripCategory') < 0,

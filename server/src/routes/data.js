@@ -58,7 +58,7 @@ function validateReturnTime(table, payload, existing) {
     return norm(back) < norm(depart) ? '返程时间不能早于出发时间' : null;
 }
 
-// 活动分类置顶：每个分类（俱乐部参团 / 户外 / 青少年儿童）最多只允许一个置顶活动。
+// 活动分类置顶：每个分类（俱乐部参团 / 户外 / 青少年儿童 / 雪票）最多只允许一个置顶活动。
 // 老数据 category 为空时归入 club，查询范围需一并覆盖，避免同一分类出现两个置顶。
 function normalizePinned(value) {
     return value === 1 || value === true || value === '1' || value === 'true' ? 1 : 0;

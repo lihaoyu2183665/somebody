@@ -2166,8 +2166,9 @@ assert.deepStrictEqual(
         'kids signup form renders multiple child entries in detail page');
     const uiSource = fs.readFileSync(path.join(root, 'utils/ui.js'), 'utf8');
     check(uiSource.indexOf('ACTIVITY_CATEGORIES') >= 0 && uiSource.indexOf("value: 'club'") >= 0
-        && uiSource.indexOf("value: 'outdoor'") >= 0 && uiSource.indexOf("value: 'kids'") >= 0,
-        'activity categories defined: club / outdoor / kids');
+        && uiSource.indexOf("value: 'outdoor'") >= 0 && uiSource.indexOf("value: 'kids'") >= 0
+        && uiSource.indexOf("value: 'ticket', label: '雪票'") >= 0,
+        'activity categories defined: club / outdoor / kids / ticket');
     const projectConfig = JSON.parse(fs.readFileSync(path.join(root, 'project.config.json'), 'utf8'));
     const ignoredFolders = ((projectConfig.packOptions && projectConfig.packOptions.ignore) || [])
         .filter(item => item && item.type === 'folder').map(item => item.value);
@@ -2181,7 +2182,7 @@ assert.deepStrictEqual(
     });
     check(assetsBytes < 200 * 1024, 'packed image assets total under 200KB');
     const uiSourceForCdn = fs.readFileSync(path.join(root, 'utils/ui.js'), 'utf8');
-    ['act-club.jpg', 'act-outdoor.jpg', 'act-kids.jpg'].forEach(icon => {
+    ['act-club.jpg', 'act-outdoor.jpg', 'act-kids.jpg', 'act-ticket.jpg'].forEach(icon => {
         const ip = path.join(root, 'assets/cdn', icon);
         check(fs.existsSync(ip) && uiSourceForCdn.indexOf('https://www.xueliski.top/assets/' + icon) >= 0,
             icon + ' served from CDN with local backup');
@@ -2848,7 +2849,7 @@ assert.deepStrictEqual(
         && pinnedTripsView.indexOf('class="pinned-section"') >= 0
         && pinnedTripsView.indexOf('wx:for="{{pinnedRows}}"') >= 0
         && pinnedTripsView.indexOf('bindtap="onPinnedGo"') >= 0,
-        '活动入口页：分模块置顶区块逐条展示三个分类的置顶活动并可直达详情');
+        '活动入口页：分模块置顶区块逐条展示四个分类的置顶活动并可直达详情');
 
     // 教练价格单位统一为「小时」：列表、详情、编辑表单与校验提示口径一致。
     const coachListPriceTpl = fs.readFileSync(path.join(root, 'pages/coaches/coaches.wxml'), 'utf8');

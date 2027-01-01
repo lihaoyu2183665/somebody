@@ -3,7 +3,7 @@ const guard = require('../../utils/guard');
 const api = require('../../utils/api');
 const ACTIVITY_CATEGORIES = ui.ACTIVITY_CATEGORIES;
 
-// 活动入口页：三个图片按钮分类，点击跳转到 activity-list 查看该分类活动。
+// 活动入口页：俱乐部参团 / 户外 / 青少年儿童 / 雪票四个图片按钮分类，点击跳转到 activity-list 查看该分类活动。
 // 分类入口下方滚动播报最近报名动态（昵称打码、公开可读），每条 GO 直达对应活动详情。
 Page({
     data: {
@@ -25,7 +25,7 @@ Page({
         this.loadPinned();
     },
 
-    // 每个活动分模块（俱乐部参团 / 户外 / 青少年儿童）最多一个置顶活动，分区展示在分类入口下方。
+    // 每个活动分模块（俱乐部参团 / 户外 / 青少年儿童 / 雪票）最多一个置顶活动，分区展示在分类入口下方。
     async loadPinned() {
         const buildRows = pinnedByCategory => ACTIVITY_CATEGORIES.map(item => {
             const pinned = pinnedByCategory[item.value] || null;

@@ -18,12 +18,12 @@ let EDIT_ID = null;
 let IS_SUPER_ADMIN = false;
 // 雪道图上传：选择的文件先暂存，点「上传图片」按钮后才真正上传。
 let SKI_PENDING_FILES = [];
-// 活动管理分类筛选：与小程序「俱乐部参团 / 户外 / 青少年儿童」三分类保持一致。
+// 活动管理分类筛选：与小程序「俱乐部参团 / 户外 / 青少年儿童 / 雪票」四分类保持一致。
 // all 表示不按分类过滤；老数据无 category 字段时归入 club。
 let TRIP_CATEGORY_FILTER = 'all';
-const TRIP_CATEGORY_LABELS = { club: '俱乐部参团', outdoor: '户外', kids: '青少年儿童' };
+const TRIP_CATEGORY_LABELS = { club: '俱乐部参团', outdoor: '户外', kids: '青少年儿童', ticket: '雪票' };
 // 二级菜单名称，同时作为活动管理内容区标题，与左侧菜单保持一致。
-const TRIP_CATEGORY_TITLES = { all: '全部活动', club: '俱乐部参团', outdoor: '户外', kids: '青少年儿童' };
+const TRIP_CATEGORY_TITLES = { all: '全部活动', club: '俱乐部参团', outdoor: '户外', kids: '青少年儿童', ticket: '雪票' };
 
 const $ = id => document.getElementById(id);
 
