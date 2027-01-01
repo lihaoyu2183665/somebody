@@ -25,30 +25,61 @@ Page({
         this.loadPinned();
     },
 
-    // 每个活动分模块（俱乐部参团 / 户外 / 青少年儿童 / 雪票）最多一个置顶活动，分区展示在分类入口下方。
+    // 分模块活动总览：俱乐部参团 / 户外 / 青少年儿童 / 雪票各分类展示全部已审核活动（含已结束），
+    // 每个分类置顶活动排最前；封面取详情第一张图并按路径映射签名链接，点击直达活动详情。
     async loadPinned() {
-        const buildRows = pinnedByCategory => ACTIVITY_CATEGORIES.map(item => {
-            const pinned = pinnedByCategory[item.value] || null;
-            return {
-                value: item.value,
-                label: item.label,
-                id: pinned ? pinned.id : 0,
-                title: pinned ? pinned.title : '',
-                meta: pinned ? [pinned.depart_time, pinned.resort].filter(Boolean).join(' · ') : '',
-            };
-        });
+        const buildGroups = () => ACTIVITY_CATEGORIES.map(item => ({
+            value: item.value,
+            label: item.label,
+            activities: [],
+        }));
         try {
-            const result = await api.list('trip_activities', { limit: 100 });
+            const result = await api.list('trip_activities', { limit: 500 });
             if (result && result.error) return;
             const rows = guard.approvedOnly((result && result.data) || []);
-            const pinnedByCategory = {};
-            rows.filter(row => Number(row.pinned) === 1).forEach(row => {
+            const byCategory = {};
+            const coverPaths = [];
+            ACTIVITY_CATEGORIES.forEach(item => { byCategory[item.value] = []; });
+            rows.forEach(row => {
                 const key = row.category || 'club';
-                if (!pinnedByCategory[key]) pinnedByCategory[key] = row;
+                if (!byCategory[key]) return;
+                const coverPath = ui.parseImages(row.detail_images)[0] || '';
+                if (coverPath) coverPaths.push(coverPath);
+                byCategory[key].push({ row, coverPath });
             });
-            this.setData({ pinnedRows: buildRows(pinnedByCategory) });
+            // 按图片路径查表，禁止在异步回调里用自增游标取签名链接（避免封面串位）。
+            const coverSigned = await api.signedUrlsWithThumb(coverPaths);
+            const coverMap = ui.mapSignedUrls(coverPaths, coverSigned);
+            const groups = ACTIVITY_CATEGORIES.map(item => ({
+                value: item.value,
+                label: item.label,
+                activities: (byCategory[item.value] || [])
+                    .sort((a, b) => {
+                        const pa = Number(a.row.pinned) === 1 ? 1 : 0;
+                        const pb = Number(b.row.pinned) === 1 ? 1 : 0;
+                        if (pa !== pb) return pb - pa;
+                        return String(b.row.created_at || '').localeCompare(String(a.row.created_at || ''));
+                    })
+                    .map(entry => {
+                        const row = entry.row;
+                        const cover = entry.coverPath ? coverMap[entry.coverPath] : null;
+                        const ended = ui.isSignupClosed(row.deadline) || row.status === 'closed';
+                        return {
+                            id: row.id,
+                            title: row.title,
+                            meta: [row.depart_time, row.resort].filter(Boolean).join(' · ')
+                                || (row.deadline ? `截止 ${String(row.deadline).slice(0, 10)}` : ''),
+                            coverUrl: cover ? (cover.thumb || cover.hd || cover.url) : '',
+                            coverPreviewUrl: cover ? (cover.hd || cover.url) : '',
+                            isPinned: Number(row.pinned) === 1,
+                            ended,
+                            statusText: ended ? '已结束' : ui.statusLabel(row.status),
+                        };
+                    }),
+            }));
+            this.setData({ pinnedRows: groups });
         } catch (e) {
-            this.setData({ pinnedRows: buildRows({}) });
+            this.setData({ pinnedRows: buildGroups() });
         }
     },
 

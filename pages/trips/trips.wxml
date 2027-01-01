@@ -20,18 +20,27 @@
         </view>
     </view>
 
-    <!-- 分模块置顶活动：俱乐部参团 / 户外 / 青少年儿童 / 雪票各一条，点击直达活动详情。 -->
+    <!-- 分模块活动总览：每个分类下所有活动（含已结束），置顶优先并展示封面图，点击直达活动详情。 -->
     <view class="pinned-section">
-        <view class="pinned-list">
-            <view class="pinned-item {{item.id ? 'pinned-item-on' : ''}}"
-                  wx:for="{{pinnedRows}}" wx:key="value"
-                  data-id="{{item.id}}" bindtap="onPinnedGo">
-                <view class="pinned-cat">{{item.label}}</view>
-                <view class="pinned-body">
-                    <text class="pinned-title {{item.id ? '' : 'pinned-title-empty'}}">{{item.id ? item.title : '暂未设置置顶活动'}}</text>
-                    <text class="pinned-meta" wx:if="{{item.meta}}">{{item.meta}}</text>
+        <view class="pinned-group" wx:for="{{pinnedRows}}" wx:key="value" wx:for-item="group">
+            <view class="pinned-group-head">
+                <view class="pinned-cat">{{group.label}}</view>
+                <text class="pinned-group-count">{{group.activities.length}} 个活动</text>
+            </view>
+            <view class="pinned-list">
+                <view class="pinned-item"
+                      wx:for="{{group.activities}}" wx:key="id" wx:for-item="item"
+                      data-id="{{item.id}}" bindtap="onPinnedGo">
+                    <image class="pinned-cover" wx:if="{{item.coverUrl}}" src="{{item.coverUrl}}" mode="aspectFill" />
+                    <view class="pinned-body">
+                        <text class="pinned-title {{item.ended ? 'pinned-title-ended' : ''}}">{{item.title}}</text>
+                        <text class="pinned-meta" wx:if="{{item.meta}}">{{item.meta}}</text>
+                    </view>
+                    <text class="pinned-tag" wx:if="{{item.ended}}">已结束</text>
+                    <text class="pinned-tag pinned-tag-pin" wx:elif="{{item.isPinned}}">置顶</text>
+                    <text class="pinned-arrow">查看 ›</text>
                 </view>
-                <text class="pinned-arrow" wx:if="{{item.id}}">查看 ›</text>
+                <view class="pinned-empty" wx:if="{{group.activities.length === 0}}">暂无活动</view>
             </view>
         </view>
     </view>

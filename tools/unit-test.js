@@ -1319,7 +1319,7 @@ assert.deepStrictEqual(
         && tripsUpJs.indexOf('Number(row.pinned) === 1') >= 0
         && tripsUpView.indexOf('class="upcoming"') < 0
         && tripsUpView.indexOf('正在发生') < 0,
-        'trips page no longer renders the upcoming activities section, only per-category pinned highlights');
+        'trips page no longer renders the upcoming activities section, only per-category activity overview');
     check(themeStyle.indexOf('.upcoming-card') >= 0
         && themeStyle.indexOf('.upcoming-cover') >= 0
         && themeStyle.indexOf('.section-head') >= 0,
@@ -2844,12 +2844,17 @@ assert.deepStrictEqual(
         '活动分类列表：置顶排最前并显示置顶角标，管理员可设置/取消置顶');
     check(pinnedTripsJs.indexOf('async loadPinned()') >= 0
         && pinnedTripsJs.indexOf('Number(row.pinned) === 1') >= 0
-        && pinnedTripsJs.indexOf('pinnedRows: buildRows(pinnedByCategory)') >= 0
+        && pinnedTripsJs.indexOf('pinnedRows: groups') >= 0
+        && pinnedTripsJs.indexOf('api.signedUrlsWithThumb(coverPaths)') >= 0
+        && pinnedTripsJs.indexOf('ui.mapSignedUrls(coverPaths, coverSigned)') >= 0
+        && pinnedTripsJs.indexOf('ui.isSignupClosed(row.deadline)') >= 0
         && pinnedTripsJs.indexOf('onPinnedGo(event)') >= 0
         && pinnedTripsView.indexOf('class="pinned-section"') >= 0
         && pinnedTripsView.indexOf('wx:for="{{pinnedRows}}"') >= 0
+        && pinnedTripsView.indexOf('wx:for="{{group.activities}}"') >= 0
+        && pinnedTripsView.indexOf('class="pinned-cover"') >= 0
         && pinnedTripsView.indexOf('bindtap="onPinnedGo"') >= 0,
-        '活动入口页：分模块置顶区块逐条展示四个分类的置顶活动并可直达详情');
+        '活动入口页：分模块展示全部活动（含已结束）、置顶优先、显示封面图并可直达详情');
 
     // 教练价格单位统一为「小时」：列表、详情、编辑表单与校验提示口径一致。
     const coachListPriceTpl = fs.readFileSync(path.join(root, 'pages/coaches/coaches.wxml'), 'utf8');
@@ -3024,6 +3029,44 @@ assert.deepStrictEqual(
         && ticketDetailLogicNow.indexOf('patch.ticketAutoMap = autoMap') >= 0
         && ticketDetailLogicNow.indexOf('this.setData({ ticketAutoMap: autoMap, ticketFields: fields })') >= 0,
         '雪票报名信息：管理员可增删配置、报名按档案自动调用/手填补足、订单与名单导出留档');
+
+    // 运行时验证入口页分模块活动总览：含已结束活动、置顶优先、封面按路径签名、待审核不泄露。
+    {
+        const tripsApi = require('../utils/api');
+        const savedList = tripsApi.list;
+        const savedSigned = tripsApi.signedUrlsWithThumb;
+        const appPage = global.Page;
+        const tripsConfigs = [];
+        global.Page = cfg => tripsConfigs.push(cfg);
+        require('../pages/trips/trips');
+        global.Page = appPage;
+        tripsApi.list = async () => ({ data: [
+            { id: 1, title: '活动A-已结束', category: 'club', status: 'open', deadline: '2020-01-01', resort: '南山', detail_images: JSON.stringify(['img/a.jpg']), review_status: 'approved', created_at: '2020-01-01 10:00' },
+            { id: 2, title: '活动B-置顶', category: 'club', status: 'open', deadline: '2099-01-01', pinned: 1, resort: '太舞', detail_images: JSON.stringify(['img/b.jpg']), review_status: 'approved', created_at: '2021-01-01 10:00' },
+            { id: 3, title: '雪票C', category: 'ticket', status: 'open', deadline: '2099-01-01', resort: '烟台南山', detail_images: JSON.stringify(['img/c.jpg']), review_status: 'approved' },
+            { id: 4, title: '待审核', category: 'club', status: 'open', review_status: 'pending' },
+        ] });
+        tripsApi.signedUrlsWithThumb = async paths => paths.map(path => ({
+            url: `https://cdn/${path}`, thumb: `https://cdn/thumb/${path}`, hd: `https://cdn/hd/${path}`,
+        }));
+        const tripsPage = { data: {}, setData(patch) { Object.assign(this.data, patch); } };
+        try {
+            await tripsConfigs[0].loadPinned.call(tripsPage);
+            const groups = tripsPage.data.pinnedRows;
+            const club = groups.find(group => group.value === 'club').activities;
+            const ticket = groups.find(group => group.value === 'ticket').activities;
+            check(groups.length === 4
+                && club.length === 2 && club[0].id === 2 && club[0].isPinned
+                && club[1].id === 1 && club[1].ended && club[1].statusText === '已结束'
+                && club[0].coverUrl === 'https://cdn/thumb/img/b.jpg'
+                && ticket.length === 1 && ticket[0].title === '雪票C'
+                && groups.find(group => group.value === 'outdoor').activities.length === 0,
+                '入口页分模块总览：含已结束活动、置顶优先、封面按路径签名、待审核不泄露');
+        } finally {
+            tripsApi.list = savedList;
+            tripsApi.signedUrlsWithThumb = savedSigned;
+        }
+    }
 
     global.Page = savedPage;
     global.App = savedApp;
