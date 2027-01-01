@@ -38,7 +38,8 @@
     </view>
 
     <view class="form-card">
-        <text class="form-title">时间 · 地点 · 出行</text>
+        <text class="form-title">{{category === 'ticket' ? '名额与截止' : '时间 · 地点 · 出行'}}</text>
+        <block wx:if="{{category !== 'ticket'}}">
         <view class="form-line">
             <view class="form-item">
                 <text class="form-label">出发日期 <text class="form-required">*</text></text>
@@ -81,6 +82,7 @@
                 <view class="form-picker">{{transportText}}<text class="muted">›</text></view>
             </picker>
         </view>
+        </block>
         <view class="form-line">
             <view class="form-item">
                 <text class="form-label">总名额</text>

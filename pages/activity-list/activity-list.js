@@ -143,7 +143,9 @@ Page({
     },
 
     onPublish() {
-        guard.requireAdminPublish('/pages/trip-edit/trip-edit');
+        // 从分类列表点新建时预选当前分类（雪票无需时间地点出行字段）。
+        const category = this.data.category;
+        guard.requireAdminPublish('/pages/trip-edit/trip-edit' + (category ? `?category=${category}` : ''));
     },
 
     async onRefresh() {

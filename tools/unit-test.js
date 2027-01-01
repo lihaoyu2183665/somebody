@@ -2916,6 +2916,27 @@ assert.deepStrictEqual(
         && adminDirectMine.indexOf('发布的内容无需审核直接展示') >= 0,
         '管理员免审直发：搭子/装备/教练编辑页按审核状态提示直显，身份说明同步');
 
+    // 雪票分类：新建/编辑隐藏出发返程时间、出发/集合地点与出行方式，仅保留名额与报名截止。
+    const ticketEditJs = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.js'), 'utf8');
+    const ticketEditView = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.wxml'), 'utf8');
+    const ticketDetailView = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.wxml'), 'utf8');
+    const ticketListView = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.wxml'), 'utf8');
+    check(ticketEditView.indexOf("{{category === 'ticket' ? '名额与截止' : '时间 · 地点 · 出行'}}") >= 0
+        && ticketEditView.indexOf("<block wx:if=\"{{category !== 'ticket'}}\">") >= 0
+        && ticketEditJs.indexOf("const isTicket = CATEGORY_VALUES[data.categoryIndex] === 'ticket';") >= 0
+        && ticketEditJs.indexOf('if (!isTicket) {') >= 0
+        && ticketEditJs.indexOf("depart_time: isTicket ? '' :") >= 0
+        && ticketEditJs.indexOf("return_time: isTicket ? '' :") >= 0
+        && ticketEditJs.indexOf("depart_place: isTicket ? '' :") >= 0
+        && ticketEditJs.indexOf("gather_place: isTicket ? '' :") >= 0
+        && ticketEditJs.indexOf("transport: isTicket ? '' :") >= 0
+        && ticketDetailView.indexOf("<block wx:if=\"{{trip.category !== 'ticket'}}\">") >= 0
+        && ticketListView.indexOf("<block wx:if=\"{{item.category !== 'ticket'}}\">") >= 0
+        && fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.js'), 'utf8')
+            .indexOf("guard.requireAdminPublish('/pages/trip-edit/trip-edit' + (category ? `?category=${category}` : ''))") >= 0
+        && ticketEditJs.indexOf('} else if (options.category) {') >= 0,
+        '雪票新建无需时间地点出行：分类预选、表单隐藏并在提交时留空，详情/列表同步不显示');
+
     global.Page = savedPage;
     global.App = savedApp;
     check(fs.readFileSync(path.join(root, 'utils/guard.js'), 'utf8').indexOf('onShare') < 0

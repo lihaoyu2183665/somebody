@@ -23,6 +23,7 @@
                 <text class="chip {{capacityFull ? 'chip-warn' : 'chip-ok'}}" wx:if="{{enrolledText}}">{{enrolledText}}{{capacityFull ? ' · 已满' : ''}}</text>
             </view>
             <view class="divider"></view>
+            <block wx:if="{{trip.category !== 'ticket'}}">
             <view class="info-row">
                 <image class="ico" src="/assets/ico-clock.png" mode="aspectFit" />
                 <text class="info-label">出发时间</text>
@@ -48,6 +49,7 @@
                 <text class="info-label">出行方式</text>
                 <text class="info-value">{{trip.transport}}</text>
             </view>
+            </block>
             <view class="info-row">
                 <image class="ico" src="/assets/ico-calendar.png" mode="aspectFit" />
                 <text class="info-label">报名截止</text>

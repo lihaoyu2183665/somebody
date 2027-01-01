@@ -35,10 +35,11 @@
                 <text class="pin-tag" wx:if="{{item.isPinned}}">★ 置顶</text>
                 <text class="status-tag status-tag--coral" wx:if="{{item.is_official}}">俱乐部官方</text>
                 <text class="status-tag status-tag--muted" wx:else>俱乐部活动</text>
-                <text class="status-tag status-tag--muted">{{item.transport}}</text>
+                <text class="status-tag status-tag--muted" wx:if="{{item.category !== 'ticket'}}">{{item.transport}}</text>
                 <text class="status-tag status-tag--muted">限 {{item.capacity}} 人</text>
             </view>
             <view class="info-grid">
+                <block wx:if="{{item.category !== 'ticket'}}">
                 <view class="info-cell">
                     <text class="info-cell-label">出发</text>
                     <text class="info-cell-value">{{item.depart_time}}</text>
@@ -51,9 +52,14 @@
                     <text class="info-cell-label">集合地点</text>
                     <text class="info-cell-value">{{item.gather_place}}</text>
                 </view>
+                </block>
                 <view class="info-cell">
                     <text class="info-cell-label">目的雪场</text>
                     <text class="info-cell-value">{{item.resortText}}</text>
+                </view>
+                <view class="info-cell" wx:if="{{item.category === 'ticket'}}">
+                    <text class="info-cell-label">报名截止</text>
+                    <text class="info-cell-value">{{item.deadline || '未设置'}}</text>
                 </view>
             </view>
             <view class="card-foot">

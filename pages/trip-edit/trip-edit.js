@@ -56,6 +56,7 @@ Page({
         compressing: false,
         isOfficial: true,
         categoryIndex: 0,
+        category: CATEGORY_VALUES[0],
         categoryLabels: CATEGORY_LABELS,
         categoryText: CATEGORY_LABELS[0],
         options: [newOption()],
@@ -74,6 +75,11 @@ Page({
         if (options.id) {
             this.setData({ id: Number(options.id), isEdit: true });
             this.load(Number(options.id));
+        } else if (options.category) {
+            const index = CATEGORY_VALUES.indexOf(options.category);
+            if (index >= 0) {
+                this.setData({ categoryIndex: index, category: CATEGORY_VALUES[index], categoryText: CATEGORY_LABELS[index] });
+            }
         }
     },
 
@@ -128,6 +134,7 @@ Page({
             resort: row.resort || '',
             isOfficial: !!row.is_official,
             categoryIndex,
+            category: CATEGORY_VALUES[categoryIndex],
             categoryText: CATEGORY_LABELS[categoryIndex],
             statusIndex,
             statusText: STATUSES[statusIndex].label,
@@ -224,7 +231,7 @@ Page({
     },
     onCategoryChange(event) {
         const index = Number(event.detail.value);
-        this.setData({ categoryIndex: index, categoryText: CATEGORY_LABELS[index] });
+        this.setData({ categoryIndex: index, category: CATEGORY_VALUES[index], categoryText: CATEGORY_LABELS[index] });
     },
 
     onAddOption() {
@@ -250,17 +257,21 @@ Page({
             return;
         }
         const data = this.data;
+        // 雪票是电子票售卖，无需出发/返程时间、出发/集合地点与出行方式。
+        const isTicket = CATEGORY_VALUES[data.categoryIndex] === 'ticket';
         if (!data.title.trim()) {
             this.setData({ error: '请填写活动标题' });
             return;
         }
-        if (!data.departPlace.trim() || !data.gatherPlace.trim()) {
-            this.setData({ error: '请填写出发地点与集合地点' });
-            return;
-        }
-        if (ui.isReturnBeforeDepart(data.departDate, data.departTime, data.returnDate, data.returnTime)) {
-            this.setData({ error: '返程时间不能早于出发时间' });
-            return;
+        if (!isTicket) {
+            if (!data.departPlace.trim() || !data.gatherPlace.trim()) {
+                this.setData({ error: '请填写出发地点与集合地点' });
+                return;
+            }
+            if (ui.isReturnBeforeDepart(data.departDate, data.departTime, data.returnDate, data.returnTime)) {
+                this.setData({ error: '返程时间不能早于出发时间' });
+                return;
+            }
         }
         const capacity = Number(data.capacity);
         if (!Number.isFinite(capacity) || capacity < 1) {
@@ -301,11 +312,11 @@ Page({
         const payload = {
             title: data.title.trim(),
             resort: data.resort.trim(),
-            depart_time: ui.joinDateTime(data.departDate, data.departTime),
-            return_time: ui.joinDateTime(data.returnDate, data.returnTime),
-            depart_place: data.departPlace.trim(),
-            gather_place: data.gatherPlace.trim(),
-            transport: ui.TRANSPORTS[data.transportIndex],
+            depart_time: isTicket ? '' : ui.joinDateTime(data.departDate, data.departTime),
+            return_time: isTicket ? '' : ui.joinDateTime(data.returnDate, data.returnTime),
+            depart_place: isTicket ? '' : data.departPlace.trim(),
+            gather_place: isTicket ? '' : data.gatherPlace.trim(),
+            transport: isTicket ? '' : ui.TRANSPORTS[data.transportIndex],
             fee_note: data.feeNote.trim(),
             itinerary: data.itinerary.trim(),
             detail: data.detail.trim(),
