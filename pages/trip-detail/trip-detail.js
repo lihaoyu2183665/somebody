@@ -203,6 +203,7 @@ Page({
         isTicket: false,
         ticketFields: [],
         ticketValues: {},
+        ticketAutoMap: {},
         enrollment: null,
         reportShow: false,
         reportMeta: { table: '', id: 0, name: '', owner: '' },
@@ -289,7 +290,7 @@ Page({
             this.setData({
                 loading: false, gate: access.gate, trip: null, detailImages: [], detailPreviewUrls: [], options: [],
                 orders: [], people: [], myOrders: [], detailPerson: null,
-                canAct: false, isKids: false, isTicket: false, ticketFields: [], guest: access.state === 'guest',
+                canAct: false, isKids: false, isTicket: false, ticketFields: [], ticketAutoMap: {}, guest: access.state === 'guest',
             });
             return;
         }
@@ -405,7 +406,9 @@ Page({
         if (isTicket) {
             const config = profile.parseSignupFields(raw.signup_fields);
             const fields = config.length ? config : profile.defaultSignupFields();
-            patch.ticketFields = profile.buildSignupFields(fields, access.member, this.data.ticketValues);
+            const autoMap = profile.signupFieldAutoMap(fields, access.member);
+            patch.ticketAutoMap = autoMap;
+            patch.ticketFields = profile.buildSignupFieldsFromAuto(fields, autoMap, this.data.ticketValues);
         } else {
             patch.ticketFields = [];
         }
@@ -572,8 +575,9 @@ Page({
         }
         const values = profile.signupValues(member);
         if (this.data.isTicket) {
-            const fields = profile.buildSignupFields(this.data.ticketFields, member, this.data.ticketValues);
-            this.setData({ ticketFields: fields });
+            const autoMap = profile.signupFieldAutoMap(this.data.ticketFields, member);
+            const fields = profile.buildSignupFieldsFromAuto(this.data.ticketFields, autoMap, this.data.ticketValues);
+            this.setData({ ticketAutoMap: autoMap, ticketFields: fields });
             ui.toast(profile.validateSignupFields(fields) ? '已带入会员档案资料，请补全其余项' : '已带入你的实名资料');
             return;
         }
@@ -830,7 +834,7 @@ Page({
         let ticketFields = null;
         if (this.data.isTicket) {
             // 雪票：档案已有的字段已自动带入，其余按管理员配置逐项手填，全部补齐才允许落库。
-            ticketFields = profile.buildSignupFields(this.data.ticketFields, null, this.data.ticketValues);
+            ticketFields = profile.buildSignupFieldsFromAuto(this.data.ticketFields, this.data.ticketAutoMap || {}, this.data.ticketValues);
             const ticketInvalid = profile.validateSignupFields(ticketFields);
             if (ticketInvalid) {
                 this.onCloseRisk();

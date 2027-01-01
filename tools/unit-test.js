@@ -2986,6 +2986,21 @@ assert.deepStrictEqual(
     check(profile.validateSignupFields(profile.buildSignupFields([{ key: 'phone', label: '手机号' }], {}, { phone: '123' })).indexOf('手机号：') >= 0
         && profile.validateSignupFields(profile.buildSignupFields([{ key: 'id_card_no', label: '身份证号' }], {}, { id_card_no: '110' })).indexOf('身份证号：') >= 0,
         '雪票报名：手填手机号与身份证号格式校验');
+    {
+        // 回归：提交时不能丢失「已从会员资料带入」的档案值，否则会误报请补全姓名/身份证号/手机号/性别。
+        const configWithPlate = ticketConfig.slice(0, 4).concat([{ key: 'car_plate', label: '车牌号' }]);
+        const autoMap = profile.signupFieldAutoMap(configWithPlate, fullMember);
+        const ticketValues = { car_plate: '渝AA11887' };
+        const shown = profile.buildSignupFieldsFromAuto(configWithPlate, autoMap, ticketValues);
+        const submitted = profile.buildSignupFieldsFromAuto(shown, autoMap, ticketValues);
+        const snapshot = JSON.parse(JSON.stringify(profile.signupFieldSnapshot(submitted)));
+        check(profile.validateSignupFields(shown) === ''
+            && profile.validateSignupFields(submitted) === ''
+            && submitted.filter(field => field.fromProfile).length === 4
+            && snapshot.find(field => field.key === 'real_name').value === '张三'
+            && snapshot.find(field => field.key === 'car_plate').value === '渝AA11887',
+            '雪票报名提交：档案带入值不丢失，补齐自定义项后可正常提交并留档');
+    }
     const ticketEditLogicNow = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.js'), 'utf8');
     const ticketEditViewNow = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.wxml'), 'utf8');
     const ticketDetailLogicNow = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.js'), 'utf8');
@@ -3004,7 +3019,10 @@ assert.deepStrictEqual(
         && ticketDetailLogicNow.indexOf('if (ticketSnapshot) order.signup_fields_json = ticketSnapshot;') >= 0
         && rosterNow.indexOf('signupFieldsText: profile.formatSignupFields(source.signup_fields_json)') >= 0
         && rosterNow.indexOf("{ title: '报名补充信息', width: 28 }") >= 0
-        && ticketDetailLogicNow.indexOf("person.line('报名补充信息', order.signupFieldsText)") >= 0,
+        && ticketDetailLogicNow.indexOf("person.line('报名补充信息', order.signupFieldsText)") >= 0
+        && ticketDetailLogicNow.indexOf('profile.buildSignupFieldsFromAuto(this.data.ticketFields, this.data.ticketAutoMap || {}, this.data.ticketValues)') >= 0
+        && ticketDetailLogicNow.indexOf('patch.ticketAutoMap = autoMap') >= 0
+        && ticketDetailLogicNow.indexOf('this.setData({ ticketAutoMap: autoMap, ticketFields: fields })') >= 0,
         '雪票报名信息：管理员可增删配置、报名按档案自动调用/手填补足、订单与名单导出留档');
 
     global.Page = savedPage;

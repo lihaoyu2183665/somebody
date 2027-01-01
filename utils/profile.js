@@ -229,12 +229,23 @@ function signupFieldFromProfile(key, member) {
     return { value, display, fromProfile: true };
 }
 
-// 构建报名页字段列表：有档案值的直接带出，其余用报名人手填值（必须补齐才能提交）。
-function buildSignupFields(configFields, member, inputValues) {
+// 提取配置字段对应的会员档案值映射：只保留本活动配置到的字段，提交时可复用而不必再次传入完整会员档案。
+function signupFieldAutoMap(configFields, member) {
+    const map = {};
+    parseSignupFields(configFields).forEach(item => {
+        const auto = signupFieldFromProfile(item.key, member);
+        if (auto.fromProfile) map[item.key] = { value: auto.value, display: auto.display, fromProfile: true };
+    });
+    return map;
+}
+
+// 按配置字段 + 档案值映射 + 手填值构建报名页面/提交字段列表。
+function buildSignupFieldsFromAuto(configFields, autoMap, inputValues) {
     const inputs = inputValues || {};
+    const autos = autoMap || {};
     return parseSignupFields(configFields).map(item => {
         const preset = presetSignupField(item.key);
-        const auto = signupFieldFromProfile(item.key, member);
+        const auto = autos[item.key] || { value: '', display: '', fromProfile: false };
         const typed = String(inputs[item.key] === undefined || inputs[item.key] === null ? '' : inputs[item.key]).trim();
         const value = auto.fromProfile ? auto.value : (preset && preset.type === 'idcard' ? normalizeIdCard(typed) : typed);
         const display = auto.fromProfile ? auto.display
@@ -257,6 +268,11 @@ function buildSignupFields(configFields, member, inputValues) {
             required: true,
         };
     });
+}
+
+// 构建报名页字段列表：有档案值的直接带出，其余用报名人手填值（必须补齐才能提交）。
+function buildSignupFields(configFields, member, inputValues) {
+    return buildSignupFieldsFromAuto(configFields, signupFieldAutoMap(configFields, member), inputValues);
 }
 
 // 逐项校验配置字段，返回错误文案或空串（空串代表可报名）。
@@ -317,6 +333,8 @@ module.exports = {
     presetSignupField,
     defaultSignupFields,
     signupFieldFromProfile,
+    signupFieldAutoMap,
+    buildSignupFieldsFromAuto,
     buildSignupFields,
     validateSignupFields,
     signupFieldSnapshot,
