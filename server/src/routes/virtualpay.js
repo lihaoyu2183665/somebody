@@ -15,6 +15,7 @@ const { pool, normalizeRow } = require('../db');
 const { requireActive, requireAdmin } = require('../auth');
 const vp = require('../virtual-pay');
 const capacity = require('../capacity');
+const dataRoutes = require('./data');
 
 const router = express.Router();
 const ok = data => ({ data, error: null });
@@ -109,6 +110,9 @@ router.post('/order', requireActive, async (req, res) => {
         // 名额校验：建单即占位，超出总名额直接拒绝，不建单也不拉起支付（防超卖）。
         const cap = await capacity.checkCapacity(tripId, quantity);
         if (!cap.ok) return res.json(fail(cap.reason));
+        // 活动配置的报名信息必须全部补齐（含会员档案缺失需手填的项）。
+        const signupError = await dataRoutes.validateOrderSignupFields(tripId, body);
+        if (signupError) return res.json(fail(signupError));
 
         // 服务端读档位真实单价，杜绝前端篡改金额。
         const [options] = await pool.execute(
@@ -152,8 +156,8 @@ router.post('/order', requireActive, async (req, res) => {
             `INSERT INTO trip_orders
              (owner_id, owner_name, trip_id, option_id, option_name, unit_price, quantity, amount,
               contact_name, contact_phone, participant_name, participant_id_card, participant_phone,
-              participant_gender, participants_json, status, payment_method, payment_status, note, out_trade_no, created_at)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(6))`,
+              participant_gender, participants_json, signup_fields_json, status, payment_method, payment_status, note, out_trade_no, created_at)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(6))`,
             [
                 req.openid, (req.access.member && req.access.member.display_name) || '',
                 tripId, optionId, option.name || '', Number(option.price), quantity, amount,
@@ -164,6 +168,7 @@ router.post('/order', requireActive, async (req, res) => {
                 (first.phone || String(body.contact_phone || '')).slice(0, 64),
                 first.gender ? first.gender.slice(0, 16) : null,
                 participants.length ? JSON.stringify(participants) : null,
+                String(body.signup_fields_json || '').slice(0, 8000) || null,
                 'pending', 'online', 'unpaid',
                 String(body.note || '').slice(0, 2000),
                 outTradeNo,

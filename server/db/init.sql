@@ -240,6 +240,8 @@ CREATE TABLE IF NOT EXISTS trip_activities (
   payment_method VARCHAR(32) NOT NULL DEFAULT 'offline',
   payment_note   TEXT        NULL,
   pinned         TINYINT(1)  NOT NULL DEFAULT 0,
+  -- 雪票等活动自定义「报名人需填写信息」配置：[{key,label}]，命中会员档案的字段报名时自动调用。
+  signup_fields  TEXT        NULL,
   PRIMARY KEY (id),
   KEY idx_trip_review (review_status),
   KEY idx_trip_pinned (category, pinned)
@@ -285,6 +287,8 @@ CREATE TABLE IF NOT EXISTS trip_orders (
   participant_phone   VARCHAR(64)  NULL,
   participant_gender  VARCHAR(16)  NULL,
   participants_json   TEXT         NULL,
+  -- 雪票等活动报名时配置字段的值快照：[{key,label,value,display,fromProfile}]。
+  signup_fields_json  TEXT         NULL,
   -- 退款：会员申请 → 管理员审核通过后服务端调用微信退款接口，钱款原路退回。
   refund_status       VARCHAR(32)  NOT NULL DEFAULT 'none',
   refund_requested_amount DECIMAL(12,2) NULL,

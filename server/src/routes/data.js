@@ -58,6 +58,60 @@ function validateReturnTime(table, payload, existing) {
     return norm(back) < norm(depart) ? '返程时间不能早于出发时间' : null;
 }
 
+// 雪票等活动「报名人需填写信息」配置：仅管理员可写，最多 15 项，key/label 合法去重。
+function normalizeSignupFields(value) {
+    if (value === null || value === undefined || value === '') return '';
+    let list = value;
+    if (typeof value === 'string') {
+        try { list = JSON.parse(value); } catch (e) { return ''; }
+    }
+    if (!Array.isArray(list)) return '';
+    const seen = new Set();
+    const clean = [];
+    for (const item of list) {
+        if (!item || typeof item !== 'object') continue;
+        const key = String(item.key || '').trim();
+        const label = String(item.label || '').trim().slice(0, 30);
+        if (!/^[a-z][a-z0-9_]{0,31}$/.test(key) || !label || seen.has(key)) continue;
+        seen.add(key);
+        clean.push({ key, label });
+        if (clean.length >= 15) break;
+    }
+    return JSON.stringify(clean);
+}
+
+// 下单兜底校验：活动配置的报名字段必须全部有值；顺带把实名四要素回填订单兼容列。
+async function validateOrderSignupFields(tripId, payload) {
+    if (!tripId) return null;
+    const [rows] = await pool.execute('SELECT signup_fields FROM trip_activities WHERE id = ? LIMIT 1', [tripId]);
+    const normalized = normalizeSignupFields(rows[0] && rows[0].signup_fields);
+    if (!normalized || normalized === '[]') return null;
+    const config = JSON.parse(normalized);
+    let snapshot = payload.signup_fields_json;
+    if (typeof snapshot === 'string') {
+        try { snapshot = JSON.parse(snapshot); } catch (e) { snapshot = []; }
+    }
+    if (!Array.isArray(snapshot)) return '请补全活动要求的报名信息后提交';
+    const byKey = {};
+    snapshot.forEach(item => {
+        if (item && item.key) {
+            byKey[item.key] = String(item.value === undefined || item.value === null ? '' : item.value).trim();
+        }
+    });
+    const missing = config.filter(item => !byKey[item.key]);
+    if (missing.length) return `请补全：${missing.map(item => item.label).join('、')}`;
+    const orderColumnMap = {
+        real_name: 'participant_name',
+        id_card_no: 'participant_id_card',
+        phone: 'participant_phone',
+        gender: 'participant_gender',
+    };
+    Object.keys(orderColumnMap).forEach(key => {
+        if (byKey[key] && !payload[orderColumnMap[key]]) payload[orderColumnMap[key]] = byKey[key];
+    });
+    return null;
+}
+
 // 活动分类置顶：每个分类（俱乐部参团 / 户外 / 青少年儿童 / 雪票）最多只允许一个置顶活动。
 // 老数据 category 为空时归入 club，查询范围需一并覆盖，避免同一分类出现两个置顶。
 function normalizePinned(value) {
@@ -329,6 +383,9 @@ router.post('/:table', requireActive, async (req, res) => {
             payload.reviewed_by = null;
         }
 
+        if (table === 'trip_activities' && Object.prototype.hasOwnProperty.call(payload, 'signup_fields')) {
+            payload.signup_fields = req.access.isAdmin ? normalizeSignupFields(payload.signup_fields) : '';
+        }
         await enforcePinnedUnique(table, payload);
         const keys = Object.keys(payload).filter(k => SAFE_COLUMNS.test(k));
         if (keys.length === 0) return res.json(fail('没有可保存的字段'));
@@ -338,6 +395,8 @@ router.post('/:table', requireActive, async (req, res) => {
         if (table === 'trip_orders' && payload.trip_id) {
             const open = await capacity.checkSignupOpen(payload.trip_id);
             if (!open.ok) return res.json(fail(open.reason));
+            const signupError = await validateOrderSignupFields(payload.trip_id, payload);
+            if (signupError) return res.json(fail(signupError));
         }
         const unsafe = await scanTextFields(table, payload, req.openid);
         if (unsafe) return res.json(fail(unsafe));
@@ -386,6 +445,9 @@ router.put('/:table/:id', requireActive, async (req, res) => {
             patch.reviewed_at = null;
             patch.reviewed_by = null;
         }
+        if (table === 'trip_activities' && Object.prototype.hasOwnProperty.call(patch, 'signup_fields')) {
+            patch.signup_fields = req.access.isAdmin ? normalizeSignupFields(patch.signup_fields) : existing.signup_fields;
+        }
         await enforcePinnedUnique(table, patch, existing);
         const keys = Object.keys(patch).filter(k => SAFE_COLUMNS.test(k));
         if (keys.length === 0) return res.json(ok(existing));
@@ -393,6 +455,10 @@ router.put('/:table/:id', requireActive, async (req, res) => {
         keys.forEach(k => { if (DATETIME_COLUMNS.has(k)) patch[k] = toDbDatetime(patch[k]); });
         const timeError = validateReturnTime(table, patch, existing);
         if (timeError) return res.json(fail(timeError));
+        if (table === 'trip_orders' && Object.prototype.hasOwnProperty.call(patch, 'signup_fields_json')) {
+            const signupError = await validateOrderSignupFields(existing.trip_id, patch);
+            if (signupError) return res.json(fail(signupError));
+        }
         const unsafe = await scanTextFields(table, patch, req.openid);
         if (unsafe) return res.json(fail(unsafe));
         const sql = `UPDATE \`${table}\` SET ${keys.map(k => `\`${k}\` = ?`).join(',')} WHERE id = ?`;
@@ -427,3 +493,6 @@ router.delete('/:table/:id', requireActive, async (req, res) => {
 });
 
 module.exports = router;
+// 导出给在线支付下单接口复用同一套报名信息校验与配置规范化。
+module.exports.normalizeSignupFields = normalizeSignupFields;
+module.exports.validateOrderSignupFields = validateOrderSignupFields;

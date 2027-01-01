@@ -1220,5 +1220,26 @@ check(initSqlSrc.indexOf('pinned         TINYINT(1)  NOT NULL DEFAULT 0') >= 0
     && read('scripts/migrate.js').indexOf("'payment_note','pinned'") >= 0,
     '活动分类置顶：表结构与幂等迁移含 pinned，每分类仅一个置顶且列表置顶优先，后台可设置/取消');
 
+// 雪票自定义报名信息：表结构、幂等迁移、配置规范化与三条下单链路的必填兜底。
+const signupMigrateSrc = read('scripts/ensure-trip-signup-fields.js');
+const ticketWxpaySrc = read('src/routes/wxpay.js');
+const ticketVpaySrc = read('src/routes/virtualpay.js');
+check(initSqlSrc.indexOf('signup_fields  TEXT        NULL') >= 0
+    && initSqlSrc.indexOf('signup_fields_json  TEXT         NULL') >= 0
+    && signupMigrateSrc.indexOf("ensureColumn(conn, 'trip_activities', 'signup_fields', 'TEXT NULL')") >= 0
+    && signupMigrateSrc.indexOf("ensureColumn(conn, 'trip_orders', 'signup_fields_json', 'TEXT NULL')") >= 0
+    && returnTimeDataSrc.indexOf('function normalizeSignupFields(value)') >= 0
+    && returnTimeDataSrc.indexOf('async function validateOrderSignupFields(tripId, payload)') >= 0
+    && returnTimeDataSrc.indexOf('payload.signup_fields = req.access.isAdmin ? normalizeSignupFields(payload.signup_fields) :') >= 0
+    && returnTimeDataSrc.indexOf('const signupError = await validateOrderSignupFields(payload.trip_id, payload);') >= 0
+    && returnTimeDataSrc.indexOf('module.exports.validateOrderSignupFields = validateOrderSignupFields;') >= 0
+    && ticketWxpaySrc.indexOf('dataRoutes.validateOrderSignupFields(tripId, body)') >= 0
+    && ticketVpaySrc.indexOf('dataRoutes.validateOrderSignupFields(tripId, body)') >= 0
+    && ticketWxpaySrc.indexOf('signup_fields_json') >= 0
+    && ticketVpaySrc.indexOf('signup_fields_json') >= 0
+    && read('scripts/migrate.js').indexOf("'pinned','signup_fields'") >= 0
+    && read('scripts/migrate.js').indexOf("'signup_fields_json'") >= 0,
+    '雪票报名信息配置：活动表/订单表字段与迁移齐备，配置仅管理员可写，三条下单链路兜底校验必填');
+
 console.log(`\n结果：${pass} PASS, ${failCount} FAIL`);
 process.exit(failCount ? 1 : 0);

@@ -28,6 +28,7 @@ const ORDER_COLUMNS = [
     { title: '付款信息', width: 24 },
     { title: '备注', width: 24 },
     { title: '报名时间', width: 20 },
+    { title: '报名补充信息', width: 28 },
 ];
 
 const CARPOOL_COLUMNS = [
@@ -135,6 +136,8 @@ function decorateOrder(row, trip, member) {
         createdText: timeText(source.created_at) || '未记录',
         isPaid,
         participants: parseParticipants(source),
+        signupFieldsJson: source.signup_fields_json || '',
+        signupFieldsText: profile.formatSignupFields(source.signup_fields_json),
     };
 }
 
@@ -198,6 +201,7 @@ function orderSheet(rows, emptyText) {
                 p.phone || row.phone, row.nickname, row.roleText, row.level,
                 row.orderStatusText, row.paymentStatusText, row.paymentChannelText,
                 row.outTradeNo, row.paymentNote, row.note, row.createdText,
+                row.signupFieldsText || '',
             ]);
         });
     });

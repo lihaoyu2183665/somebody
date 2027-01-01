@@ -177,12 +177,31 @@
         <block wx:if="{{canAct}}">
         <view class="card mt-24" wx:if="{{trip.isOpen}}">
             <text class="section-title"><text class="section-mark"></text>填写报名信息</text>
-            <text class="card-desc">实名资料已自动带入，可直接提交；如需修改，点「调用我的资料」重新带出，或到会员资料页更新。管理员也可以为自己报名，订单会计入本活动名单。</text>
+            <text class="card-desc" wx:if="{{isTicket}}">以下为本雪票要求填写的报名信息：会员档案已有的自动带入，标注「需补充」的项目请手动填写，全部补齐后才能报名成功。</text>
+            <text class="card-desc" wx:else>实名资料已自动带入，可直接提交；如需修改，点「调用我的资料」重新带出，或到会员资料页更新。管理员也可以为自己报名，订单会计入本活动名单。</text>
             <view class="btn-row btn-row-wrap">
                 <button class="btn btn-primary btn-sm" bindtap="onUseProfile">调用我的资料</button>
                 <button class="btn btn-plain btn-sm" bindtap="onEditProfile">完善会员资料</button>
             </view>
-            <text class="form-hint">{{profileHint}}</text>
+            <text class="form-hint" wx:if="{{!isTicket}}">{{profileHint}}</text>
+
+            <!-- 雪票：按管理员配置逐项渲染，档案已有直接调用，没有的需手动补足。 -->
+            <block wx:if="{{isTicket}}">
+                <view class="signup-field-row" wx:for="{{ticketFields}}" wx:key="key">
+                    <view class="row between">
+                        <text class="form-label">{{item.label}} <text class="form-required">*</text></text>
+                        <text class="signup-field-auto" wx:if="{{item.fromProfile}}">已从会员资料带入</text>
+                        <text class="signup-field-manual" wx:else>需补充</text>
+                    </view>
+                    <view class="form-picker" wx:if="{{item.fromProfile}}">{{item.display}}</view>
+                    <picker wx:elif="{{item.options.length > 0}}" mode="selector" range="{{item.options}}" value="{{item.pickerIndex}}" data-key="{{item.key}}" bindchange="onTicketFieldPick">
+                        <view class="form-picker">{{item.display || item.placeholder}}<text class="muted">›</text></view>
+                    </picker>
+                    <input wx:else class="form-input" value="{{item.value}}" data-key="{{item.key}}" bindinput="onTicketFieldInput" placeholder="{{item.placeholder}}" maxlength="{{item.maxlength}}" />
+                </view>
+            </block>
+
+            <block wx:else>
             <!-- 普通活动：报名人数由「本人 + 额外报名人员」决定，金额按人数自动计算。 -->
             <view class="form-item" wx:if="{{!isKids}}">
                 <text class="form-label">报名人数</text>
@@ -268,6 +287,7 @@
                     <view class="form-picker">{{genderLabels[genderIndex]}}<text class="muted">›</text></view>
                 </picker>
             </view>
+            </block>
             <view class="form-item">
                 <text class="form-label">备注</text>
                 <input class="form-input" value="{{note}}" bindinput="onNoteInput" placeholder="房型 / 装备 / 其他需求" />

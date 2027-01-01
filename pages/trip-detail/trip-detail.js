@@ -99,7 +99,7 @@ function orderPerson(order, member) {
             person.line('付款信息', order.paymentNoteText),
             person.line('备注', order.noteText),
             person.line('报名时间', order.createdText),
-        ],
+        ].concat(order.signupFieldsText ? [person.line('报名补充信息', order.signupFieldsText)] : []),
     };
 }
 
@@ -200,6 +200,9 @@ Page({
         guest: false,
         actHint: '',
         isKids: false,
+        isTicket: false,
+        ticketFields: [],
+        ticketValues: {},
         enrollment: null,
         reportShow: false,
         reportMeta: { table: '', id: 0, name: '', owner: '' },
@@ -280,12 +283,13 @@ Page({
         }
         const raw = tripResult.data;
         const isKids = !!raw.category && raw.category === 'kids';
+        const isTicket = !!raw.category && raw.category === 'ticket';
         // 未审核（含访客）访问非 kids 活动：直接渲染注册 / 审核门禁，不下发任何详情。
         if (!access.canView && !isKids) {
             this.setData({
                 loading: false, gate: access.gate, trip: null, detailImages: [], detailPreviewUrls: [], options: [],
                 orders: [], people: [], myOrders: [], detailPerson: null,
-                canAct: false, isKids: false, guest: access.state === 'guest',
+                canAct: false, isKids: false, isTicket: false, ticketFields: [], guest: access.state === 'guest',
             });
             return;
         }
@@ -294,7 +298,7 @@ Page({
         const actHint = guest
             ? '登录并注册会员、经管理员审核通过后即可选择价格类别并提交报名。'
             : '管理员审核通过后即可提交报名，并查看其他版块内容。';
-        this.setData({ gate: null, canAct, isKids, guest, actHint });
+        this.setData({ gate: null, canAct, isKids, isTicket, guest, actHint });
         // 在线支付是否真正可用：活动标记 online 且任一支付通道就绪（优先普通支付）。
         const onlineEnabled = raw.payment_method === 'online' && !!payChannel;
         const degraded = raw.payment_method === 'online' && !payChannel;
@@ -397,6 +401,14 @@ Page({
             patch.profileReady = profile.isComplete(access.member);
             patch.profileHint = profile.completenessText(access.member);
         }
+        // 雪票活动：按管理员配置的字段渲染报名表单，档案已有自动调用，没有的需手填补足。
+        if (isTicket) {
+            const config = profile.parseSignupFields(raw.signup_fields);
+            const fields = config.length ? config : profile.defaultSignupFields();
+            patch.ticketFields = profile.buildSignupFields(fields, access.member, this.data.ticketValues);
+        } else {
+            patch.ticketFields = [];
+        }
         // 青少年儿童活动：报名人（孩子）默认第一条空行，由家长（联系人）逐条填写。
         if (isKids && this.data.participants.length === 0) {
             patch.participants = [this.blankParticipant()];
@@ -409,8 +421,9 @@ Page({
         return { name: '', idCardNo: '', phone: '', genderIndex: -1 };
     },
 
-    // 报名人数：儿童活动=孩子数；其余=本人 1 + 额外报名人数。金额一律按人数算。
+    // 报名人数：雪票=本人 1 人（一单一人）；儿童活动=孩子数；其余=本人 1 + 额外报名人数。
     signupCount() {
+        if (this.data.isTicket) return 1;
         if (this.data.isKids) return (this.data.participants || []).length;
         return 1 + (this.data.extraParticipants || []).length;
     },
@@ -435,6 +448,35 @@ Page({
     onPhoneInput(event) { this.setData({ phone: event.detail.value }); },
     onGenderChange(event) { this.setData({ genderIndex: Number(event.detail.value) }); },
     onNoteInput(event) { this.setData({ note: event.detail.value }); },
+
+    // 雪票报名信息：档案没有的项目由报名人手动输入或选择，必须补齐才能提交。
+    onTicketFieldInput(event) {
+        const key = event.currentTarget.dataset.key;
+        const value = event.detail.value;
+        const fields = (this.data.ticketFields || []).map(item => item.key === key
+            ? Object.assign({}, item, { value, display: value }) : item);
+        const ticketValues = Object.assign({}, this.data.ticketValues, { [key]: value });
+        this.setData({ ticketFields: fields, ticketValues });
+    },
+    onTicketFieldPick(event) {
+        const key = event.currentTarget.dataset.key;
+        const index = Number(event.detail.value);
+        const field = (this.data.ticketFields || []).find(item => item.key === key);
+        if (!field) return;
+        const display = (field.options || [])[index] || '';
+        let value = display;
+        if (field.type === 'gender') {
+            const found = profile.GENDERS.find(item => item.label === display);
+            value = found ? found.value : '';
+        } else if (field.type === 'level') {
+            const found = ui.LEVELS.find(item => item.label === display);
+            value = found ? found.value : '';
+        }
+        const fields = (this.data.ticketFields || []).map(item => item.key === key
+            ? Object.assign({}, item, { value, display, pickerIndex: index }) : item);
+        const ticketValues = Object.assign({}, this.data.ticketValues, { [key]: value });
+        this.setData({ ticketFields: fields, ticketValues });
+    },
 
     // ---- 青少年儿童活动：家长为多名儿童报名（一个孩子一条报名人记录）----
     onParticipantInput(event) {
@@ -529,6 +571,12 @@ Page({
             return;
         }
         const values = profile.signupValues(member);
+        if (this.data.isTicket) {
+            const fields = profile.buildSignupFields(this.data.ticketFields, member, this.data.ticketValues);
+            this.setData({ ticketFields: fields });
+            ui.toast(profile.validateSignupFields(fields) ? '已带入会员档案资料，请补全其余项' : '已带入你的实名资料');
+            return;
+        }
         this.setData({
             realName: values.realName,
             idCardNo: values.idCardNo,
@@ -645,6 +693,10 @@ Page({
 
     // 联系人（家长）与报名人（孩子）校验，返回错误文案或空串。
     validateForm() {
+        // 雪票活动：逐项校验管理员配置的信息，档案缺失未补足的阻止报名。
+        if (this.data.isTicket) {
+            return profile.validateSignupFields(this.data.ticketFields || []);
+        }
         const realName = this.data.realName.trim();
         const idCardNo = profile.normalizeIdCard(this.data.idCardNo);
         const phone = this.data.phone.trim();
@@ -771,9 +823,27 @@ Page({
             ui.toast(invalid);
             return;
         }
-        const realName = this.data.realName.trim();
-        const phone = this.data.phone.trim();
-        const contact = { name: realName, phone };
+        let realName = this.data.realName.trim();
+        let phone = this.data.phone.trim();
+        let contact = { name: realName, phone };
+        let ticketSnapshot = '';
+        let ticketFields = null;
+        if (this.data.isTicket) {
+            // 雪票：档案已有的字段已自动带入，其余按管理员配置逐项手填，全部补齐才允许落库。
+            ticketFields = profile.buildSignupFields(this.data.ticketFields, null, this.data.ticketValues);
+            const ticketInvalid = profile.validateSignupFields(ticketFields);
+            if (ticketInvalid) {
+                this.onCloseRisk();
+                ui.toast(ticketInvalid);
+                return;
+            }
+            const byKey = {};
+            ticketFields.forEach(item => { byKey[item.key] = item; });
+            if (byKey.real_name) realName = byKey.real_name.value;
+            if (byKey.phone) phone = byKey.phone.value;
+            contact = { name: realName, phone };
+            ticketSnapshot = JSON.stringify(profile.signupFieldSnapshot(ticketFields));
+        }
         this.setData({ riskVisible: false, submitting: true });
         // 青少年儿童活动：一名儿童一条订单，名单与导出天然按人逐行；家长作为联系人。
         if (this.data.isKids) {
@@ -798,10 +868,23 @@ Page({
             this.load();
             return;
         }
-        // 普通活动：本人 + 额外报名人共用一条订单，整单按人数计费一次付清。
-        const idCardNo = profile.normalizeIdCard(this.data.idCardNo);
-        const gender = (profile.GENDERS[this.data.genderIndex] || {}).value || '';
-        const signers = this.allSigners();
+        // 普通活动：本人 + 额外报名人共用一条订单，整单按人数计费一次付清；雪票按配置字段一单一人。
+        let idCardNo = profile.normalizeIdCard(this.data.idCardNo);
+        let gender = (profile.GENDERS[this.data.genderIndex] || {}).value || '';
+        let signers = this.allSigners();
+        if (this.data.isTicket) {
+            const byKey = {};
+            (ticketFields || []).forEach(item => { byKey[item.key] = item; });
+            idCardNo = byKey.id_card_no ? profile.normalizeIdCard(byKey.id_card_no.value) : '';
+            gender = byKey.gender ? byKey.gender.value : '';
+            signers = [{
+                name: realName,
+                idCardNo,
+                phone,
+                gender,
+                fields: JSON.parse(ticketSnapshot),
+            }];
+        }
         const quantity = signers.length;
 
         // 在线支付：服务端定价建单 + 拉起收银台；能力未就绪或 kids 活动仍走原线下流程。
@@ -817,6 +900,7 @@ Page({
                 participant_id_card: idCardNo || null,
                 participant_phone: phone,
                 participant_gender: gender,
+                signup_fields_json: ticketSnapshot,
                 note: this.data.note.trim(),
             };
             // 优先普通微信支付（线下服务，iOS 无需苹果 IAP）；未就绪回退虚拟支付。
@@ -848,9 +932,11 @@ Page({
             return;
         }
 
-        const result = await api.create('trip_orders', this.buildOrder(option, {
+        const order = this.buildOrder(option, {
             name: realName, idCardNo, phone, gender,
-        }, contact, quantity, signers));
+        }, contact, quantity, signers);
+        if (ticketSnapshot) order.signup_fields_json = ticketSnapshot;
+        const result = await api.create('trip_orders', order);
         this.setData({ submitting: false });
         if (result.error) {
             ui.toast(result.error.message);

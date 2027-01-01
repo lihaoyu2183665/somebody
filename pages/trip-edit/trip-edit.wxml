@@ -37,6 +37,33 @@
         </view>
     </view>
 
+    <view class="form-card" wx:if="{{category === 'ticket'}}">
+        <text class="form-title">报名人需填写信息</text>
+        <text class="form-hint">会员档案已有的信息自动调用；档案没有的项目，报名人需手动填写后才能报名成功。</text>
+        <view class="signup-field-row" wx:for="{{signupFields}}" wx:key="key">
+            <view class="row between">
+                <text class="form-label">{{item.label}}</text>
+                <text class="section-more" data-index="{{index}}" bindtap="onRemoveSignupField">删除</text>
+            </view>
+            <text class="form-hint">{{item.sourceText}}</text>
+        </view>
+        <view class="form-item">
+            <text class="form-label">添加预置信息</text>
+            <view class="signup-preset-wrap">
+                <text class="signup-preset {{item.added ? 'signup-preset-on' : ''}}"
+                      wx:for="{{signupPresets}}" wx:key="key"
+                      data-key="{{item.key}}" bindtap="onAddPresetField">{{item.added ? '✓ ' : '＋ '}}{{item.label}}</text>
+            </view>
+        </view>
+        <view class="form-item">
+            <text class="form-label">自定义信息项</text>
+            <view class="signup-custom-row">
+                <input class="form-input" value="{{customFieldName}}" bindinput="onCustomFieldInput" placeholder="例如：雪鞋尺码 / 雪板类型" maxlength="30" />
+                <button class="btn btn-plain btn-sm" bindtap="onAddCustomField">＋ 添加</button>
+            </view>
+        </view>
+    </view>
+
     <view class="form-card">
         <text class="form-title">{{category === 'ticket' ? '名额与截止' : '时间 · 地点 · 出行'}}</text>
         <block wx:if="{{category !== 'ticket'}}">

@@ -2,6 +2,7 @@
 // 仅本人可编辑（members_update_policy），本人与管理员可读（members_read_own / members_admin_read）。
 // 证件号在会员资料、参团台账与导出中完整展示；读取范围仍由 RLS 限制为本人与管理员。
 // 性别取值仅男 / 女；首项是未选择时的占位提示，不计入性别取值。
+const ui = require('./ui');
 const GENDER_PLACEHOLDER = '请选择性别';
 const GENDERS = [
     { value: '', label: GENDER_PLACEHOLDER },
@@ -172,8 +173,154 @@ function reviewHint(member) {
         : `还需补充：${result.missing.join('、')}`;
 }
 
+// 雪票等活动的「报名人需填写信息」：管理员可增删字段；
+// 命中会员档案的字段自动调用，档案没有的字段由报名人手动补足后才能提交。
+const SIGNUP_FIELD_PRESETS = [
+    { key: 'real_name', label: '姓名', profileKey: 'real_name', type: 'text', validate: 'realName', placeholder: '与证件一致的真实姓名' },
+    { key: 'id_card_no', label: '身份证号', profileKey: 'id_card_no', type: 'idcard', validate: 'idCard', placeholder: '18 位，用于保险名单' },
+    { key: 'phone', label: '手机号', profileKey: 'phone', type: 'phone', validate: 'phone', placeholder: '活动联络用 11 位手机号' },
+    { key: 'gender', label: '性别', profileKey: 'gender', type: 'gender', placeholder: '请选择性别' },
+    { key: 'snow_level', label: '滑雪水平', profileKey: 'snow_level', type: 'level', placeholder: '请选择滑雪水平' },
+    { key: 'display_name', label: '昵称', profileKey: 'display_name', type: 'text', placeholder: '微信昵称' },
+    { key: 'shoe_size', label: '雪鞋尺码', type: 'text', placeholder: '例如：42' },
+    { key: 'birth_date', label: '出生日期', type: 'text', placeholder: '例如：1995-08-20' },
+    { key: 'snowboard_type', label: '雪板类型', type: 'text', placeholder: '单板 / 双板' },
+];
+const DEFAULT_SIGNUP_FIELD_KEYS = ['real_name', 'id_card_no', 'phone', 'gender'];
+const SIGNUP_BASE_KEYS = ['real_name', 'id_card_no', 'phone', 'gender'];
+
+function parseSignupFields(text) {
+    if (!text) return [];
+    let list = text;
+    if (typeof text === 'string') {
+        try { list = JSON.parse(text); } catch (error) { return []; }
+    }
+    if (!Array.isArray(list)) return [];
+    const seen = {};
+    return list.filter(item => item && typeof item.key === 'string' && typeof item.label === 'string'
+        && item.key && item.label && !seen[item.key] && (seen[item.key] = true))
+        .map(item => ({ key: item.key, label: String(item.label).slice(0, 30) }))
+        .slice(0, 15);
+}
+
+function presetSignupField(key) {
+    return SIGNUP_FIELD_PRESETS.find(item => item.key === key) || null;
+}
+
+function defaultSignupFields() {
+    return DEFAULT_SIGNUP_FIELD_KEYS.map(key => {
+        const preset = presetSignupField(key);
+        return { key: preset.key, label: preset.label };
+    });
+}
+
+// 从会员档案调用单个配置字段的值；没有档案映射或档案为空时返回 fromProfile=false。
+function signupFieldFromProfile(key, member) {
+    const row = member || {};
+    const preset = presetSignupField(key);
+    if (!preset || !preset.profileKey) return { value: '', display: '', fromProfile: false };
+    // 姓名仅认实名档案，不拿昵称冒充实名；缺少实名时由报名人手动补足。
+    const value = key === 'real_name' ? profileOf(row).realName
+        : key === 'id_card_no' ? normalizeIdCard(row.id_card_no)
+            : String(row[preset.profileKey] === undefined || row[preset.profileKey] === null ? '' : row[preset.profileKey]).trim();
+    if (!value) return { value: '', display: '', fromProfile: false };
+    const display = key === 'gender' ? genderLabel(value)
+        : key === 'snow_level' ? ui.levelLabel(value) : value;
+    return { value, display, fromProfile: true };
+}
+
+// 构建报名页字段列表：有档案值的直接带出，其余用报名人手填值（必须补齐才能提交）。
+function buildSignupFields(configFields, member, inputValues) {
+    const inputs = inputValues || {};
+    return parseSignupFields(configFields).map(item => {
+        const preset = presetSignupField(item.key);
+        const auto = signupFieldFromProfile(item.key, member);
+        const typed = String(inputs[item.key] === undefined || inputs[item.key] === null ? '' : inputs[item.key]).trim();
+        const value = auto.fromProfile ? auto.value : (preset && preset.type === 'idcard' ? normalizeIdCard(typed) : typed);
+        const display = auto.fromProfile ? auto.display
+            : (preset && preset.type === 'gender' ? genderLabel(value)
+                : (preset && preset.type === 'level' ? ui.levelLabel(value) : value));
+        return {
+            key: item.key,
+            label: item.label,
+            type: preset ? preset.type : 'text',
+            validate: preset ? (preset.validate || '') : '',
+            placeholder: preset ? preset.placeholder : `请填写${item.label}`,
+            maxlength: preset && preset.type === 'idcard' ? 18 : (preset && preset.type === 'phone' ? 11 : 100),
+            fromProfile: auto.fromProfile,
+            value,
+            display,
+            options: preset && preset.type === 'gender' ? GENDERS.map(item => item.label)
+                : (preset && preset.type === 'level' ? ui.LEVELS.map(item => item.label) : []),
+            pickerIndex: preset && preset.type === 'gender' ? Math.max(0, GENDERS.findIndex(item => item.value === value))
+                : (preset && preset.type === 'level' ? Math.max(0, ui.LEVELS.findIndex(item => item.value === value)) : 0),
+            required: true,
+        };
+    });
+}
+
+// 逐项校验配置字段，返回错误文案或空串（空串代表可报名）。
+function validateSignupFields(fields) {
+    const missing = [];
+    for (const field of (fields || [])) {
+        const text = String(field.value === undefined || field.value === null ? '' : field.value).trim();
+        if (!text) { missing.push(field.label || field.key); continue; }
+        const preset = presetSignupField(field.key);
+        let error = '';
+        if (preset) {
+            if (preset.validate === 'realName') error = validateRealName(text);
+            else if (preset.validate === 'idCard') error = validateIdCard(text);
+            else if (preset.validate === 'phone') error = validatePhone(text);
+            else if (preset.type === 'gender' && !GENDERS.some(item => item.value && item.value === text)) {
+                error = '请选择性别（男 / 女）';
+            } else if (preset.type === 'level' && ui.LEVELS.every(item => item.value !== text)) {
+                error = '请选择滑雪水平';
+            }
+        }
+        if (error) return `${field.label || field.key}：${error}`;
+    }
+    return missing.length ? `请补全：${missing.join('、')}` : '';
+}
+
+// 生成写入订单的字段快照，保留值、中文显示与来源，便于名单核对与导出。
+function signupFieldSnapshot(fields) {
+    return (fields || []).map(item => ({
+        key: item.key,
+        label: item.label,
+        value: String(item.value === undefined || item.value === null ? '' : item.value).trim(),
+        display: item.display || String(item.value === undefined || item.value === null ? '' : item.value).trim(),
+        fromProfile: !!item.fromProfile,
+    }));
+}
+
+// 订单快照 → 名单可读文本。默认排除已在基础列展示的姓名/证件/手机/性别，避免重复。
+function formatSignupFields(text, includeBase) {
+    let items = [];
+    if (Array.isArray(text)) items = text;
+    else if (typeof text === 'string' && text) {
+        try {
+            const parsed = JSON.parse(text);
+            if (Array.isArray(parsed)) items = parsed;
+        } catch (error) { items = []; }
+    }
+    return items.filter(item => item && (item.label || item.key)
+        && (includeBase || SIGNUP_BASE_KEYS.indexOf(item.key) < 0))
+        .map(item => `${item.label || item.key}：${item.display || item.value || ''}`)
+        .join('；');
+}
+
 module.exports = {
     GENDERS,
+    SIGNUP_FIELD_PRESETS,
+    DEFAULT_SIGNUP_FIELD_KEYS,
+    parseSignupFields,
+    presetSignupField,
+    defaultSignupFields,
+    signupFieldFromProfile,
+    buildSignupFields,
+    validateSignupFields,
+    signupFieldSnapshot,
+    formatSignupFields,
     GENDER_PLACEHOLDER,
     normalizeIdCard,
     isValidIdCard,

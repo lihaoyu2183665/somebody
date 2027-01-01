@@ -2188,3 +2188,42 @@ page {
     background: #F5EEE0;
     border: 2rpx solid #E6D6B8;
 }
+
+/* 雪票活动「报名人需填写信息」配置与报名表单。 */
+.signup-field-row {
+    padding: 18rpx 0;
+    border-bottom: 2rpx solid #EBF2F8;
+}
+.signup-field-row:last-child {
+    border-bottom: none;
+}
+.signup-preset-wrap {
+    display: flex;
+    flex-wrap: wrap;
+}
+.signup-preset {
+    display: inline-block;
+    padding: 10rpx 20rpx;
+    margin: 0 12rpx 12rpx 0;
+    border-radius: 999rpx;
+    font-size: 24rpx;
+    color: #3D78A8;
+    background: #DCEBF7;
+}
+.signup-preset-on {
+    color: #93A3B3;
+    background: #EEF3F7;
+}
+.signup-custom-row {
+    display: flex;
+    align-items: center;
+}
+.signup-custom-row .form-input {
+    flex: 1;
+}
+.signup-field-auto {
+    color: #3D78A8;
+}
+.signup-field-manual {
+    color: #B4692B;
+}

@@ -871,7 +871,7 @@ assert.deepStrictEqual(
         'api review actions exported');
 
     // 共享名单模块：参团 / 拼车两套列定义、装饰字段与三工作表真 .xlsx。
-    eq(roster.ORDER_COLUMNS.length, 21, 'order export has 21 columns');
+    eq(roster.ORDER_COLUMNS.length, 22, 'order export has 22 columns');
     eq(roster.CARPOOL_COLUMNS.length, 19, 'carpool export has 19 columns');
     eq(roster.ORDER_COLUMNS[9].title, '身份证号', 'order export includes id card');
     eq(roster.CARPOOL_COLUMNS[10].title, '身份证号', 'carpool export includes id card');
@@ -2147,7 +2147,7 @@ assert.deepStrictEqual(
     // 青少年儿童活动：开放浏览（访客看详情但不给报名），家长可为多名儿童报名，一人一订单。
     check(tripDetailNow.indexOf("raw.category === 'kids'") >= 0
         && tripDetailNow.indexOf('if (!access.canView && !isKids)') >= 0
-        && tripDetailNow.indexOf('this.setData({ gate: null, canAct, isKids, guest, actHint })') >= 0,
+        && tripDetailNow.indexOf('this.setData({ gate: null, canAct, isKids, isTicket, guest, actHint })') >= 0,
         'kids activities open detail browsing to visitors while keeping signup gated');
     check(tripDetailNow.indexOf('blankParticipant()') >= 0
         && tripDetailNow.indexOf('onAddParticipant()') >= 0
@@ -2341,7 +2341,7 @@ assert.deepStrictEqual(
     eq(nameRows.length, 3, 'order export expands one multi-person order into three rows');
     eq(nameRows[1][7], '李四', 'order export row uses each signer name');
     eq(nameRows[1][6], '', 'order export shows amount only on first signer row');
-    eq(multiSheet[0].rows.every(r => r.length === 21), true, 'expanded export keeps 21 columns');
+    eq(multiSheet[0].rows.every(r => r.length === 22), true, 'expanded export keeps 22 columns');
     check(detailLogicNow.indexOf('extraParticipants') >= 0
         && detailLogicNow.indexOf('onAddExtra') >= 0
         && detailLogicNow.indexOf('allSigners') >= 0
@@ -2962,6 +2962,50 @@ assert.deepStrictEqual(
             .indexOf("guard.requireAdminPublish('/pages/trip-edit/trip-edit' + (category ? `?category=${category}` : ''))") >= 0
         && ticketEditJs.indexOf('} else if (options.category) {') >= 0,
         '雪票新建精简表单：雪票信息/名称/雪场，分类预选，隐藏时间地点出行与行程安排/活动详情，提交留空且详情/列表同步不显示');
+
+    // 雪票报名信息配置：档案已有自动调用，缺失需手填补足，快照进订单并可在名单导出。
+    const ticketConfig = [
+        { key: 'real_name', label: '姓名' }, { key: 'id_card_no', label: '身份证号' },
+        { key: 'phone', label: '手机号' }, { key: 'gender', label: '性别' },
+        { key: 'custom_size', label: '雪鞋尺码' },
+    ];
+    const fullMember = { real_name: '张三', id_card_no: '11010519491231002X', phone: '13800138000', gender: 'male' };
+    const autoFields = profile.buildSignupFields(ticketConfig, fullMember, {});
+    check(autoFields.filter(field => field.fromProfile).length === 4
+        && autoFields[3].display === '男'
+        && autoFields[4].fromProfile === false
+        && profile.validateSignupFields(autoFields) === '请补全：雪鞋尺码',
+        '雪票报名：会员档案四要素自动调用，自定义项仍需手动补足');
+    const manualFields = profile.buildSignupFields(ticketConfig, {}, {
+        real_name: '李四', id_card_no: '11010519491231002X', phone: '13800138000', gender: 'female', custom_size: '42',
+    });
+    check(manualFields.every(field => !field.fromProfile)
+        && profile.validateSignupFields(manualFields) === ''
+        && profile.formatSignupFields(JSON.stringify(profile.signupFieldSnapshot(manualFields))) === '雪鞋尺码：42',
+        '雪票报名：档案缺失时手动输入全部补足后可提交，快照导出可读');
+    check(profile.validateSignupFields(profile.buildSignupFields([{ key: 'phone', label: '手机号' }], {}, { phone: '123' })).indexOf('手机号：') >= 0
+        && profile.validateSignupFields(profile.buildSignupFields([{ key: 'id_card_no', label: '身份证号' }], {}, { id_card_no: '110' })).indexOf('身份证号：') >= 0,
+        '雪票报名：手填手机号与身份证号格式校验');
+    const ticketEditLogicNow = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.js'), 'utf8');
+    const ticketEditViewNow = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.wxml'), 'utf8');
+    const ticketDetailLogicNow = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.js'), 'utf8');
+    const ticketDetailViewNow = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.wxml'), 'utf8');
+    const rosterNow = fs.readFileSync(path.join(root, 'utils/roster.js'), 'utf8');
+    check(ticketEditViewNow.indexOf('报名人需填写信息') >= 0
+        && ticketEditViewNow.indexOf('bindtap="onAddPresetField"') >= 0
+        && ticketEditViewNow.indexOf('bindtap="onRemoveSignupField"') >= 0
+        && ticketEditViewNow.indexOf('bindtap="onAddCustomField"') >= 0
+        && ticketEditLogicNow.indexOf('signup_fields: isTicket ? JSON.stringify(data.signupFields.map') >= 0
+        && ticketDetailViewNow.indexOf('wx:for="{{ticketFields}}"') >= 0
+        && ticketDetailViewNow.indexOf('bindinput="onTicketFieldInput"') >= 0
+        && ticketDetailViewNow.indexOf('bindchange="onTicketFieldPick"') >= 0
+        && ticketDetailLogicNow.indexOf('profile.validateSignupFields(this.data.ticketFields || [])') >= 0
+        && ticketDetailLogicNow.indexOf('signup_fields_json: ticketSnapshot') >= 0
+        && ticketDetailLogicNow.indexOf('if (ticketSnapshot) order.signup_fields_json = ticketSnapshot;') >= 0
+        && rosterNow.indexOf('signupFieldsText: profile.formatSignupFields(source.signup_fields_json)') >= 0
+        && rosterNow.indexOf("{ title: '报名补充信息', width: 28 }") >= 0
+        && ticketDetailLogicNow.indexOf("person.line('报名补充信息', order.signupFieldsText)") >= 0,
+        '雪票报名信息：管理员可增删配置、报名按档案自动调用/手填补足、订单与名单导出留档');
 
     global.Page = savedPage;
     global.App = savedApp;

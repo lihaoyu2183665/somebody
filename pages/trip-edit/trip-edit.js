@@ -3,6 +3,7 @@ const ui = require('../../utils/ui');
 const guard = require('../../utils/guard');
 const payment = require('../../utils/payment');
 const image = require('../../utils/image');
+const profile = require('../../utils/profile');
 const CATEGORY_VALUES = ui.ACTIVITY_CATEGORIES.map(item => item.value);
 const CATEGORY_LABELS = ui.ACTIVITY_CATEGORIES.map(item => item.label);
 
@@ -19,6 +20,22 @@ let detailImageSeed = 0;
 function newOption() {
     optionSeed += 1;
     return { key: `k${optionSeed}`, id: null, name: '', price: '', note: '', capacity: '' };
+}
+
+function decorateSignupFields(list) {
+    return (list || []).map(item => {
+        const preset = profile.presetSignupField(item.key);
+        return {
+            key: item.key,
+            label: item.label,
+            sourceText: preset && preset.profileKey ? '会员档案有则自动调用，无则手动填写' : '需报名人手动填写',
+        };
+    });
+}
+
+function signupPresetsFor(fields) {
+    const keys = (fields || []).map(item => item.key);
+    return profile.SIGNUP_FIELD_PRESETS.map(item => Object.assign({}, item, { added: keys.indexOf(item.key) >= 0 }));
 }
 
 Page({
@@ -59,6 +76,9 @@ Page({
         category: CATEGORY_VALUES[0],
         categoryLabels: CATEGORY_LABELS,
         categoryText: CATEGORY_LABELS[0],
+        signupFields: decorateSignupFields(profile.defaultSignupFields()),
+        signupPresets: signupPresetsFor(profile.defaultSignupFields()),
+        customFieldName: '',
         options: [newOption()],
         oldOptionIds: [],
         submitting: false,
@@ -109,6 +129,10 @@ Page({
         const statusIndex = Math.max(0, STATUSES.findIndex(item => item.value === row.status));
         const methodIndex = Math.max(0, payment.METHODS.findIndex(item => item.value === row.payment_method));
         const categoryIndex = Math.max(0, CATEGORY_VALUES.indexOf(row.category || 'club'));
+        const savedSignupFields = profile.parseSignupFields(row.signup_fields);
+        // 雪票活动未配置报名信息时默认要求姓名/身份证/手机号/性别，管理员可自由增删。
+        const signupFields = CATEGORY_VALUES[categoryIndex] === 'ticket' && savedSignupFields.length === 0
+            ? profile.defaultSignupFields() : savedSignupFields;
         const rows = optionResult.error ? [] : optionResult.data;
         const options = rows.length > 0
             ? rows.map(item => {
@@ -136,6 +160,8 @@ Page({
             categoryIndex,
             category: CATEGORY_VALUES[categoryIndex],
             categoryText: CATEGORY_LABELS[categoryIndex],
+            signupFields: decorateSignupFields(signupFields),
+            signupPresets: signupPresetsFor(signupFields),
             statusIndex,
             statusText: STATUSES[statusIndex].label,
             transportIndex,
@@ -231,7 +257,58 @@ Page({
     },
     onCategoryChange(event) {
         const index = Number(event.detail.value);
-        this.setData({ categoryIndex: index, category: CATEGORY_VALUES[index], categoryText: CATEGORY_LABELS[index] });
+        const nextFields = CATEGORY_VALUES[index] === 'ticket' && this.data.signupFields.length === 0
+            ? profile.defaultSignupFields() : this.data.signupFields;
+        this.setData({
+            categoryIndex: index,
+            category: CATEGORY_VALUES[index],
+            categoryText: CATEGORY_LABELS[index],
+            signupFields: decorateSignupFields(nextFields),
+            signupPresets: signupPresetsFor(nextFields),
+        });
+    },
+
+    // 雪票报名信息配置：可增删预置项与自定义项，提交时随活动保存。
+    onAddPresetField(event) {
+        const preset = profile.presetSignupField(event.currentTarget.dataset.key);
+        if (!preset) return;
+        const fields = this.data.signupFields;
+        if (fields.some(item => item.key === preset.key)) {
+            ui.toast('该信息项已添加');
+            return;
+        }
+        if (fields.length >= 15) {
+            ui.toast('最多添加 15 项报名信息');
+            return;
+        }
+        const next = decorateSignupFields(fields.concat([{ key: preset.key, label: preset.label }]));
+        this.setData({ signupFields: next, signupPresets: signupPresetsFor(next) });
+    },
+    onRemoveSignupField(event) {
+        const index = Number(event.currentTarget.dataset.index);
+        const next = decorateSignupFields(this.data.signupFields.filter((item, i) => i !== index));
+        this.setData({ signupFields: next, signupPresets: signupPresetsFor(next) });
+    },
+    onCustomFieldInput(event) {
+        this.setData({ customFieldName: event.detail.value });
+    },
+    onAddCustomField() {
+        const label = String(this.data.customFieldName || '').trim().slice(0, 30);
+        if (!label) {
+            ui.toast('请输入自定义信息项名称');
+            return;
+        }
+        if (this.data.signupFields.some(item => item.label === label)) {
+            ui.toast('该信息项已添加');
+            return;
+        }
+        if (this.data.signupFields.length >= 15) {
+            ui.toast('最多添加 15 项报名信息');
+            return;
+        }
+        const key = `custom_${Date.now().toString(36)}`;
+        const next = decorateSignupFields(this.data.signupFields.concat([{ key, label }]));
+        this.setData({ signupFields: next, signupPresets: signupPresetsFor(next), customFieldName: '' });
     },
 
     onAddOption() {
@@ -326,6 +403,7 @@ Page({
             status: STATUSES[data.statusIndex].value,
             is_official: data.isOfficial,
             category: CATEGORY_VALUES[data.categoryIndex],
+            signup_fields: isTicket ? JSON.stringify(data.signupFields.map(item => ({ key: item.key, label: item.label }))) : '',
             payment_method: payment.METHODS[data.methodIndex].value,
             payment_note: data.paymentNote.trim(),
         };
