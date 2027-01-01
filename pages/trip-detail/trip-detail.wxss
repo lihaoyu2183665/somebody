@@ -121,6 +121,20 @@
     background: #F7FBFD;
 }
 
+/* 人员分组标题中的「本人」小标签 */
+.person-self-tag {
+    display: inline-block;
+    margin-left: 12rpx;
+    padding: 2rpx 12rpx;
+    border-radius: 999rpx;
+    font-size: 20rpx;
+    font-weight: 500;
+    color: #3D78A8;
+    background: #E9F3FA;
+    border: 1rpx solid #D4E7F5;
+    vertical-align: middle;
+}
+
 .kids-remove {
     font-size: 26rpx;
     color: #C0504D;

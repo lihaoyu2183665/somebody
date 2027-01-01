@@ -3094,8 +3094,11 @@ assert.deepStrictEqual(
             && detailJs.indexOf('ticketSnapshot = JSON.stringify(snapshots);') >= 0
             && detailView.indexOf('bindtap="onAddTicketParticipant"') >= 0
             && detailView.indexOf('wx:for="{{item.fields}}"') >= 0
-            && detailView.indexOf('bindinput="onTicketParticipantInput"') >= 0,
-            '雪票报名页：增加报名人员入口、逐人字段渲染与每人快照落库');
+            && detailView.indexOf('bindinput="onTicketParticipantInput"') >= 0
+            && detailView.indexOf('人员 1<text class="person-self-tag">本人</text>') >= 0
+            && detailView.indexOf('人员 {{idx + 2}}') >= 0
+            && detailView.indexOf('报名人员（共 {{quantity}} 人）') >= 0,
+            '雪票报名页：增加报名人员入口、按人员 1/2/3 分组编号、逐人字段渲染与每人快照落库');
         const detailConfigs = [];
         const appPageForDetail = global.Page;
         global.Page = cfg => detailConfigs.push(cfg);
