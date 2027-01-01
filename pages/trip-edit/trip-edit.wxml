@@ -9,13 +9,13 @@
     </view>
 
     <view class="form-card">
-        <text class="form-title">活动信息</text>
+        <text class="form-title">{{category === 'ticket' ? '雪票信息' : '活动信息'}}</text>
         <view class="form-item">
-            <text class="form-label">活动标题 <text class="form-required">*</text></text>
-            <input class="form-input" value="{{title}}" bindinput="onTitleInput" placeholder="例如：元旦崇礼三日滑雪团" />
+            <text class="form-label">{{category === 'ticket' ? '名称' : '活动标题'}} <text class="form-required">*</text></text>
+            <input class="form-input" value="{{title}}" bindinput="onTitleInput" placeholder="{{category === 'ticket' ? '例如：元旦崇礼雪票' : '例如：元旦崇礼三日滑雪团'}}" />
         </view>
         <view class="form-item">
-            <text class="form-label">目的雪场</text>
+            <text class="form-label">{{category === 'ticket' ? '雪场' : '目的雪场'}}</text>
             <input class="form-input" value="{{resort}}" bindinput="onResortInput" placeholder="例如：太舞滑雪小镇" />
         </view>
         <view class="form-item">

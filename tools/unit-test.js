@@ -2921,7 +2921,10 @@ assert.deepStrictEqual(
     const ticketEditView = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.wxml'), 'utf8');
     const ticketDetailView = fs.readFileSync(path.join(root, 'pages/trip-detail/trip-detail.wxml'), 'utf8');
     const ticketListView = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.wxml'), 'utf8');
-    check(ticketEditView.indexOf("{{category === 'ticket' ? '名额与截止' : '时间 · 地点 · 出行'}}") >= 0
+    check(ticketEditView.indexOf("{{category === 'ticket' ? '雪票信息' : '活动信息'}}") >= 0
+        && ticketEditView.indexOf("{{category === 'ticket' ? '名称' : '活动标题'}}") >= 0
+        && ticketEditView.indexOf("{{category === 'ticket' ? '雪场' : '目的雪场'}}") >= 0
+        && ticketEditView.indexOf("{{category === 'ticket' ? '名额与截止' : '时间 · 地点 · 出行'}}") >= 0
         && ticketEditView.indexOf("<block wx:if=\"{{category !== 'ticket'}}\">") >= 0
         && ticketEditJs.indexOf("const isTicket = CATEGORY_VALUES[data.categoryIndex] === 'ticket';") >= 0
         && ticketEditJs.indexOf('if (!isTicket) {') >= 0
@@ -2941,7 +2944,7 @@ assert.deepStrictEqual(
         && fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.js'), 'utf8')
             .indexOf("guard.requireAdminPublish('/pages/trip-edit/trip-edit' + (category ? `?category=${category}` : ''))") >= 0
         && ticketEditJs.indexOf('} else if (options.category) {') >= 0,
-        '雪票新建精简表单：分类预选，隐藏时间地点出行与行程安排/活动详情，提交留空且详情/列表同步不显示');
+        '雪票新建精简表单：雪票信息/名称/雪场，分类预选，隐藏时间地点出行与行程安排/活动详情，提交留空且详情/列表同步不显示');
 
     global.Page = savedPage;
     global.App = savedApp;
