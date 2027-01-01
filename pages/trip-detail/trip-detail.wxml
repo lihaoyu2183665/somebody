@@ -230,14 +230,37 @@
             </block>
 
             <block wx:else>
-            <!-- 普通活动：报名人数由「本人 + 额外报名人员」决定，金额按人数自动计算。 -->
-            <view class="form-item" wx:if="{{!isKids}}">
-                <text class="form-label">报名人数</text>
-                <view class="form-picker">{{quantity}} 人 · 合计 ¥{{totalText}}</view>
-            </view>
+            <!-- 俱乐部参团 / 户外等普通活动：本人 + 额外报名人员按人员 1、2、3 分组，金额按人数自动计算。 -->
             <block wx:if="{{!isKids}}">
+                <view class="form-item">
+                    <text class="form-label">报名人数</text>
+                    <view class="form-picker">{{quantity}} 人 · 合计 ¥{{totalText}}</view>
+                </view>
                 <view class="section-title kids-subtitle"><text class="section-mark"></text>报名人员（共 {{quantity}} 人）</view>
-                <text class="card-desc">第一行为报名人本人（下方实名信息）。如需替未使用小程序的雪友报名，点下方按钮增加人员；每人需填写姓名、身份证号、手机号与性别，费用按总人数计算。</text>
+                <text class="card-desc">人员 1 为报名人本人，实名资料已自动带入；如需替未使用小程序的雪友报名，点下方按钮增加人员，每人需补齐姓名、身份证号、手机号与性别，费用按总人数计算。</text>
+                <view class="kids-person">
+                    <view class="row between">
+                        <text class="strong">人员 1<text class="person-self-tag">本人</text></text>
+                    </view>
+                    <view class="form-item">
+                        <text class="form-label">姓名 <text class="form-required">*</text></text>
+                        <input class="form-input" value="{{realName}}" bindinput="onRealNameInput" placeholder="与证件一致的真实姓名" />
+                    </view>
+                    <view class="form-item">
+                        <text class="form-label">身份证号</text>
+                        <input class="form-input" value="{{idCardNo}}" bindinput="onIdCardInput" placeholder="18 位，用于保险名单" maxlength="18" />
+                    </view>
+                    <view class="form-item">
+                        <text class="form-label">手机号 <text class="form-required">*</text></text>
+                        <input class="form-input" type="number" value="{{phone}}" bindinput="onPhoneInput" placeholder="活动联络用 11 位手机号" maxlength="11" />
+                    </view>
+                    <view class="form-item">
+                        <text class="form-label">性别 <text class="form-required">*</text></text>
+                        <picker mode="selector" range="{{genderLabels}}" value="{{genderIndex}}" bindchange="onGenderChange">
+                            <view class="form-picker">{{genderLabels[genderIndex]}}<text class="muted">›</text></view>
+                        </picker>
+                    </view>
+                </view>
                 <view class="kids-person" wx:for="{{extraParticipants}}" wx:for-index="idx" wx:key="idx">
                     <view class="row between">
                         <text class="strong">人员 {{idx + 2}}</text>
@@ -265,13 +288,13 @@
                 <button class="btn btn-plain btn-sm kids-add" bindtap="onAddExtra">＋ 增加报名人员</button>
             </block>
 
-            <!-- 青少年儿童活动：家长作为联系人（下方姓名/手机），逐条添加报名儿童 -->
+            <!-- 青少年儿童活动：按人员 1、2、3 分组逐条添加报名儿童，家长作为联系人单独填写。 -->
             <block wx:if="{{isKids}}">
-                <view class="section-title kids-subtitle"><text class="section-mark"></text>报名儿童（{{participants.length}} 人）</view>
+                <view class="section-title kids-subtitle"><text class="section-mark"></text>报名人员（共 {{participants.length}} 人）</view>
                 <text class="card-desc">一位家长可为多名儿童报名，每位儿童单独生成一条报名记录；姓名与证件用于保险名单。</text>
                 <view class="kids-person" wx:for="{{participants}}" wx:for-index="idx" wx:key="idx">
                     <view class="row between">
-                        <text class="strong">儿童 {{idx + 1}}</text>
+                        <text class="strong">人员 {{idx + 1}}</text>
                         <text class="kids-remove" data-index="{{idx}}" bindtap="onRemoveParticipant">删除</text>
                     </view>
                     <view class="form-item">
@@ -293,33 +316,29 @@
                         <input class="form-input" type="number" value="{{item.phone}}" data-index="{{idx}}" data-field="phone" bindinput="onParticipantInput" placeholder="留空则使用联系人手机" maxlength="11" />
                     </view>
                 </view>
-                <button class="btn btn-plain btn-sm kids-add" bindtap="onAddParticipant">＋ 添加报名儿童</button>
+                <button class="btn btn-plain btn-sm kids-add" bindtap="onAddParticipant">＋ 增加报名人员</button>
                 <view class="section-title kids-subtitle"><text class="section-mark"></text>联系人（家长 / 监护人）</view>
+                <view class="self-info-block">
+                    <view class="form-item">
+                        <text class="form-label">联系人姓名 <text class="form-required">*</text></text>
+                        <input class="form-input" value="{{realName}}" bindinput="onRealNameInput" placeholder="与证件一致的真实姓名" />
+                    </view>
+                    <view class="form-item">
+                        <text class="form-label">身份证号</text>
+                        <input class="form-input" value="{{idCardNo}}" bindinput="onIdCardInput" placeholder="18 位，用于保险名单" maxlength="18" />
+                    </view>
+                    <view class="form-item">
+                        <text class="form-label">手机号 <text class="form-required">*</text></text>
+                        <input class="form-input" type="number" value="{{phone}}" bindinput="onPhoneInput" placeholder="活动联络用 11 位手机号" maxlength="11" />
+                    </view>
+                    <view class="form-item">
+                        <text class="form-label">性别 <text class="form-required">*</text></text>
+                        <picker mode="selector" range="{{genderLabels}}" value="{{genderIndex}}" bindchange="onGenderChange">
+                            <view class="form-picker">{{genderLabels[genderIndex]}}<text class="muted">›</text></view>
+                        </picker>
+                    </view>
+                </view>
             </block>
-
-            <view class="{{isKids ? 'self-info-block' : 'kids-person'}}">
-                <view class="row between" wx:if="{{!isKids}}">
-                    <text class="strong">人员 1<text class="person-self-tag">本人</text></text>
-                </view>
-                <view class="form-item">
-                    <text class="form-label">{{isKids ? '联系人姓名' : '姓名'}} <text class="form-required">*</text></text>
-                    <input class="form-input" value="{{realName}}" bindinput="onRealNameInput" placeholder="与证件一致的真实姓名" />
-                </view>
-                <view class="form-item">
-                    <text class="form-label">身份证号</text>
-                    <input class="form-input" value="{{idCardNo}}" bindinput="onIdCardInput" placeholder="18 位，用于保险名单" maxlength="18" />
-                </view>
-                <view class="form-item">
-                    <text class="form-label">手机号 <text class="form-required">*</text></text>
-                    <input class="form-input" type="number" value="{{phone}}" bindinput="onPhoneInput" placeholder="活动联络用 11 位手机号" maxlength="11" />
-                </view>
-                <view class="form-item">
-                    <text class="form-label">性别 <text class="form-required">*</text></text>
-                    <picker mode="selector" range="{{genderLabels}}" value="{{genderIndex}}" bindchange="onGenderChange">
-                        <view class="form-picker">{{genderLabels[genderIndex]}}<text class="muted">›</text></view>
-                    </picker>
-                </view>
-            </view>
             </block>
             <view class="form-item">
                 <text class="form-label">备注</text>

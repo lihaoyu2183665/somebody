@@ -3099,6 +3099,16 @@ assert.deepStrictEqual(
             && detailView.indexOf('人员 {{idx + 2}}') >= 0
             && detailView.indexOf('报名人员（共 {{quantity}} 人）') >= 0,
             '雪票报名页：增加报名人员入口、按人员 1/2/3 分组编号、逐人字段渲染与每人快照落库');
+        // 各活动模块统一「人员 1、2、3」分组编号：雪票 / 俱乐部参团与户外 / 青少年儿童，本人排在最前。
+        check(detailView.indexOf('人员 {{idx + 1}}') >= 0
+            && detailView.indexOf('报名人员（共 {{participants.length}} 人）') >= 0
+            && detailView.indexOf('bindtap="onAddExtra"') >= 0
+            && detailView.indexOf('bindtap="onAddParticipant"') >= 0
+            && detailView.indexOf('儿童 {{idx + 1}}') < 0
+            && detailView.indexOf('报名人员 {{idx + 2}}') < 0
+            && detailView.indexOf('人员 1<text class="person-self-tag">本人</text>') < detailView.indexOf('wx:for="{{extraParticipants}}"')
+            && detailView.indexOf('人员 1<text class="person-self-tag">本人</text>') < detailView.indexOf('wx:for="{{ticketExtraParticipants}}"'),
+            '全部活动模块：报名信息统一按人员 1/2/3 分组编号，随增加人数递增且本人排在首位');
         const detailConfigs = [];
         const appPageForDetail = global.Page;
         global.Page = cfg => detailConfigs.push(cfg);
