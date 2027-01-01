@@ -2916,6 +2916,23 @@ assert.deepStrictEqual(
         && adminDirectMine.indexOf('发布的内容无需审核直接展示') >= 0,
         '管理员免审直发：搭子/装备/教练编辑页按审核状态提示直显，身份说明同步');
 
+    // 活动封面错位修复：签名 URL 按路径查表，避免异步并发回调里自增游标导致图片串位。
+    const activityListLogicCover = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.js'), 'utf8');
+    const coverPaths = ['a.jpg', 'b.jpg', 'c.jpg'];
+    const coverSigned = [
+        { url: '/a', thumb: '/ta', hd: '/ha' },
+        { url: '/b', thumb: '/tb', hd: '/hb' },
+        { url: '/c', thumb: '/tc', hd: '/hc' },
+    ];
+    const coverMap = ui.mapSignedUrls(coverPaths, coverSigned);
+    check(coverMap['a.jpg'].thumb === '/ta'
+        && coverMap['b.jpg'].hd === '/hb'
+        && coverMap['c.jpg'].url === '/c'
+        && activityListLogicCover.indexOf('ui.mapSignedUrls(firstCoverPaths, coverSigned)') >= 0
+        && activityListLogicCover.indexOf('coverMap[firstCover]') >= 0
+        && activityListLogicCover.indexOf('coverCursor') < 0,
+        '活动封面按路径映射签名 URL：消除异步并发完成顺序不定导致的图片串位');
+
     // 雪票分类：新建/编辑隐藏出发返程时间、出发/集合地点与出行方式，仅保留名额与报名截止。
     const ticketEditJs = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.js'), 'utf8');
     const ticketEditView = fs.readFileSync(path.join(root, 'pages/trip-edit/trip-edit.wxml'), 'utf8');

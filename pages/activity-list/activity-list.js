@@ -61,9 +61,10 @@ Page({
         const options = (optionResult.error ? [] : optionResult.data)
             .filter(option => visibleIds[option.trip_id]);
         // 活动列表封面取活动详情第一张图，批量签缩略图（列表）与高清图（点开预览）。
+        // 按图片路径查表，禁止在异步并发回调里用自增游标（完成顺序不定会让封面串到别的活动）。
         const firstCoverPaths = activities.map(row => ui.parseImages(row.detail_images)[0] || '').filter(Boolean);
         const coverSigned = await api.signedUrlsWithThumb(firstCoverPaths);
-        let coverCursor = 0;
+        const coverMap = ui.mapSignedUrls(firstCoverPaths, coverSigned);
         const rows = await Promise.all(activities.map(async row => {
             const prices = options
                 .filter(option => option.trip_id === row.id)
@@ -76,7 +77,7 @@ Page({
             const signupClosed = ui.isSignupClosed(row.deadline);
             const owner = await avatarUtil.publisher(row);
             const firstCover = ui.parseImages(row.detail_images)[0] || '';
-            const cover = firstCover ? (coverSigned[coverCursor++] || {}) : null;
+            const cover = firstCover ? coverMap[firstCover] : null;
             return Object.assign({}, row, {
                 isPinned: Number(row.pinned) === 1,
                 coverUrl: cover ? (cover.thumb || cover.hd || cover.url) : '',

@@ -65,6 +65,18 @@ function stringifyImages(paths) {
     return JSON.stringify(paths || []);
 }
 
+// 把 /api/storage/signed-urls 的按序返回映射为「图片路径 → {url,thumb,hd}」字典。
+// 列表页异步并发处理各行时不能用自增游标取签名结果（完成顺序不定会导致图片与活动串位），
+// 统一按路径查表，重复路径也能正确复用同一份签名。
+function mapSignedUrls(paths, signed) {
+    const map = {};
+    (paths || []).forEach((path, index) => {
+        if (!path) return;
+        map[path] = (signed && signed[index]) || { url: '', thumb: '', hd: '' };
+    });
+    return map;
+}
+
 function levelLabel(value) {
     const found = LEVELS.find(item => item.value === value);
     return found ? found.label : '未填写水平';
@@ -453,4 +465,5 @@ module.exports = {
     previewImages,
     memberSearchTokens,
     matchMemberKeyword,
+    mapSignedUrls,
 };
