@@ -143,7 +143,7 @@ function decorateOrder(row, trip, member) {
     };
 }
 
-// 拼车 / 拼搭子报名 → 名单行：实名信息来自会员档案，只有管理员能读到全部档案。
+// 拼车 / 同行招募报名 → 名单行：实名信息来自会员档案，只有管理员能读到全部档案。
 function decorateSignup(row, post, member) {
     const source = row || {};
     const article = post || {};
@@ -228,7 +228,7 @@ function carpoolSheet(rows, emptyText) {
         });
     });
     if (data.length === 0) data.push(emptyRow(CARPOOL_COLUMNS, emptyText || '当前筛选条件下暂无报名记录'));
-    return { name: '拼车拼搭子报名名单', columns: CARPOOL_COLUMNS, rows: data };
+    return { name: '拼车同行招募报名名单', columns: CARPOOL_COLUMNS, rows: data };
 }
 
 function orderSummarySheet(rows) {
@@ -336,8 +336,8 @@ function buildCarpoolSheets(options) {
         carpoolSheet(rows, config.emptyText),
         carpoolSummarySheet(rows),
         infoSheet(Object.assign({}, config, { rows }, {
-            source: config.source || '云端拼车 / 拼搭子报名记录 + 会员实名档案',
-            usage: config.usage || '拼车与拼搭子报名人员核对 / 出行联络',
+            source: config.source || '云端拼车 / 同行招募报名记录 + 会员实名档案',
+            usage: config.usage || '拼车与同行招募报名人员核对 / 出行联络',
         })),
     ];
 }

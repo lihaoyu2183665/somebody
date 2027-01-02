@@ -751,7 +751,7 @@ check(tripsRouteSrc.indexOf('req.access.isAdmin') >= 0
     && tripsRouteSrc.indexOf('if (isAdmin) item.ownerId') >= 0,
     '报名者头像墙：ownerId 仅管理员请求附带，普通访客拿不到（点头像查报名信息的权限边界）');
 
-// 拼车 / 拼搭子：一键加入（本人档案）与头像墙（仅发起人/管理员可读）。
+// 拼车 / 同行招募：一键加入（本人档案）与头像墙（仅发起人/管理员可读）。
 const carpoolRouteSrc = read('src/routes/carpool.js');
 check(read('src/index.js').indexOf("routes/carpool") >= 0
     && carpoolRouteSrc.indexOf("router.post('/:id/join', requireActive") >= 0

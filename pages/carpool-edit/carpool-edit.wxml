@@ -2,8 +2,8 @@
     <view class="review-tip">提交后需管理员审核，通过才会对外展示；修改内容会重新进入审核。</view>
     <view class="hero hero-plain">
         <text class="hero-kicker">发布 · 编辑</text>
-        <text class="hero-title">{{isEdit ? '编辑出行信息' : '发布拼车 / 拼搭子'}}</text>
-        <text class="hero-sub">把时间、地点和费用说清楚，搭子自然来</text>
+        <text class="hero-title">{{isEdit ? '编辑出行信息' : '发布拼车 / 同行招募'}}</text>
+        <text class="hero-sub">把时间、地点和费用说清楚，同行自然来</text>
     </view>
 
     <view class="form-card">

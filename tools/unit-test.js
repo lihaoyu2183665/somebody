@@ -40,7 +40,7 @@ assert.deepStrictEqual(ui.parseImages(null), []); passed += 1;
 assert.deepStrictEqual(ui.parseImages(['x']), ['x']); passed += 1;
 eq(JSON.parse(ui.stringifyImages(['a', 'b']))[1], 'b', 'stringifyImages');
 eq(ui.kindLabel('carpool'), '拼车', 'kindLabel');
-eq(ui.kindLabel('partner'), '拼搭子', 'kindLabel partner');
+eq(ui.kindLabel('partner'), '同行招募', 'kindLabel partner');
 eq(ui.statusLabel('open'), '报名中', 'statusLabel');
 eq(ui.statusLabel('on_sale'), '在售', 'statusLabel on_sale');
 eq(ui.statusLabel('booked'), '已预约', 'statusLabel booked');
@@ -125,6 +125,20 @@ function collect(dir) {
 }
 // 只扫描小程序运行时代码（测试脚本自身保存了这份禁用词清单，不参与扫描）。
 const root = path.join(__dirname, '..');
+// 拼搭子统一更名为「同行招募」：筛选标签、发布页、详情页与类型映射一致。
+{
+    const indexView = fs.readFileSync(path.join(root, 'pages/index/index.wxml'), 'utf8');
+    const editView = fs.readFileSync(path.join(root, 'pages/carpool-edit/carpool-edit.wxml'), 'utf8');
+    const detailJson = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.json'), 'utf8');
+    const uiSource = fs.readFileSync(path.join(root, 'utils/ui.js'), 'utf8');
+    check(indexView.indexOf('>同行招募</view>') >= 0
+        && editView.indexOf('发布拼车 / 同行招募') >= 0
+        && detailJson.indexOf('拼车 / 同行招募详情') >= 0
+        && uiSource.indexOf("label: '同行招募'") >= 0
+        && indexView.indexOf('拼搭子') < 0 && editView.indexOf('拼搭子') < 0
+        && uiSource.indexOf('拼搭子') < 0,
+        '同行招募：筛选标签、发布/详情标题与类型映射统一更名，无拼搭子残留');
+}
 ['pages', 'utils', 'components'].forEach(dir => collect(path.join(root, dir)));
 sourceFiles.push(path.join(root, 'app.js'));
 // 密钥/签名算法属于服务端机密，前端任何文件都不得出现（防泄露）。
@@ -937,7 +951,7 @@ assert.deepStrictEqual(
         check(bytes.toString('utf8').indexOf('11010519491231002X') >= 0, `roster ${index} xlsx keeps full id card`);
     });
 
-    // 页面接线：拼车 / 拼搭子报名人员信息、单活动名单导出、管理员可报名。
+    // 页面接线：拼车 / 同行招募报名人员信息、单活动名单导出、管理员可报名。
     const carpoolDetailNow = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.js'), 'utf8');
     const carpoolDetailViewNow = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.wxml'), 'utf8');
     const indexViewNow = fs.readFileSync(path.join(root, 'pages/index/index.wxml'), 'utf8');
@@ -1714,7 +1728,7 @@ assert.deepStrictEqual(
         && avatarEntryEditJs.indexOf('avatarSection') < 0,
         'mine has no standalone avatar or profile menu entry; avatar is the only way in');
     check(avatarEntryMineView.indexOf('参团人员台账') < 0
-        && avatarEntryMineView.indexOf('拼车 / 拼搭子报名人员') < 0
+        && avatarEntryMineView.indexOf('拼车 / 同行招募报名人员') < 0
         && avatarEntryMineJs.indexOf('onTripMembers') < 0
         && avatarEntryMineJs.indexOf('onCarpoolMembers') < 0,
         'mine no longer links to global roster ledgers');

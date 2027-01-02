@@ -1,4 +1,4 @@
-// 拼车 / 拼搭子：一键加入（用本人会员档案信息）与报名人员头像墙（仅发起人/管理员可读）。
+// 拼车 / 同行招募：一键加入（用本人会员档案信息）与报名人员头像墙（仅发起人/管理员可读）。
 const express = require('express');
 const { pool } = require('../db');
 const { requireActive } = require('../auth');

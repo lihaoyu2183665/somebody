@@ -164,11 +164,11 @@ const buddySheets = roster.buildCarpoolSheets({
 });
 assert.strictEqual(buddySheets[0].rows.length, 2, '拼车名单应有 2 条报名');
 assert.ok(buddySheets[0].rows.some(row => row[1] === '拼车')
-    && buddySheets[0].rows.some(row => row[1] === '拼搭子'), '拼车名单需同时覆盖两类信息');
+    && buddySheets[0].rows.some(row => row[1] === '同行招募'), '拼车名单需同时覆盖两类信息');
 const buddyBytes = Buffer.from(xlsx.buildWorkbook(buddySheets));
 assert.strictEqual(buddyBytes.slice(0, 4).toString('hex'), '504b0304', '拼车名单 ZIP 头不正确');
 const buddyText = buddyBytes.toString('utf8');
-['拼车拼搭子报名名单', '信息汇总', '导出说明', '11010519491231002X', '拼搭子'].forEach(part => {
+['拼车同行招募报名名单', '信息汇总', '导出说明', '11010519491231002X', '同行招募'].forEach(part => {
     assert.ok(buddyText.indexOf(part) >= 0, `拼车名单缺少 ${part}`);
 });
 // 拼车汇总导出已下线：仅保留内存断言，不写示例文件。

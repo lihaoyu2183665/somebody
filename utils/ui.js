@@ -15,7 +15,7 @@ const LEVELS = [
 ];
 const KINDS = [
     { value: 'carpool', label: '拼车' },
-    { value: 'partner', label: '拼搭子' },
+    { value: 'partner', label: '同行招募' },
 ];
 // 联系方式类型：手机号 / 微信号。存储格式为「手机号:xxx」「微信号:xxx」，前缀供详情页直接区分类型。
 const CONTACT_TYPES = [
@@ -84,7 +84,7 @@ function levelLabel(value) {
 
 function kindLabel(value) {
     const found = KINDS.find(item => item.value === value);
-    return found ? found.label : '拼搭子';
+    return found ? found.label : '同行招募';
 }
 
 function statusLabel(value) {

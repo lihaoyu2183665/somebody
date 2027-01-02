@@ -230,7 +230,7 @@ async function tripFeed() {
     return request('/api/trips/feed');
 }
 
-// 拼车 / 拼搭子：一键加入（服务端用本人档案报名）与头像墙（仅发起人/管理员可读）。
+// 拼车 / 同行招募：一键加入（服务端用本人档案报名）与头像墙（仅发起人/管理员可读）。
 async function carpoolJoin(postId) {
     return request(`/api/carpool/${postId}/join`, { method: 'POST' });
 }
