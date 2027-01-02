@@ -126,7 +126,7 @@ function isSignupClosed(deadline) {
     return full < nowDateTime();
 }
 
-// 滑雪搭子报名截止：出发日期已过 或 拼车人数已满，任一满足即截止（与活动模块印章/状态同口径）。
+// 同行招募报名截止：出发日期已过 或 拼车人数已满，任一满足即截止（与活动模块印章/状态同口径）。
 // depart_time 为「YYYY-MM-DD HH:mm」日期串，沿用日期字典序比较；seats<=0 视为不限人数。
 function isCarpoolClosed(departTime, enrolled, seats) {
     if (isSignupClosed(departTime)) return true;

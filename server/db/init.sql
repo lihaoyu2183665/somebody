@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS members (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
--- 滑雪搭子：拼车 / 同行招募
+-- 同行招募：拼车 / 同行招募
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS carpool_posts (
   id            BIGINT      NOT NULL AUTO_INCREMENT,

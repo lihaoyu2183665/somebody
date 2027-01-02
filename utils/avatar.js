@@ -50,7 +50,7 @@ function frameClass(key) {
 }
 
 // 内容发布者展示信息：头像、昵称、头像框统一从后端按 owner_id 实时附带的会员字段解析。
-// 会员资料修改后自动同步，无需改装备 / 活动 / 搭子记录本身。
+// 会员资料修改后自动同步，无需改装备 / 活动 / 同行招募记录本身。
 async function publisher(row) {
     const source = row || {};
     const name = source.ownerDisplayName || source.owner_name || '雪友';

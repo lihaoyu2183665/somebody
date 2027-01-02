@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "滑雪搭子",
+  "navigationBarTitleText": "同行招募",
   "usingComponents": {
     "access-gate": "../../components/access-gate/access-gate"
   }

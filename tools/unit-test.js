@@ -125,19 +125,30 @@ function collect(dir) {
 }
 // 只扫描小程序运行时代码（测试脚本自身保存了这份禁用词清单，不参与扫描）。
 const root = path.join(__dirname, '..');
-// 拼搭子统一更名为「同行招募」：筛选标签、发布页、详情页与类型映射一致。
+// 拼搭子与模块名「滑雪搭子」统一更名为「同行招募」：导航、首页、分享、后台与类型映射一致。
 {
     const indexView = fs.readFileSync(path.join(root, 'pages/index/index.wxml'), 'utf8');
+    const indexJson = fs.readFileSync(path.join(root, 'pages/index/index.json'), 'utf8');
     const editView = fs.readFileSync(path.join(root, 'pages/carpool-edit/carpool-edit.wxml'), 'utf8');
     const detailJson = fs.readFileSync(path.join(root, 'pages/carpool-detail/carpool-detail.json'), 'utf8');
+    const appJson = fs.readFileSync(path.join(root, 'app.json'), 'utf8');
+    const appJs = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const adminHtml = fs.readFileSync(path.join(root, 'server/public/admin/index.html'), 'utf8');
     const uiSource = fs.readFileSync(path.join(root, 'utils/ui.js'), 'utf8');
     check(indexView.indexOf('>同行招募</view>') >= 0
+        && indexView.indexOf('<text class="hero-title">同行招募</text>') >= 0
+        && indexJson.indexOf('"navigationBarTitleText": "同行招募"') >= 0
+        && appJson.indexOf('"text": "同行招募"') >= 0
+        && appJs.indexOf('雪狸俱乐部 · 同行招募、参团活动与二手雪具') >= 0
         && editView.indexOf('发布拼车 / 同行招募') >= 0
         && detailJson.indexOf('拼车 / 同行招募详情') >= 0
+        && adminHtml.indexOf('>同行招募</button>') >= 0
         && uiSource.indexOf("label: '同行招募'") >= 0
         && indexView.indexOf('拼搭子') < 0 && editView.indexOf('拼搭子') < 0
-        && uiSource.indexOf('拼搭子') < 0,
-        '同行招募：筛选标签、发布/详情标题与类型映射统一更名，无拼搭子残留');
+        && uiSource.indexOf('拼搭子') < 0
+        && appJson.indexOf('滑雪搭子') < 0 && indexView.indexOf('滑雪搭子') < 0
+        && adminHtml.indexOf('滑雪搭子') < 0,
+        '同行招募：模块名、底部导航、首页标题、分享标题、后台菜单与类型映射统一更名，无滑雪搭子/拼搭子残留');
 }
 ['pages', 'utils', 'components'].forEach(dir => collect(path.join(root, dir)));
 sourceFiles.push(path.join(root, 'app.js'));
@@ -1005,7 +1016,7 @@ assert.deepStrictEqual(
         && tripDetailViewNow.indexOf('wx:if="{{!loading && !error}}"') >= 0
         && tripDetailViewNow.indexOf('!canManage && trip.isOpen') < 0,
         'admin can sign up for a trip');
-    // 滑雪搭子：普通会员用「加入」按钮一键报名（不使用填表）；报名人员只对发起人/管理员可见。
+    // 同行招募：普通会员用「加入」按钮一键报名（不使用填表）；报名人员只对发起人/管理员可见。
     check(carpoolDetailViewNow.indexOf('bindtap="onJoin"') >= 0
         && carpoolDetailViewNow.indexOf('>加入<') >= 0
         && carpoolDetailViewNow.indexOf('取消报名') < 0
@@ -1318,7 +1329,7 @@ assert.deepStrictEqual(
         && actListViewNow2.indexOf('style="width: {{item.enroll.percent}}%"') >= 0
         && actListViewNow2.indexOf('{{item.enroll.text}}') >= 0,
         'activity-list renders enrollment progress bar from backend enrolled count');
-    // 「正在发生」区块已从搭子首页移除，活动 tab 页也不再展示（活动页仅保留分类入口）。
+    // 「正在发生」区块已从同行招募首页移除，活动 tab 页也不再展示（活动页仅保留分类入口）。
     const homeJsUp = fs.readFileSync(path.join(root, 'pages/index/index.js'), 'utf8');
     const homeViewUp = fs.readFileSync(path.join(root, 'pages/index/index.wxml'), 'utf8');
     check(homeJsUp.indexOf('buildUpcoming') < 0
@@ -1338,7 +1349,7 @@ assert.deepStrictEqual(
         && themeStyle.indexOf('.upcoming-cover') >= 0
         && themeStyle.indexOf('.section-head') >= 0,
         'global style still defines the reusable upcoming card styles');
-    // 滑雪搭子同步人数进度：列表卡片与详情页都复用全局进度条，分母用发布时的可拼人数。
+    // 同行招募同步人数进度：列表卡片与详情页都复用全局进度条，分母用发布时的可拼人数。
     check(homeJsUp.indexOf('enroll: ui.enrollmentProgress(row.enrolled, row.seats)') >= 0
         && homeViewUp.indexOf('style="width: {{item.enroll.percent}}%"') >= 0
         && homeViewUp.indexOf('{{item.enroll.text}}') >= 0
@@ -1735,7 +1746,7 @@ assert.deepStrictEqual(
 
     // 四大模块顶部照片背景：压缩资源、逐页接线、渐变遮罩与可复现脚本。
     const moduleBackgrounds = [
-        ['buddy', 'pages/index/index.wxml', '滑雪搭子'],
+        ['buddy', 'pages/index/index.wxml', '同行招募'],
         ['trip', 'pages/trips/trips.wxml', '活动'],
         ['coach', 'pages/coaches/coaches.wxml', '教练平台'],
         ['gear', 'pages/gears/gears.wxml', '二手交易'],
@@ -2564,7 +2575,7 @@ assert.deepStrictEqual(
     check(tripDetailViewSignup.indexOf('wx:if="{{trip.signupClosed}}" disabled>报名已截止') >= 0
         && closedGuardCount >= 2,
         '报名截止门禁：过期活动底部按钮禁用，提交与风险确认双重拦截');
-    // 滑雪搭子截止：出发日期已过或拼满人数，列表/详情印章与状态标签同口径，加入按钮禁用。
+    // 同行招募截止：出发日期已过或拼满人数，列表/详情印章与状态标签同口径，加入按钮禁用。
     const carpoolClosedUtil = fs.readFileSync(path.join(root, 'utils/ui.js'), 'utf8');
     const homeJsCarpool = fs.readFileSync(path.join(root, 'pages/index/index.js'), 'utf8');
     const homeViewCarpool = fs.readFileSync(path.join(root, 'pages/index/index.wxml'), 'utf8');
@@ -2576,16 +2587,16 @@ assert.deepStrictEqual(
         && ui.isCarpoolClosed('2020-01-01 08:00', 1, 2) === true
         && ui.isCarpoolClosed('2099-01-01 08:00', 2, 2) === true
         && ui.isCarpoolClosed('2099-01-01 08:00', 1, 2) === false,
-        '滑雪搭子截止判定：出发日期已过或拼满人数即截止，未截止仍可加入');
+        '同行招募截止判定：出发日期已过或拼满人数即截止，未截止仍可加入');
     check(homeJsCarpool.indexOf('const signupClosed = ui.isCarpoolClosed(row.depart_time, row.enrolled, row.seats)') >= 0
         && homeViewCarpool.indexOf('class="card card-stampable" wx:for="{{list}}"') >= 0
         && homeViewCarpool.indexOf('wx:if="{{item.signupClosed}}"') >= 0,
-        '滑雪搭子列表：截止时盖「已截止报名」印章，状态标签同步灰色已截止');
+        '同行招募列表：截止时盖「已截止报名」印章，状态标签同步灰色已截止');
     check(carpoolCloseJs.indexOf('const signupClosed = ui.isCarpoolClosed(raw.depart_time, raw.enrolled, raw.seats)') >= 0
         && carpoolCloseJs.indexOf("this.data.post.signupClosed") >= 0
         && carpoolCloseView.indexOf('wx:if="{{post.signupClosed}}" disabled>报名已截止') >= 0
         && carpoolCloseView.indexOf('wx:if="{{post.signupClosed}}"') >= 0,
-        '滑雪搭子详情：截止时印章+状态统一，加入按钮禁用且 onJoin 二次拦截');
+        '同行招募详情：截止时印章+状态统一，加入按钮禁用且 onJoin 二次拦截');
 
     // 二手装备详情发布者：头像+昵称实时关联会员档案，仅管理员可点击查看完整资料。
     const gearDetailJs = fs.readFileSync(path.join(root, 'pages/gear-detail/gear-detail.js'), 'utf8');
@@ -2635,7 +2646,7 @@ assert.deepStrictEqual(
         && gearOwnerStyle.indexOf('.gear-cover-hint {') >= 0,
         '全站内容图片：装备列表、雪场列表与编辑页缩略图均可点击打开全屏大图，且不触发卡片跳转');
 
-    // 全模块发布者头像 + 昵称：统一 avatarUtil.publisher，覆盖首页搭子卡片、搭子详情、活动列表、活动详情。
+    // 全模块发布者头像 + 昵称：统一 avatarUtil.publisher，覆盖首页同行招募卡片、详情、活动列表、活动详情。
     const avatarMod = fs.readFileSync(path.join(root, 'utils/avatar.js'), 'utf8');
     const homeJsOwner = fs.readFileSync(path.join(root, 'pages/index/index.js'), 'utf8');
     const homeViewOwner = fs.readFileSync(path.join(root, 'pages/index/index.wxml'), 'utf8');
@@ -2653,12 +2664,12 @@ assert.deepStrictEqual(
         && homeViewOwner.indexOf('avatar-frame card-owner-frame {{item.ownerFrameClass}}') >= 0
         && homeViewOwner.indexOf('{{item.ownerGlyph}}') >= 0
         && homeViewOwner.indexOf('{{item.ownerText}}') >= 0,
-        '滑雪搭子列表卡片：发布者显示实时头像与昵称');
+        '同行招募列表卡片：发布者显示实时头像与昵称');
     check(carpoolJsOwner.indexOf('const owner = await avatarUtil.publisher(raw)') >= 0
         && carpoolJsOwner.indexOf('ownerFrameClass: owner.frameClass') >= 0
         && carpoolViewOwner.indexOf('avatar-frame card-owner-frame {{post.ownerFrameClass}}') >= 0
         && carpoolViewOwner.indexOf('{{post.ownerText}} 发起') >= 0,
-        '滑雪搭子详情：发起人显示实时头像与昵称');
+        '同行招募详情：发起人显示实时头像与昵称');
     check(activityJsOwner.indexOf('const owner = await avatarUtil.publisher(row)') >= 0
         && activityJsOwner.indexOf('ownerPhotoUrl: owner.photoUrl') >= 0
         && activityViewOwner.indexOf('avatar-frame card-owner-frame {{item.ownerFrameClass}}') >= 0
@@ -2703,7 +2714,7 @@ assert.deepStrictEqual(
         && resortShare.path === '/pages/ski-map-detail/ski-map-detail?id=1',
         '转发内容：雪场图详情取雪场名称作为标题');
     const listShare = registeredPages[0].onShareAppMessage.call({ route: 'pages/index/index', options: {}, data: {} });
-    check(listShare.title === '雪狸俱乐部 · 滑雪搭子、参团活动与二手雪具'
+    check(listShare.title === '雪狸俱乐部 · 同行招募、参团活动与二手雪具'
         && listShare.path === '/pages/index/index',
         '转发内容：无标题页面使用默认品牌标题与自身路径');
     const sampleTimeline = registeredPages[0].onShareTimeline.call({
@@ -2714,7 +2725,7 @@ assert.deepStrictEqual(
     check(sampleTimeline.title.indexOf('崇礼开板') >= 0 && sampleTimeline.query === 'id=2001',
         '朋友圈分享：标题与好友转发一致，query 只带路径参数');
     const listTimeline = registeredPages[0].onShareTimeline.call({ route: 'pages/index/index', options: {}, data: {} });
-    check(listTimeline.title === '雪狸俱乐部 · 滑雪搭子、参团活动与二手雪具' && listTimeline.query === '',
+    check(listTimeline.title === '雪狸俱乐部 · 同行招募、参团活动与二手雪具' && listTimeline.query === '',
         '朋友圈分享：无参数页面使用默认品牌标题与空 query');
     Page({ onShareAppMessage: function () { return { title: '自定义' }; },
         onShareTimeline: function () { return { title: '自定义朋友圈' }; } });
@@ -2799,7 +2810,7 @@ assert.deepStrictEqual(
         && carpoolPublisherLogic.indexOf("{ key: '性别', value: post.ownerGenderText") >= 0
         && carpoolPublisherLogic.indexOf("{ key: '昵称', value: nickname") >= 0
         && carpoolPublisherLogic.indexOf("{ key: '手机号', value: post.ownerPhone") >= 0,
-        '搭子发布者点击：管理员查看全部会员资料，正式用户只看性别/昵称/手机号，资料弹窗内点头像放大');
+        '同行招募发布者点击：管理员查看全部会员资料，正式用户只看性别/昵称/手机号，资料弹窗内点头像放大');
 
     const avatarFrameStyle = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8');
     const memberEditAvatarView = fs.readFileSync(path.join(root, 'pages/member-edit/member-edit.wxml'), 'utf8');
@@ -2840,7 +2851,7 @@ assert.deepStrictEqual(
         && carpoolEditTimeJs.indexOf('ui.syncReturnPickers(this.data, field, value)') >= 0
         && tripEditTimeJs.indexOf("this.setData({ error: '返程时间不能早于出发时间' })") >= 0
         && carpoolEditTimeJs.indexOf("this.setData({ error: '返程时间不能早于出发时间' })") >= 0,
-        '活动/搭子返程时间：日期选择器限制不早于出发，同日时间不可倒挂，改出发自动顺延且提交兜底');
+        '活动/同行招募返程时间：日期选择器限制不早于出发，同日时间不可倒挂，改出发自动顺延且提交兜底');
 
     // 活动分模块置顶：入口页展示各分类置顶活动，分类列表置顶优先且管理员可一键设置/取消。
     const pinnedListJs = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.js'), 'utf8');
@@ -2933,7 +2944,7 @@ assert.deepStrictEqual(
         && adminDirectCoach.indexOf("result.data && result.data.review_status === 'approved'") >= 0
         && adminDirectCoach.indexOf('发布成功，已直接展示') >= 0
         && adminDirectMine.indexOf('发布的内容无需审核直接展示') >= 0,
-        '管理员免审直发：搭子/装备/教练编辑页按审核状态提示直显，身份说明同步');
+        '管理员免审直发：同行招募/装备/教练编辑页按审核状态提示直显，身份说明同步');
 
     // 活动封面错位修复：签名 URL 按路径查表，避免异步并发回调里自增游标导致图片串位。
     const activityListLogicCover = fs.readFileSync(path.join(root, 'pages/activity-list/activity-list.js'), 'utf8');

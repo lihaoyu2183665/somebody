@@ -7,7 +7,7 @@ const memberAdmin = require('../../utils/member-admin');
 const CONTENT_SOURCES = [
     {
         table: 'carpool_posts',
-        typeText: '滑雪搭子',
+        typeText: '同行招募',
         path: row => `/pages/carpool-detail/carpool-detail?id=${row.id}`,
     },
     {

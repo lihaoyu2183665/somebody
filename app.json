@@ -38,7 +38,7 @@
     "list": [
       {
         "pagePath": "pages/index/index",
-        "text": "滑雪搭子",
+        "text": "同行招募",
         "iconPath": "assets/tab-buddy.png",
         "selectedIconPath": "assets/tab-buddy-on.png"
       },

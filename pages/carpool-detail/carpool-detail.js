@@ -119,7 +119,7 @@ Page({
         const canSeeRoster = isAdmin || isHost;
         const canJoin = !isHost && !isAdmin;
         const joined = !mineResult.error && !!(mineResult.data && mineResult.data.length);
-        // 滑雪搭子截止：出发日期已过或拼满人数，状态标签与印章同口径。
+        // 滑雪同行招募截止：出发日期已过或拼满人数，状态标签与印章同口径。
         const signupClosed = ui.isCarpoolClosed(raw.depart_time, raw.enrolled, raw.seats);
         const owner = await avatarUtil.publisher(raw);
         const post = Object.assign({}, raw, {
@@ -166,7 +166,7 @@ Page({
             canJoin,
             canManage: isAdmin || isHost,
             detailPerson: null,
-            reportMeta: { table: 'carpool_posts', id: id, name: post.title || '这条搭子信息', owner: raw.owner_id || '' },
+            reportMeta: { table: 'carpool_posts', id: id, name: post.title || '这条同行招募信息', owner: raw.owner_id || '' },
         });
     },
 

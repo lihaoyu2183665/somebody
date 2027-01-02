@@ -308,7 +308,7 @@ async function renderOverview() {
 }
 
 const TABLE_TITLES = {
-  members: '会员管理', carpool_posts: '滑雪搭子', trip_activities: '活动管理',
+  members: '会员管理', carpool_posts: '同行招募', trip_activities: '活动管理',
   coaches: '教练平台', gear_items: '二手交易', trip_orders: '订单管理',
   trip_roster: '参团记录',
   carpool_signups: '拼车报名', coach_bookings: '课程预约', ski_resorts: '雪场图',
@@ -699,7 +699,7 @@ function detailFields(row, table) {
   }).join('');
 }
 
-// 拼车报名详情的活动关联区块：展示这条报名所属的滑雪搭子活动（发布者 + 活动详情）。
+// 拼车报名详情的活动关联区块：展示这条报名所属的同行招募活动（发布者 + 活动详情）。
 // 后端只下发展示型字段；这里逐项转义后展示，敏感字段一律不出现。
 function relatedPostHtml(row) {
   const p = row && row.relatedPost;
@@ -721,7 +721,7 @@ function relatedPostHtml(row) {
       : `<div class="detail-text">${esc(formatTime(raw))}</div>`;
     return `<div class="detail-row"><span class="detail-label">${esc(item[0])}</span><span class="detail-value">${val}</span></div>`;
   }).join('');
-  return `<h4 class="detail-section">所属活动 · 滑雪搭子 #${esc(p.id)}</h4>
+  return `<h4 class="detail-section">所属活动 · 同行招募 #${esc(p.id)}</h4>
     <div class="detail-fields">${fields}</div>
     <div class="detail-actions"><button class="btn sm" onclick="viewRelatedCarpoolPost(${p.id})">查看活动详情</button></div>`;
 }

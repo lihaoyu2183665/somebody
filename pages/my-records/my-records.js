@@ -23,7 +23,7 @@ const TAB_TITLES = {
 const POST_SOURCES = [
     {
         table: 'carpool_posts',
-        typeText: '滑雪搭子',
+        typeText: '同行招募',
         path: id => `/pages/carpool-detail/carpool-detail?id=${id}`,
         edit: id => `/pages/carpool-edit/carpool-edit?id=${id}`,
     },

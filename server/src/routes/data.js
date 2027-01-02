@@ -47,7 +47,7 @@ const SAFE_COLUMNS = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 function ok(data) { return { data, error: null }; }
 function fail(message) { return { data: null, error: { message } }; }
 
-// 返程时间不得早于出发时间：活动与滑雪搭子共用 depart_time / return_time，
+// 返程时间不得早于出发时间：活动与滑雪同行招募共用 depart_time / return_time，
 // 防止绕过前端直接调通用接口写入时间倒挂的数据。
 function validateReturnTime(table, payload, existing) {
     if (table !== 'trip_activities' && table !== 'carpool_posts') return null;
@@ -178,7 +178,7 @@ async function syncCoachAvatars(rows) {
 }
 
 // 内容列表/详情实时附带发布者头像、昵称与头像框（只投影展示型字段，不含实名/证件/手机）。
-// 覆盖活动、滑雪搭子与二手装备：按 owner_id 批量查 members，避免 N+1；
+// 覆盖活动、滑雪同行招募与二手装备：按 owner_id 批量查 members，避免 N+1；
 // 前端据此展示发布者真实头像与昵称，管理员再按需单独调 members 接口查看完整档案。
 // 仅拼车单条详情（withPhone=true）额外附带发布者性别与手机号，供点击头像弹层展示三项。
 async function attachOwnerProfiles(rows, table, withPhone) {
@@ -233,7 +233,7 @@ async function syncTripEnrollment(rows) {
     return rows;
 }
 
-// 滑雪搭子列表/详情附带报名人数，供卡片人数进度条展示。
+// 滑雪同行招募列表/详情附带报名人数，供卡片人数进度条展示。
 // 统计口径与详情页头像墙 totalPeople 完全一致：每条报名的 seats 至少算 1 人后求和；
 // 只返回数字，不泄露任何报名人隐私；批量查询避免 N+1。
 async function syncCarpoolEnrollment(rows) {
@@ -252,7 +252,7 @@ async function syncCarpoolEnrollment(rows) {
     return rows;
 }
 
-// 拼车报名详情关联信息：按 post_id 查询其所属滑雪搭子活动。
+// 拼车报名详情关联信息：按 post_id 查询其所属滑雪同行招募活动。
 // 只返回展示型字段（标题/雪场/出发返回/名额/费用/联系等），不返回发布者实名、证件、手机。
 // 批量查询避免 N+1；管理员后台专用，前端公开接口不调用。
 async function attachRelatedCarpoolPosts(rows) {

@@ -3,7 +3,7 @@
         <image src="https://www.xueliski.top/assets/brand-logo.png" mode="aspectFit" />
     </view>
     <text class="login-title">雪狸俱乐部</text>
-    <text class="login-sub">找搭子 · 参团出行 · 约教练 · 淘雪具</text>
+    <text class="login-sub">同行招募 · 参团出行 · 约教练 · 淘雪具</text>
 
     <button class="btn btn-primary" loading="{{wechatLoading}}" disabled="{{wechatLoading}}" bindtap="onWechatLogin">微信授权登录</button>
     <text class="form-error" wx:if="{{error}}">{{error}}</text>

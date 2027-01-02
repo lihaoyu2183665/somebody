@@ -673,7 +673,7 @@ check(adminJs.indexOf('function peopleDetailHtml(table, row)') >= 0
     && adminJs.indexOf('participants_json: true') >= 0
     && adminJs.indexOf('${peopleDetailHtml(table, row)}') >= 0,
     '网页后台详情：逐人展示报名人员，隐藏原始 participants_json 串');
-// 拼车报名详情：按 post_id 关联所属滑雪搭子活动，展示发布者与活动详情。
+// 拼车报名详情：按 post_id 关联所属滑雪同行招募活动，展示发布者与活动详情。
 check(dataRoute.indexOf('async function attachRelatedCarpoolPosts(rows)') >= 0
     && dataRoute.indexOf('r.relatedPost = byId[r.post_id] || null') >= 0
     && dataRoute.indexOf("if (table === 'carpool_signups') shaped = await attachRelatedCarpoolPosts(shaped)") >= 0
@@ -940,7 +940,7 @@ check(read('src/routes/trips.js').indexOf('MAX(m.active_frame) AS active_frame')
     && read('src/routes/carpool.js').indexOf('achievements.effectiveFrame') >= 0
     && dataRouteSrc.indexOf('achievements.effectiveFrame') >= 0
     && read('src/policy.js').indexOf('achievements.effectiveFrame') >= 0,
-    '头像墙：活动/搭子/教练/会员列表均按当前角色裁剪头像框，管理员卸任自动收回');
+    '头像墙：活动/同行招募/教练/会员列表均按当前角色裁剪头像框，管理员卸任自动收回');
 check(dataRouteSrc.indexOf('async function syncTripEnrollment') >= 0
     && dataRouteSrc.indexOf('COALESCE(SUM(quantity),0) AS enrolled') >= 0
     && dataRouteSrc.indexOf('FROM trip_orders WHERE trip_id IN') >= 0
@@ -952,7 +952,7 @@ check(dataRouteSrc.indexOf('async function syncCarpoolEnrollment') >= 0
     && dataRouteSrc.indexOf('FROM carpool_signups WHERE post_id IN') >= 0
     && dataRouteSrc.indexOf("if (table === 'carpool_posts') shaped = await syncCarpoolEnrollment(shaped)") >= 0
     && dataRouteSrc.indexOf("if (table === 'carpool_posts') await syncCarpoolEnrollment([shaped])") >= 0,
-    '搭子人数进度：搭子列表与单条批量附带 enrolled（每条报名至少 1 人求和，与头像墙同口径），无 N+1');
+    '同行招募人数进度：同行招募列表与单条批量附带 enrolled（每条报名至少 1 人求和，与头像墙同口径），无 N+1');
 check(dataRouteSrc.indexOf("if (table === 'coaches' && !req.access.isAdmin)") >= 0
     && dataRouteSrc.indexOf("patch.review_status = 'pending'") >= 0
     && dataRouteSrc.indexOf('patch.review_note = null') >= 0
@@ -1152,16 +1152,16 @@ check(contactsRoute.indexOf('display_name, avatar, active_frame') >= 0
 check(read('../utils/api.js').indexOf("request('/api/contacts')") >= 0,
     'client api exposes contacts()');
 
-// 滑雪搭子报名截止：出发日期已过或拼满人数，服务端加入接口兜底拒绝（防绕过前端）。
+// 滑雪同行招募报名截止：出发日期已过或拼满人数，服务端加入接口兜底拒绝（防绕过前端）。
 check(carpoolRouteSrc.indexOf("status, depart_time, seats FROM carpool_posts") >= 0
     && carpoolRouteSrc.indexOf("Date.now() + 8 * 3600 * 1000") >= 0
     && carpoolRouteSrc.indexOf("departRaw.length <= 10 ? `${departRaw} 23:59` : departRaw.slice(0, 16)") >= 0
     && carpoolRouteSrc.indexOf("departFull < now") >= 0,
-    '滑雪搭子加入：服务端按北京时间精确到分钟校验出发时刻，过期拒绝报名');
+    '滑雪同行招募加入：服务端按北京时间精确到分钟校验出发时刻，过期拒绝报名');
 check(carpoolRouteSrc.indexOf('SUM(GREATEST(1, COALESCE(seats, 0)))') >= 0
     && carpoolRouteSrc.indexOf('enrolled >= seats') >= 0
     && carpoolRouteSrc.indexOf('拼车人数已满') >= 0,
-    '滑雪搭子加入：服务端统计已报名人数，拼满后拒绝报名');
+    '滑雪同行招募加入：服务端统计已报名人数，拼满后拒绝报名');
 
 // 教练简介图片：init.sql 与幂等迁移脚本均含 bio_images，前端编辑/详情支持上传与预览。
 const coachEditJs = read('../pages/coach-edit/coach-edit.js');
